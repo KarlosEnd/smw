@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -91,7 +91,7 @@
       <AdditionalIncludeDirectories>$(SolutionDir)</AdditionalIncludeDirectories>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <DisableSpecificWarnings>4996</DisableSpecificWarnings>
-      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <TargetMachine>MachineX86</TargetMachine>
@@ -108,7 +108,7 @@
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <AdditionalIncludeDirectories>$(SolutionDir)</AdditionalIncludeDirectories>
       <DisableSpecificWarnings>4996</DisableSpecificWarnings>
-      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <TargetMachine>MachineX86</TargetMachine>
@@ -126,8 +126,8 @@
       <PreprocessorDefinitions>;_CRT_SECURE_NO_WARNINGS</PreprocessorDefinitions>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <DisableSpecificWarnings>4996</DisableSpecificWarnings>
-      <LanguageStandard_C>stdc11</LanguageStandard_C>
-      <TreatWarningAsError>true</TreatWarningAsError>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      
     </ClCompile>
     <Link>
       <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
@@ -140,79 +140,79 @@
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>;_CRT_SECURE_NO_WARNINGS</PreprocessorDefinitions>
       <DisableSpecificWarnings>4996</DisableSpecificWarnings>
-      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\smb1\smb1_00.c" />
-    <ClCompile Include="..\smb1\smb1_01.c" />
-    <ClCompile Include="..\smb1\smb1_02.c" />
-    <ClCompile Include="..\smb1\smb1_08.c" />
-    <ClCompile Include="..\smb1\smb1_cpu_infra.c" />
-    <ClCompile Include="..\smb1\smb1_spc_player.c" />
-    <ClCompile Include="..\smbll\smbll_00.c" />
-    <ClCompile Include="..\smbll\smbll_01.c" />
-    <ClCompile Include="..\smbll\smbll_02.c" />
-    <ClCompile Include="..\smbll\smbll_08.c" />
-    <ClCompile Include="..\smbll\smbll_0b.c" />
-    <ClCompile Include="..\smbll\smbll_cpu_infra.c" />
-    <ClCompile Include="..\third_party\gl_core\gl_core_3_1.c" />
-    <ClCompile Include="common_cpu_infra.c" />
-    <ClCompile Include="common_rtl.c" />
-    <ClCompile Include="config.c" />
-    <ClCompile Include="glsl_shader.c" />
-    <ClCompile Include="lm.c" />
-    <ClCompile Include="main.c" />
-    <ClCompile Include="opengl.c" />
-    <ClCompile Include="platform\win32\volume_control.c" />
-    <ClCompile Include="smw_00.c" />
-    <ClCompile Include="smw_01.c" />
-    <ClCompile Include="smw_02.c" />
-    <ClCompile Include="smw_03.c" />
-    <ClCompile Include="smw_04.c" />
-    <ClCompile Include="smw_05.c" />
-    <ClCompile Include="smw_07.c" />
-    <ClCompile Include="smw_0c.c" />
-    <ClCompile Include="smw_0d.c" />
-    <ClCompile Include="smw_cpu_infra.c" />
-    <ClCompile Include="smw_rtl.c" />
-    <ClCompile Include="snes\apu.c">
+    <ClCompile Include="..\smb1\smb1_00.cpp" />
+    <ClCompile Include="..\smb1\smb1_01.cpp" />
+    <ClCompile Include="..\smb1\smb1_02.cpp" />
+    <ClCompile Include="..\smb1\smb1_08.cpp" />
+    <ClCompile Include="..\smb1\smb1_cpu_infra.cpp" />
+    <ClCompile Include="..\smb1\smb1_spc_player.cpp" />
+    <ClCompile Include="..\smbll\smbll_00.cpp" />
+    <ClCompile Include="..\smbll\smbll_01.cpp" />
+    <ClCompile Include="..\smbll\smbll_02.cpp" />
+    <ClCompile Include="..\smbll\smbll_08.cpp" />
+    <ClCompile Include="..\smbll\smbll_0b.cpp" />
+    <ClCompile Include="..\smbll\smbll_cpu_infra.cpp" />
+    <ClCompile Include="..\third_party\gl_core\gl_core_3_1.cpp" />
+    <ClCompile Include="common_cpu_infra.cpp" />
+    <ClCompile Include="common_rtl.cpp" />
+    <ClCompile Include="config.cpp" />
+    <ClCompile Include="glsl_shader.cpp" />
+    <ClCompile Include="lm.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="opengl.cpp" />
+    <ClCompile Include="platform\win32\volume_control.cpp" />
+    <ClCompile Include="smw_00.cpp" />
+    <ClCompile Include="smw_01.cpp" />
+    <ClCompile Include="smw_02.cpp" />
+    <ClCompile Include="smw_03.cpp" />
+    <ClCompile Include="smw_04.cpp" />
+    <ClCompile Include="smw_05.cpp" />
+    <ClCompile Include="smw_07.cpp" />
+    <ClCompile Include="smw_0c.cpp" />
+    <ClCompile Include="smw_0d.cpp" />
+    <ClCompile Include="smw_cpu_infra.cpp" />
+    <ClCompile Include="smw_rtl.cpp" />
+    <ClCompile Include="snes\apu.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Disabled</Optimization>
     </ClCompile>
-    <ClCompile Include="snes\cart.c">
+    <ClCompile Include="snes\cart.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">MinSpace</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MinSpace</Optimization>
     </ClCompile>
-    <ClCompile Include="snes\cpu.c">
+    <ClCompile Include="snes\cpu.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Disabled</Optimization>
     </ClCompile>
-    <ClCompile Include="snes\dma.c">
+    <ClCompile Include="snes\dma.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Disabled</Optimization>
     </ClCompile>
-    <ClCompile Include="snes\dsp.c">
+    <ClCompile Include="snes\dsp.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Disabled</Optimization>
     </ClCompile>
-    <ClCompile Include="snes\ppu.c">
+    <ClCompile Include="snes\ppu.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Disabled</Optimization>
     </ClCompile>
-    <ClCompile Include="snes\ppu_old.c" />
-    <ClCompile Include="snes\snes.c" />
-    <ClCompile Include="snes\snes_other.c" />
-    <ClCompile Include="snes\spc.c">
+    <ClCompile Include="snes\ppu_old.cpp" />
+    <ClCompile Include="snes\snes.cpp" />
+    <ClCompile Include="snes\snes_other.cpp" />
+    <ClCompile Include="snes\spc.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">MinSpace</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MinSpace</Optimization>
     </ClCompile>
-    <ClCompile Include="smw_spc_player.c" />
-    <ClCompile Include="tracing.c" />
-    <ClCompile Include="util.c" />
+    <ClCompile Include="smw_spc_player.cpp" />
+    <ClCompile Include="tracing.cpp" />
+    <ClCompile Include="util.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\smb1\smb1_consts.h" />

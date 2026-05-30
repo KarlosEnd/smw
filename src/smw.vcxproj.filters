@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Smb1">
@@ -22,142 +22,142 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="smw_spc_player.c">
+    <ClCompile Include="smw_spc_player.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="snes\apu.c">
+    <ClCompile Include="snes\apu.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="snes\cart.c">
+    <ClCompile Include="snes\cart.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="snes\cpu.c">
+    <ClCompile Include="snes\cpu.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="snes\dma.c">
+    <ClCompile Include="snes\dma.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="snes\dsp.c">
+    <ClCompile Include="snes\dsp.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="snes\input.c">
+    <ClCompile Include="snes\input.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="snes\ppu.c">
+    <ClCompile Include="snes\ppu.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="snes\snes.c">
+    <ClCompile Include="snes\snes.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="snes\snes_other.c">
+    <ClCompile Include="snes\snes_other.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="snes\spc.c">
+    <ClCompile Include="snes\spc.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="tracing.c">
+    <ClCompile Include="tracing.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="glsl_shader.c">
+    <ClCompile Include="glsl_shader.cpp">
       <Filter>Common\Shader</Filter>
     </ClCompile>
-    <ClCompile Include="opengl.c">
+    <ClCompile Include="opengl.cpp">
       <Filter>Common\Shader</Filter>
     </ClCompile>
-    <ClCompile Include="..\third_party\gl_core\gl_core_3_1.c">
+    <ClCompile Include="..\third_party\gl_core\gl_core_3_1.cpp">
       <Filter>Common\Shader</Filter>
     </ClCompile>
-    <ClCompile Include="smw_00.c">
+    <ClCompile Include="smw_00.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="smw_01.c">
+    <ClCompile Include="smw_01.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="smw_02.c">
+    <ClCompile Include="smw_02.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="smw_03.c">
+    <ClCompile Include="smw_03.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="smw_04.c">
+    <ClCompile Include="smw_04.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="smw_05.c">
+    <ClCompile Include="smw_05.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="smw_07.c">
+    <ClCompile Include="smw_07.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="smw_0c.c">
+    <ClCompile Include="smw_0c.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="smw_0d.c">
+    <ClCompile Include="smw_0d.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="smw_cpu_infra.c">
+    <ClCompile Include="smw_cpu_infra.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="smw_rtl.c">
+    <ClCompile Include="smw_rtl.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
-    <ClCompile Include="snes\ppu_old.c">
+    <ClCompile Include="snes\ppu_old.cpp">
       <Filter>Snes</Filter>
     </ClCompile>
-    <ClCompile Include="..\smb1\smb1_00.c">
+    <ClCompile Include="..\smb1\smb1_00.cpp">
       <Filter>Smb1</Filter>
     </ClCompile>
-    <ClCompile Include="..\smb1\smb1_01.c">
+    <ClCompile Include="..\smb1\smb1_01.cpp">
       <Filter>Smb1</Filter>
     </ClCompile>
-    <ClCompile Include="..\smb1\smb1_02.c">
+    <ClCompile Include="..\smb1\smb1_02.cpp">
       <Filter>Smb1</Filter>
     </ClCompile>
-    <ClCompile Include="..\smb1\smb1_08.c">
+    <ClCompile Include="..\smb1\smb1_08.cpp">
       <Filter>Smb1</Filter>
     </ClCompile>
-    <ClCompile Include="common_cpu_infra.c">
+    <ClCompile Include="common_cpu_infra.cpp">
       <Filter>Common</Filter>
     </ClCompile>
-    <ClCompile Include="config.c">
+    <ClCompile Include="config.cpp">
       <Filter>Common</Filter>
     </ClCompile>
-    <ClCompile Include="main.c">
+    <ClCompile Include="main.cpp">
       <Filter>Common</Filter>
     </ClCompile>
-    <ClCompile Include="platform\win32\volume_control.c">
+    <ClCompile Include="platform\win32\volume_control.cpp">
       <Filter>Common</Filter>
     </ClCompile>
-    <ClCompile Include="util.c">
+    <ClCompile Include="util.cpp">
       <Filter>Common</Filter>
     </ClCompile>
-    <ClCompile Include="..\smb1\smb1_cpu_infra.c">
+    <ClCompile Include="..\smb1\smb1_cpu_infra.cpp">
       <Filter>Smb1</Filter>
     </ClCompile>
-    <ClCompile Include="common_rtl.c">
+    <ClCompile Include="common_rtl.cpp">
       <Filter>Common</Filter>
     </ClCompile>
-    <ClCompile Include="..\smbll\smbll_02.c">
+    <ClCompile Include="..\smbll\smbll_02.cpp">
       <Filter>Smb Lost Levels</Filter>
     </ClCompile>
-    <ClCompile Include="..\smbll\smbll_08.c">
+    <ClCompile Include="..\smbll\smbll_08.cpp">
       <Filter>Smb Lost Levels</Filter>
     </ClCompile>
-    <ClCompile Include="..\smbll\smbll_00.c">
+    <ClCompile Include="..\smbll\smbll_00.cpp">
       <Filter>Smb Lost Levels</Filter>
     </ClCompile>
-    <ClCompile Include="..\smbll\smbll_0b.c">
+    <ClCompile Include="..\smbll\smbll_0b.cpp">
       <Filter>Smb Lost Levels</Filter>
     </ClCompile>
-    <ClCompile Include="..\smbll\smbll_01.c">
+    <ClCompile Include="..\smbll\smbll_01.cpp">
       <Filter>Smb Lost Levels</Filter>
     </ClCompile>
-    <ClCompile Include="..\smbll\smbll_cpu_infra.c">
+    <ClCompile Include="..\smbll\smbll_cpu_infra.cpp">
       <Filter>Smb Lost Levels</Filter>
     </ClCompile>
-    <ClCompile Include="..\smb1\smb1_spc_player.c">
+    <ClCompile Include="..\smb1\smb1_spc_player.cpp">
       <Filter>Smb1</Filter>
     </ClCompile>
-    <ClCompile Include="lm.c">
+    <ClCompile Include="lm.cpp">
       <Filter>Smw</Filter>
     </ClCompile>
   </ItemGroup>
