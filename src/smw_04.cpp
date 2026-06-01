@@ -1,6 +1,7 @@
 #include "consts.h"
 #include "funcs.h"
 #include "smw_rtl.h"
+#include "player.h"
 #include "variables.h"
 #include "assets/smw_assets.h"
 
@@ -360,7 +361,7 @@ LABEL_52:
       if (pointer_current_overworld_process == 3 || pointer_current_overworld_process == 4 && !flag_switch_players) {
         if (((io_controller_press2_copyp2 | io_controller_press2_copyp1) & 0x30) != 0)
           pointer_display_overworld_prompt = 1;
-        if (!ow_players_map[player_current_character] && (io_controller_press1 & 0x10) != 0 && !(++flag_pause >> 1)) {
+        if (!ow_players_map[player.current_character()] && (io_controller_press1 & 0x10) != 0 && !(++flag_pause >> 1)) {
           ow_scroll_camera_xpos = mirror_current_layer1_xpos;
           ow_scroll_camera_ypos = mirror_current_layer1_ypos;
         }
@@ -414,11 +415,11 @@ void GameMode0E_ShowOverworld_UpdateMainMapFreeScrollingPosition(uint8 k, uint8 
 
 bool HandleOverworldStarPipeWarp_GetIndex() {  // 048509
   uint16 result;
-  uint16 r0w = ow_players_map[player_current_character] << 8;
+  uint16 r0w = ow_players_map[player.current_character()] << 8;
   for (result = kOwStarPipeWarp_SrcX_048431_SIZE - 2; (int16)result >= 0; result -= 2) {
     int v1; v1 = result >> 1;
     if ((uint16)(r0w ^ kOwStarPipeWarp_SrcX_048431[v1]) < 0x200) {
-      PointU16 *pt; pt = get_PointU16(ow_players_grid_aligned_pos, player_current_characterx4);
+      PointU16 *pt; pt = get_PointU16(ow_players_grid_aligned_pos, player.current_characterx4());
       if ((r0w ^ kOwStarPipeWarp_SrcX_048431[v1]) == pt->x && pt->y == kOwStarPipeWarp_SrcY_048467[v1]) {
         break;
       }
@@ -434,10 +435,10 @@ bool HandleOverworldStarPipeWarp_GetIndex() {  // 048509
 }
 
 void HandleOverworldStarPipeWarp_SetPlayerDestination() {  // 04853b
-  uint8 v0; v0 = player_current_characterx4;
+  uint8 v0; v0 = player.current_characterx4();
   int v1; v1 = g_lunar_magic ? ow_star_pipe_index : (ow_star_pipe_index >> 1);
   uint16 v5; v5 = kOwStarPipeWarp_DstX_04849D[v1];
-  PointU16 *pt; pt = get_PointU16(ow_players_pos, player_current_characterx4);
+  PointU16 *pt; pt = get_PointU16(ow_players_pos, player.current_characterx4());
   pt->x = v5 & 0x1FF;
   PointU16 *v3 = get_PointU16(ow_players_grid_aligned_pos, v0);
   v3->x = (uint16)(v5 & 0x1FF) >> 4;
@@ -458,15 +459,15 @@ void sub_485A4() {  // 0485a4
 }
 
 void sub_485A7() {  // 0485a7
-  player_xpos = mirror_current_layer1_xpos + 30;
-  player_ypos = mirror_current_layer1_ypos + 6;
-  player_xspeed = 8;
+  player.xpos() = mirror_current_layer1_xpos + 30;
+  player.ypos() = mirror_current_layer1_ypos + 6;
+  player.xspeed() = 8;
   SetPlayerPose();
-  player_current_layer_priority = 3;
+  player.current_layer_priority() = 3;
   PlayerDraw();
-  player_number_of_tiles_to_update = 6;
-  if (player_anim_timer)
-    --player_anim_timer;
+  player.number_of_tiles_to_update() = 6;
+  if (player.anim_timer())
+    --player.anim_timer();
   if (timer_cape_flap_animation)
     --timer_cape_flap_animation;
   uint8 r0; r0 = 24;
@@ -499,7 +500,7 @@ void DrawOverworldPlayer() {  // 04862e
   uint16 r0w = 0;
   uint16 r4w = 0;
 
-  PointU16 *pt; pt = get_PointU16(ow_players_pos, player_current_characterx4);
+  PointU16 *pt; pt = get_PointU16(ow_players_pos, player.current_characterx4());
   uint16 v1; v1 = pt->x - mirror_current_layer1_xpos;
 //  r8w = v1;
   if (v1 >= 0x100 || (r0w = pt->x - mirror_current_layer1_xpos, v2 = pt->y - mirror_current_layer1_ypos, v2 >= 0x100)) {
@@ -507,7 +508,7 @@ void DrawOverworldPlayer() {  // 04862e
   }
   uint16 r2w = v2;
   //r10w = v2;
-  PointU16 *v3 = get_PointU16(ow_players_pos, player_current_characterx4 ^ 4);
+  PointU16 *v3 = get_PointU16(ow_players_pos, player.current_characterx4() ^ 4);
   uint16 v4; v4 = v3->x - mirror_current_layer1_xpos;
   uint16 r12w = v4;
   if (v4 >= 0x100 || (r4w = v3->x - mirror_current_layer1_xpos, v5 = v3->y - mirror_current_layer1_ypos, v5 >= 0x100)) {
@@ -521,15 +522,15 @@ void DrawOverworldPlayer() {  // 04862e
   uint8 tmp8c = 3;
   uint8 tmp8a = r6 = r0;
   uint8 tmp8b = r7 = r1;
-  uint8 v6; v6 = *((uint8 *)ow_players_animation + ((uint8)player_current_characterx4 >> 1));
+  uint8 v6; v6 = *((uint8 *)ow_players_animation + ((uint8)player.current_characterx4() >> 1));
   if (v6 != 18 && (v6 < 7 || v6 >= 0xF)) {
     tmp8b -= 5;
     r7 = tmp8b;
   }
-  v7 = swap16(player_current_characterx4);
+  v7 = swap16(player.current_characterx4());
   r4w = v7 >> 1;
   DrawOverworldPlayer_DrawHalo(0, r4w, PointU8{ .x = tmp8a, .y = tmp8b });
-  DrawOverworldPlayer_DrawCurrentPlayer(0, player_current_characterx4 >> 1, 
+  DrawOverworldPlayer_DrawCurrentPlayer(0, player.current_characterx4() >> 1, 
       PointU8{.x = tmp8a, .y = tmp8b}, tmp8c, r4w, r6);
   sprites_oamtile_size_buffer[39] = 0;
   sprites_oamtile_size_buffer[40] = 0;
@@ -546,7 +547,7 @@ void DrawOverworldPlayer() {  // 04862e
   if (v8 == ow_players_map[1]) {
     uint8 tmp8a = r6 = r2;
     uint8 tmp8b = r7 = r3;
-    uint8 v9; v9 = *((uint8 *)ow_players_animation + (((uint8)player_current_characterx4 >> 1) ^ 2));
+    uint8 v9; v9 = *((uint8 *)ow_players_animation + (((uint8)player.current_characterx4() >> 1) ^ 2));
     if (v9 != 18 && (v9 < 7 || v9 >= 0xF)) {
       tmp8b -= 5;
       r7 = tmp8b;
@@ -554,7 +555,7 @@ void DrawOverworldPlayer() {  // 04862e
     if (flag_two_player_game && r12w < 0xF0 && r14w < 0xF0) {
       r4w ^= 0x200;
       DrawOverworldPlayer_DrawHalo(0x20, r4w, PointU8{ .x = tmp8a, .y = tmp8b });
-      DrawOverworldPlayer_DrawCurrentPlayer(0x20, (player_current_characterx4 >> 1) ^ 2, 
+      DrawOverworldPlayer_DrawCurrentPlayer(0x20, (player.current_characterx4() >> 1) ^ 2, 
         PointU8{.x = tmp8a, .y = tmp8b }, tmp8c, r4w, r6);
       sprites_oamtile_size_buffer[47] = 0;
       sprites_oamtile_size_buffer[48] = 0;
@@ -570,7 +571,7 @@ void DrawOverworldPlayer() {  // 04862e
 
 void DrawOverworldPlayer_DrawHalo(uint16 k, uint16 r4, PointU8 pt) {  // 048789
   uint16 v1; v1 = swap16(r4);
-  if (*(int16 *)(&player_current_character + (v1 >> 1)) < 0) {
+  if (*(int16 *)(&player.current_character() + (v1 >> 1)) < 0) {
     OamEnt *oam; oam = get_OamEnt(oam_buf, k);
     oam[45].xpos = pt.x;
     oam[46].xpos = pt.x + 8;
@@ -624,7 +625,7 @@ uint8 DrawOverworldPlayer_DrawCurrentPlayer(uint8 k_in, uint8 j, PointU8 pt, uin
     uint16 r0w = 16 * ow_players_animation[v3 >> 1];
     uint16 v4; v4 = r0w + (counter_global_frames & 0x18);
     v5 = swap16(r4w);
-    if (*(int16 *)(&player_current_character + (v5 >> 1)) >= 0) {
+    if (*(int16 *)(&player.current_character() + (v5 >> 1)) >= 0) {
       if (!k && *(uint16 *)&pointer_current_overworld_process == 11)
         v4 = kOwStarWarpAnimationOffset[(uint8)(counter_global_frames & 0xC) >> 2];
     } else {
@@ -662,10 +663,10 @@ void GameMode0C_LoadOverworld_048D91() {  // 048d91
   if (!(misc_exit_level_action << 8) || (misc_exit_level_action & 0x80) != 0 || ow_level_number_lo != 24) {
     if (misc_currently_active_boss_end_cutscene) {
       *(uint16 *)&misc_currently_active_boss_end_cutscene = yoshi_current_yoshi_color << 8;
-      PointU16 *pt; pt = get_PointU16(ow_players_pos, player_current_characterx4);
+      PointU16 *pt; pt = get_PointU16(ow_players_pos, player.current_characterx4());
       uint16 r0w = pt->x >> 4;
       uint16 r2w = pt->y >> 4;
-      uint16 r4w = CalculateOverworldPlayerPosition((uint8)player_current_characterx4 >> 2, r0w, r2w);
+      uint16 r4w = CalculateOverworldPlayerPosition((uint8)player.current_characterx4() >> 2, r0w, r2w);
       if ((ow_level_tile_settings[ow_level_number_of_each_tiletbl[r4w]] & 0x80) == 0) {
         uint16 v3; v3 = 20;
         while (ow_level_number_lo != kOwLevelsForcedMusicChange_048D74[v3 >> 1]) {
@@ -675,16 +676,16 @@ void GameMode0C_LoadOverworld_048D91() {  // 048d91
         }
       }
     }
-    io_music_ch1 = kOwSubmapMusic_048D8A[ow_players_map[player_current_character]];
+    io_music_ch1 = kOwSubmapMusic_048D8A[ow_players_map[player.current_character()]];
   }
 }
 
 void GameMode0C_LoadOverworld_048E55() {  // 048e55
-  player_current_characterx4 = 4 * player_current_character;
-  PointU16 *pt; pt = get_PointU16(ow_players_grid_aligned_pos, 4 * player_current_character);
+  player.current_characterx4() = 4 * player.current_character();
+  PointU16 *pt; pt = get_PointU16(ow_players_grid_aligned_pos, 4 * player.current_character());
   uint16 r0w = pt->x;
   uint16 r2w = pt->y;
-  uint16 r4w = CalculateOverworldPlayerPosition((uint16)(4 * player_current_character) >> 2, r0w, r2w);
+  uint16 r4w = CalculateOverworldPlayerPosition((uint16)(4 * player.current_character()) >> 2, r0w, r2w);
   if (HAS_LM_FEATURE(kLmFeature_LevelNamesPatch)) {
     LmHook_LevelNamesPatch(ow_level_number_of_each_tiletbl[r4w]);
   } else {
@@ -702,7 +703,7 @@ void GameMode0C_LoadOverworld_048E55() {  // 048e55
         owspr06_koopa_kid_activate_flag |= kOWSpr06_KoopaKid_DATA_04FB85[owspr06_koopa_kid_tile_index];
       } else {
         int v1; v1 = (uint8)(2 * owspr06_koopa_kid_tile_index) >> 1;
-        PointU16 *v2 = get_PointU16(ow_players_pos, player_current_characterx4);
+        PointU16 *v2 = get_PointU16(ow_players_pos, player.current_characterx4());
         v2->x = kOw_KoopaKidTeleportXYPos_048E49[v1];
         v2->y = kOw_KoopaKidTeleportXYPos_048E49[v1 + 3];;
       }
@@ -721,10 +722,10 @@ void OwProcess00_OverworldEntryInitialization() {  // 048ef1
   if (ow_players_map[0] == 1 && (v0 = get_PointU16(ow_players_pos, 0), LOBYTE(v0->x) == 104) && LOBYTE(v0->y) == 0x8E) {
     pointer_current_overworld_process = 12;
   } else {
-    PointU16 *pt; pt = get_PointU16(ow_players_pos, player_current_characterx4);
+    PointU16 *pt; pt = get_PointU16(ow_players_pos, player.current_characterx4());
     uint16 r0w = pt->x >> 4;
     uint16 r2w = pt->y >> 4;
-    uint16 r4w = CalculateOverworldPlayerPosition((uint8)player_current_characterx4 >> 2, r0w, r2w);
+    uint16 r4w = CalculateOverworldPlayerPosition((uint8)player.current_characterx4() >> 2, r0w, r2w);
     if (flag_got_midpoint && misc_exit_level_action) {
       if ((misc_exit_level_action & 0x80) == 0) {
         *(uint16 *)&ow_level_tile_settings[ow_level_number_of_each_tiletbl[r4w]] =
@@ -760,9 +761,9 @@ void OwProcess02_HandleLevelBeaten() {  // 048f87
   }
   for (uint8 i = 44; (i & 0x80) == 0; --i)
     ow_save_buffer[i + 96] = ow_event_flags[i];
-  uint16 v2; v2 = player_current_characterx4;
-  uint16 v3; v3 = player_current_characterx4 ^ 4;
-  *(uint16 *)&ow_save_buffer[(player_current_characterx4 ^ 4) + 117] = *(uint16 *)&ow_save_buffer[player_current_characterx4 + 117];
+  uint16 v2; v2 = player.current_characterx4();
+  uint16 v3; v3 = player.current_characterx4() ^ 4;
+  *(uint16 *)&ow_save_buffer[(player.current_characterx4() ^ 4) + 117] = *(uint16 *)&ow_save_buffer[player.current_characterx4() + 117];
   *(uint16 *)&ow_save_buffer[v3 + 119] = *(uint16 *)&ow_save_buffer[v2 + 119];
   *(uint16 *)&ow_save_buffer[v3 + 125] = *(uint16 *)&ow_save_buffer[v2 + 125];
   *(uint16 *)&ow_save_buffer[v3 + 127] = *(uint16 *)&ow_save_buffer[v2 + 127];
@@ -781,10 +782,10 @@ void OwProcess02_HandleLevelBeaten() {  // 048f87
   }
 LABEL_10:;
   //r6w = 0;
-  PointU16 *pt; pt = get_PointU16(ow_players_pos, player_current_characterx4);
+  PointU16 *pt; pt = get_PointU16(ow_players_pos, player.current_characterx4());
   uint16 r0w = pt->x >> 4;
   uint16 r2w = pt->y >> 4;
-  uint16 r4w = CalculateOverworldPlayerPosition((uint8)player_current_characterx4 >> 2, r0w, r2w);
+  uint16 r4w = CalculateOverworldPlayerPosition((uint8)player.current_characterx4() >> 2, r0w, r2w);
   ow_tile_player_is_standing_on = blocks_map16_table_lo[r4w];
   ++pointer_current_overworld_process;
 }
@@ -838,28 +839,28 @@ void OwProcess03_StandingStill() {  // 049120
   }
   if (v0 <= 0x80) {
 LABEL_15:;
-    uint8 v1; v1 = ((uint8)player_current_characterx4 >> 1) & 2;
+    uint8 v1; v1 = ((uint8)player.current_characterx4() >> 1) & 2;
     int8 v2; v2 = 16;
     if ((*((uint8 *)ow_players_animation + v1) & 8) != 0)
       v2 = 18;
     *((uint8 *)ow_players_animation + v1) = v2;
-    player_current_coin_count = players_coins[player_current_character];
-    player_current_life_count = players_lives[player_current_character];
-    player_current_power_up = players_power_up[player_current_character];
-    yoshi_carry_over_levels_flag = players_has_yoshi[player_current_character];
+    player.current_coin_count() = players_coins[player.current_character()];
+    player.current_life_count() = players_lives[player.current_character()];
+    player.current_power_up() = players_power_up[player.current_character()];
+    yoshi_carry_over_levels_flag = players_has_yoshi[player.current_character()];
     yoshi_current_yoshi_color = yoshi_carry_over_levels_flag;
-    player_riding_yoshi_flag = yoshi_carry_over_levels_flag;
-    player_current_item_box = players_item_box[player_current_character];
+    player.riding_yoshi_flag() = yoshi_carry_over_levels_flag;
+    player.current_item_box() = players_item_box[player.current_character()];
     timer_keep_game_mode_active = 2;
     io_music_ch1 = 0x80;
     ++misc_game_mode;
     return;
   }
 LABEL_18:;
-  uint8 v3; v3 = player_current_characterx4;
-  PointU16 *pt; pt = get_PointU16(ow_players_pos, player_current_characterx4);
+  uint8 v3; v3 = player.current_characterx4();
+  PointU16 *pt; pt = get_PointU16(ow_players_pos, player.current_characterx4());
   uint16 r0w = pt->x >> 4;
-  PointU16 *v5 = get_PointU16(ow_players_grid_aligned_pos, player_current_characterx4);
+  PointU16 *v5 = get_PointU16(ow_players_grid_aligned_pos, player.current_characterx4());
   v5->x = r0w;
   uint16 r2w = pt->y >> 4;
   v5->y = r2w;
@@ -889,8 +890,8 @@ LABEL_18:;
       PointU16 *v11 = get_PointU16(l1_l2_scroll_spr_sub_pos, 0);
       if ((int8)--LOBYTE(v11->x) < 0) {
         LOBYTE(v11->x) = 0;
-        *((uint8 *)ow_players_animation + (((uint8)player_current_characterx4 >> 1) & 2)) =
-            *((uint8 *)ow_players_animation + (((uint8)player_current_characterx4 >> 1) & 2)) & 8 | 2;
+        *((uint8 *)ow_players_animation + (((uint8)player.current_characterx4() >> 1) & 2)) =
+            *((uint8 *)ow_players_animation + (((uint8)player.current_characterx4() >> 1) & 2)) & 8 | 2;
       }
       goto LABEL_63;
     }
@@ -916,8 +917,8 @@ LABEL_18:;
 
   *(uint16 *)(v14 ? &r2w : &r0w) += kSharedOverworldPathTables_DATA_049058[j >> 1];
   int16 v22; 
-  r4w = CalculateOverworldPlayerPosition(player_current_characterx4 >> 2, r0w, r2w);
-  uint16 v15; v15 = ow_players_map[player_current_characterx4 >> 2] ? r4w : 0;
+  r4w = CalculateOverworldPlayerPosition(player.current_characterx4() >> 2, r0w, r2w);
+  uint16 v15; v15 = ow_players_map[player.current_characterx4() >> 2] ? r4w : 0;
   if ((r4w & 0x8000) == 0 && v15 < 0x800) {
     v16 = blocks_map16_table_lo[r4w];
     if (blocks_map16_table_lo[r4w]) {
@@ -928,7 +929,7 @@ LABEL_53:
         r2w = 0;
         for (uint16 k = 23; (k & 0x8000) == 0; --k) {
           if (kOwUnknownTableA_From_04A03C[k] == r0w) {
-            int16 v29; v29 = player_current_characterx4 + WORD(kOwUnknownTableA_Direction_04A0E4[k]);
+            int16 v29; v29 = player.current_characterx4() + WORD(kOwUnknownTableA_Direction_04A0E4[k]);
             int v21; v21 = (uint16)(4 * k) >> 1;
             r0w = kOwUnknownTableA_XY_04A084[v21];
             r2w = kOwUnknownTableA_XY_04A084[v21 + 1];
@@ -943,7 +944,7 @@ LABEL_53:
         int16 v24; v24 = 0;
         if (j < 4)
           v24 = 2;
-        v22 = player_current_characterx4 + v24;
+        v22 = player.current_characterx4() + v24;
 LABEL_62:;
         uint16 v25; v25 = get_PointU16(ow_players_pos, v22)->x + r0w;
         get_PointU16(players_overworld_xpos_is_going_to, v22)->x = v25;
@@ -971,9 +972,9 @@ LABEL_51:
     if ((--v17 & 0x8000) != 0)
       goto LABEL_52;
   }
-  PointU16 *v18; v18 = get_PointU16(ow_players_pos, player_current_characterx4);
+  PointU16 *v18; v18 = get_PointU16(ow_players_pos, player.current_characterx4());
   if (v18->y != kOwHardcodedPathChocolateIsland2_049082[0] || v18->x != kOwHardcodedPathChocolateIsland2_049082[1] ||
-      ow_players_map[player_current_character]) {
+      ow_players_map[player.current_character()]) {
     goto LABEL_51;
   }
 LABEL_49:
@@ -1012,7 +1013,7 @@ void OwProcess04_PlayerIsMoving() {  // 04945d
       return;
     }
     uint16 arr4[2];
-    uint8 v0; v0 = player_current_characterx4 + 2;
+    uint8 v0; v0 = player.current_characterx4() + 2;
     for (uint16 i = 2; (i & 0x8000) == 0; i -= 2) {
       uint16 x = get_PointU16(players_overworld_xpos_is_going_to, v0)->x;
       int16 v3; v3 = x - get_PointU16(ow_players_pos, v0)->x;
@@ -1047,7 +1048,7 @@ void OwProcess04_PlayerIsMoving() {  // 04945d
         v8 = r10w;
       if ((int16)(j ? r2w : r0w) < 0)
         v8 = -v8;
-      *(uint16 *)((int8 *)&player_overworld_xspeed + j) = v8;
+      *(uint16 *)((int8 *)&player.overworld_xspeed() + j) = v8;
       r8 = -r8;
     }
     uint16 v9; v9 = 0;
@@ -1057,10 +1058,10 @@ void OwProcess04_PlayerIsMoving() {  // 04945d
       break;
     if (*(uint16 *)l1_l2_scroll_spr_timer) {
       ow_process_hardcoded_path_flag = 0;
-      PointU16 *pt; pt = get_PointU16(ow_players_grid_aligned_pos, player_current_characterx4);
+      PointU16 *pt; pt = get_PointU16(ow_players_grid_aligned_pos, player.current_characterx4());
       uint16 r0w = pt->x;
       uint16 r2w = pt->y;
-      uint16 r4w = CalculateOverworldPlayerPosition(player_current_characterx4 >> 2, r0w, r2w);
+      uint16 r4w = CalculateOverworldPlayerPosition(player.current_characterx4() >> 2, r0w, r2w);
       if (HAS_LM_FEATURE(kLmFeature_LevelNamesPatch)) {
         LmHook_LevelNamesPatch(ow_level_number_of_each_tiletbl[r4w]);
       } else {
@@ -1077,14 +1078,14 @@ void OwProcess04_PlayerIsMoving() {  // 04945d
     uint16 r4w;
     r10w = ow_player_direction ^ 2;
     while (1) {
-      PointU16 *v13; v13 = get_PointU16(ow_players_grid_aligned_pos, player_current_characterx4);
+      PointU16 *v13; v13 = get_PointU16(ow_players_grid_aligned_pos, player.current_characterx4());
       r0w = v13->x;
       r2w = v13->y;
       if (v11 < 4)
         r2w += kSharedOverworldPathTables_DATA_049058[v11 >> 1];
       else
         r0w += kSharedOverworldPathTables_DATA_049058[v11 >> 1];
-      r4w = CalculateOverworldPlayerPosition(player_current_characterx4 >> 2, r0w, r2w);
+      r4w = CalculateOverworldPlayerPosition(player.current_characterx4() >> 2, r0w, r2w);
       v15 = ow_process_hardcoded_path_flag;
       if (!ow_process_hardcoded_path_flag)
         break;
@@ -1116,7 +1117,7 @@ LABEL_34:
     int16 v41; v41 = v11;
     r14w = kOwTilePose_049FEB[v15 - 1];
     ow_player_on_climbing_tile = (r14w == 20);
-    PointU16 *v18; v18 = get_PointU16(ow_players_grid_aligned_pos, player_current_characterx4);
+    PointU16 *v18; v18 = get_PointU16(ow_players_grid_aligned_pos, player.current_characterx4());
     v18->x = r0w;
     v18->y = r2w;
     v19 = v41;
@@ -1142,10 +1143,10 @@ LABEL_42:
       v24 = kOwTileDistanceMovedAcross_049EA7[v26];
     } else {
       if (v42 == 128 || v42 >= 0x6A && v42 < 0x6E) {
-        int v21; v21 = (uint16)((player_current_characterx4 >> 1) & 2) >> 1;
+        int v21; v21 = (uint16)((player.current_characterx4() >> 1) & 2) >> 1;
         ow_players_animation[v21] |= 8;
       } else {
-        int v22; v22 = (uint16)((player_current_characterx4 >> 1) & 2) >> 1;
+        int v22; v22 = (uint16)((player.current_characterx4() >> 1) & 2) >> 1;
         ow_players_animation[v22] = ow_players_animation[v22] & 0xF7;
       }
       *(uint16 *)l1_l2_scroll_spr_timer = 1;
@@ -1156,7 +1157,7 @@ LABEL_42:
 //        r6w = 0;
         *(uint16 *)&ow_level_tile_settings[ow_level_number_of_each_tiletbl[r4w]] |= kBitTable_Bank04[(uint16)((uint8)v19 ^ 2) >> 1];
       }
-      r14w = ow_players_animation[((player_current_characterx4 >> 1) & 2) >> 1] & 0xC;
+      r14w = ow_players_animation[((player.current_characterx4() >> 1) & 2) >> 1] & 0xC;
       r4w = 1;
       r0w = (uint8)copy_of_tile_player_is_standingd_on;
       for (int16 k = 23; k >= 0; --k) {
@@ -1192,12 +1193,12 @@ LABEL_69:
     r4w = (uint8)r14w;
     if ((((r14w & 7) == 0) ? (r0w >> 8) : (r0w & 0xff)) < 0x80)
       r4w += 2;
-    ow_players_animation[((player_current_characterx4 >> 1) & 2) >> 1] = r4w;
+    ow_players_animation[((player.current_characterx4() >> 1) & 2) >> 1] = r4w;
     int16 v30; v30 = (uint8)r0w;
     if ((uint8)r0w >= 0x80)
       v30 = (uint8)r0w | 0xFF00;
-    PointU16 *v31 = get_PointU16(ow_players_pos, player_current_characterx4);
-    PointU16 *v32 = get_PointU16(players_overworld_xpos_is_going_to, player_current_characterx4);
+    PointU16 *v31 = get_PointU16(ow_players_pos, player.current_characterx4());
+    PointU16 *v32 = get_PointU16(players_overworld_xpos_is_going_to, player.current_characterx4());
     v32->x = (v31->x + v30) & 0xFFFC;
     int16 v33; v33 = (int8)(r0w >> 8);
     v32->y = (v31->y + v33) & 0xFFFC;
@@ -1216,9 +1217,9 @@ LABEL_69:
     if (pointer_current_overworld_process == 10)
       goto LABEL_90;
   }
-  int16 v34; v34 = player_current_characterx4 + 2;
+  int16 v34; v34 = player.current_characterx4() + 2;
   for (uint16 m = 2; (m & 0x8000) == 0; m -= 2) {
-    int16 v36; v36 = *(uint16 *)((int8 *)&player_overworld_xspeed + m) + *(&flag_disable_layer3_scroll + m);
+    int16 v36; v36 = *(uint16 *)((int8 *)&player.overworld_xspeed() + m) + *(&flag_disable_layer3_scroll + m);
     *(uint16 *)(&flag_disable_layer3_scroll + m) = v36;
     int16 v37; v37 = v36 & 0xFF00;
     if (v37 < 0)
@@ -1240,10 +1241,10 @@ void OwProcess04_PlayerIsMoving_049831() {  // 049831
 }
 
 void OwProcess04_PlayerIsMoving_04983F() {  // 04983f
-  PointU16 *pt; pt = get_PointU16(ow_players_pos, player_current_characterx4);
+  PointU16 *pt; pt = get_PointU16(ow_players_pos, player.current_characterx4());
   uint16 r0w = pt->x;
   uint16 r2w = pt->y;
-  if (!ow_players_map[player_current_characterx4 >> 2]) {
+  if (!ow_players_map[player.current_characterx4() >> 2]) {
     uint16 v1; v1 = 2;
     uint16 v2; v2 = 2;
     do {
@@ -1278,8 +1279,8 @@ uint16 CalculateOverworldPlayerPosition(uint8 k, uint16 r0w, uint16 r2w) {  // 0
 
 void OwProcess0C_IntroMarch() {  // 0498c6
   LOBYTE(ow_players_animation[0]) = 0;
-  uint16 subpos = BYTE(player_overworld_sub_ypos) + 0x80;
-  LOBYTE(player_overworld_sub_ypos) = subpos;
+  uint16 subpos = BYTE(player.overworld_sub_ypos()) + 0x80;
+  LOBYTE(player.overworld_sub_ypos()) = subpos;
 
   PointU16 *pt; pt = get_PointU16(ow_players_pos, 0);
   pt->y += -1 + (subpos >> 8);
@@ -1295,10 +1296,10 @@ uint16 UnlockOverworldPathBasedOnExit() {  // 049903
     return 0;
 
   uint16 r8; r8 = kSharedOverworldPathTables_DATA_049060[(uint8)(misc_exit_level_action - 1)];
-  uint8 v0; v0 = player_current_characterx4;
-  PointU16 *pt; pt = get_PointU16(ow_players_pos, player_current_characterx4);
+  uint8 v0; v0 = player.current_characterx4();
+  PointU16 *pt; pt = get_PointU16(ow_players_pos, player.current_characterx4());
   uint16 r0w = pt->x >> 4;
-  PointU16 *v2 = get_PointU16(ow_players_grid_aligned_pos, player_current_characterx4);
+  PointU16 *v2 = get_PointU16(ow_players_grid_aligned_pos, player.current_characterx4());
   v2->x = r0w;
   uint16 r2w = pt->y >> 4;
   v2->y = r2w;
@@ -1317,13 +1318,13 @@ uint16 UnlockOverworldPathBasedOnExit() {  // 049903
 
 void HandleOverworldPathExits() {  // 049a24
   PointU16 *pt;
-  ow_currently_loaded_submap = ow_players_map[(uint8)(player_current_characterx4 >> 2)];
+  ow_currently_loaded_submap = ow_players_map[(uint8)(player.current_characterx4() >> 2)];
   uint16 r2w = 26;
   uint8 v0; v0 = 13;
-  uint8 v1; v1 = player_current_characterx4;
+  uint8 v1; v1 = player.current_characterx4();
   const OwExits *src = (OwExits*)kOwExitSource_049964;
   while (1) {
-    pt = get_PointU16(ow_players_pos, player_current_characterx4);
+    pt = get_PointU16(ow_players_pos, player.current_characterx4());
     if (pt->y == src[v0].field_0 && pt->x == src[v0].field_2 &&
       src[v0].field_4 == ow_currently_loaded_submap) {
       break;
@@ -1343,7 +1344,7 @@ void HandleOverworldPathExits() {  // 049a24
 }
 
 void HandleOverworldPathExits_SetLayerPositions() {  // 049a93
-  uint16 v0; v0 = (uint8)player_current_characterx4 >> 2;
+  uint16 v0; v0 = (uint8)player.current_characterx4() >> 2;
   int16 v1; v1 = ow_currently_loaded_submap | (ow_players_map[v0 + 1] << 8);
   *(uint16 *)&ow_players_map[v0] = v1;
   if ((uint8)v1) {
@@ -1390,7 +1391,7 @@ uint16 UpdateLevelName_049D7F(uint16 k, uint16 j, uint16 r2w) {  // 049d7f
 }
 
 void OwProcess05_CheckPlayerSwitch() {  // 049d9a
-  if (flag_two_player_game && (players_lives[player_current_character ^ 1] & 0x80) == 0 && misc_exit_level_action) {
+  if (flag_two_player_game && (players_lives[player.current_character() ^ 1] & 0x80) == 0 && misc_exit_level_action) {
     if ((--timer_keep_game_mode_active & 0x80) != 0) {
       timer_keep_game_mode_active = 2;
       misc_exit_level_action = 0;
@@ -1405,17 +1406,17 @@ void OwProcess05_CheckPlayerSwitch() {  // 049d9a
 }
 
 void OwProcess07_SwitchingPlayers() {  // 049dd1
-  player_current_character ^= 1;
-  player_current_coin_count = players_coins[player_current_character];
-  player_current_life_count = players_lives[player_current_character];
-  player_current_power_up = players_power_up[player_current_character];
-  yoshi_carry_over_levels_flag = players_has_yoshi[player_current_character];
+  player.current_character() ^= 1;
+  player.current_coin_count() = players_coins[player.current_character()];
+  player.current_life_count() = players_lives[player.current_character()];
+  player.current_power_up() = players_power_up[player.current_character()];
+  yoshi_carry_over_levels_flag = players_has_yoshi[player.current_character()];
   yoshi_current_yoshi_color = yoshi_carry_over_levels_flag;
-  player_riding_yoshi_flag = yoshi_carry_over_levels_flag;
-  player_current_item_box = players_item_box[player_current_character];
+  player.riding_yoshi_flag() = yoshi_carry_over_levels_flag;
+  player.current_item_box() = players_item_box[player.current_character()];
   LoadOverworldLifeCounter();
   GameMode0C_LoadOverworld_048E55();
-  LOBYTE(ow_currently_loaded_submap) = ow_players_map[player_current_character];
+  LOBYTE(ow_currently_loaded_submap) = ow_players_map[player.current_character()];
   ow_currently_loaded_submap = (uint8)ow_currently_loaded_submap;
   timer_keep_game_mode_active = 2;
   pointer_current_overworld_process = 10;
@@ -1448,7 +1449,7 @@ LABEL_5:
     if (++ow_star_launch_speed == 5)
       ow_star_launch_speed = 4;
   }
-  PointU16 *pt; pt = get_PointU16(ow_players_pos, player_current_characterx4);
+  PointU16 *pt; pt = get_PointU16(ow_players_pos, player.current_characterx4());
   uint16 v1; v1 = pt->y - ow_star_launch_speed;
   pt->y = v1;
   if ((int16)(v1 - mirror_current_layer1_ypos) < 0) {
@@ -1463,7 +1464,7 @@ void InitializeOverworldTilemaps() {  // 04d6e9
   camera_xy_layer1_vramupd_left_up = -1;
   camera_xy_layer1_vramupd_right_down = -1;
   *(uint16 *)&camera_layer1_scrolling_direction = 514;
-  if ((ow_players_map[(uint8)(player_current_characterx4 >> 2)] & 0xF) != 0) {
+  if ((ow_players_map[(uint8)(player.current_characterx4() >> 2)] & 0xF) != 0) {
     camera_layer1_row_column_to_update_right_down = 32;
     mirror_current_layer1_ypos = 512;
   }
@@ -1481,7 +1482,7 @@ void InitializeOverworldTilemaps() {  // 04d6e9
   camera_xy_layer1_vramupd_right_down = -1;
 
   uint32 addr = 0x14000;
-  if (ow_players_map[(uint8)player_current_characterx4 >> 2])
+  if (ow_players_map[(uint8)player.current_characterx4() >> 2])
     addr = 0x16000;
   SmwCopyToVram(0x3000, g_ram + addr, 0x2000);
 }
@@ -1651,7 +1652,7 @@ void SubmapSwitchProcess06_EndWindowHDMA() {  // 04db18
 }
 
 void SubmapSwitchProcess05_UpdatePalette() {  // 04db9d
-  misc_level_tileset_setting = kOwSubmapTileset_04DC02[ow_players_map[(uint8)player_current_characterx4 >> 2]];
+  misc_level_tileset_setting = kOwSubmapTileset_04DC02[ow_players_map[(uint8)player.current_characterx4() >> 2]];
   BufferPalettesRoutines_Overworld();
   palettes_palette_mirror[0] = 510;
   LOBYTE(palettes_palette_mirror[128]) = 0;
@@ -1662,7 +1663,7 @@ void SubmapSwitchProcess05_UpdatePalette() {  // 04db9d
 void SubmapSwitchProcess07_EndSubmapSwitch() {  // 04dbcf
   ow_submap_switch_process = 0;
   pointer_current_overworld_process = 4;
-  uint8 v0; v0 = (uint8)player_current_characterx4 >> 2;
+  uint8 v0; v0 = (uint8)player.current_characterx4() >> 2;
   if (!flag_two_player_game || flag_change_submap_music_on_player_switch || ow_players_map[v0] != ow_players_map[v0 ^ 1]) {
     io_music_ch1 = kOwSubmapMusic_048D8A[ow_players_map[v0]];
     flag_change_submap_music_on_player_switch = 0;
@@ -1670,7 +1671,7 @@ void SubmapSwitchProcess07_EndSubmapSwitch() {  // 04dbcf
 }
 
 void LoadOverworldLayer1AndEvents() {  // 04dc09
-  misc_level_tileset_setting = kOwSubmapTileset_04DC02[ow_players_map[(uint8)player_current_characterx4 >> 2]];
+  misc_level_tileset_setting = kOwSubmapTileset_04DC02[ow_players_map[(uint8)player.current_characterx4() >> 2]];
   graphics_level_sprite_graphics_setting = 17;
   misc_level_mode_setting = 7;
   misc_level_layout_flags = 3;
@@ -1705,7 +1706,7 @@ void LoadOverworldLayer2AndEventsTilemaps_Sub() {  // 04dc6a
 void SubmapSwitchProcess01_UpdateLayer1() {  // 04dcb6
   const uint8 *p0 = (const uint8 *)kMap16Data_OverworldLayer1;
   uint16 r0w = (ow_submap_switch_process - 1) << 8;
-  if (ow_players_map[(uint8)(player_current_characterx4 >> 2)])
+  if (ow_players_map[(uint8)(player.current_characterx4() >> 2)])
     r0w += 4 << 8;
   do {
     uint16 r2w = blocks_map16_table_lo[r0w] | blocks_map16_table_hi[r0w] << 8;
@@ -2138,7 +2139,7 @@ void OwEventProcess04_FadeInLayer2Tile() {  // 04eaa4
     for (int8 i = 35; i >= 0; --i)
       sprites_oamtile_size_buffer[(uint8)i + 84] = 0;
     uint8 v7; v7 = 8;
-    if (ow_players_map[player_current_character] == 3)
+    if (ow_players_map[player.current_character()] == 3)
       v7 = 1;
     uint8 tmp8a = v7;
     do {
@@ -2326,7 +2327,7 @@ void DrawFlyingSwitchBlocks() {  // 04f290
         uint8 r0; r0 = 7;
         uint8 v0; v0 = switch_block_event_blocks_thrown_ctr;
         do {
-          uint8 *pt; pt = (uint8 *)get_PointU16(ow_players_pos, player_current_characterx4);
+          uint8 *pt; pt = (uint8 *)get_PointU16(ow_players_pos, player.current_characterx4());
           blocks_layer2_tiles_lo[v0 + 120] = *pt;
           blocks_layer2_tiles_lo[v0] = pt[1];
           blocks_layer2_tiles_lo[v0 + 160] = pt[2];
@@ -2453,7 +2454,7 @@ void OwPrompt02_ExpandPromptWindow() {  // 04f415
 
 void OwPrompt03_OverworldLifeExchanger() {  // 04f513
   if (((io_controller_press1_copyp2 | io_controller_press1_copyp1) & 0x10) != 0) {
-    player_current_life_count = players_lives[player_current_character];
+    player.current_life_count() = players_lives[player.current_character()];
     CloseOwPrompt();
     return;
   }
@@ -2650,7 +2651,7 @@ uint8 CheckIfXIsAllowedOnYSubmap_Lightning(uint8 a) {  // 04f882
   uint8 r0; r0 = a;
   if (pointer_current_overworld_process == 10 && ow_submap_switch_process != 1)
     return 1;
-  uint8 result = r0 & kCheckIfXIsAllowedOnYSubmap_ANDTable[ow_players_map[(uint8)player_current_characterx4 >> 2]];
+  uint8 result = r0 & kCheckIfXIsAllowedOnYSubmap_ANDTable[ow_players_map[(uint8)player.current_characterx4() >> 2]];
   if (result)
     return 1;
   return result;
@@ -2719,7 +2720,7 @@ void OWSpr02_BlueBird(uint8 k) {  // 04f9b8
   uint8 v2; v2 = kOWSpr01_Lakitu_Acceleration[(pos.r0 & 0x8000) == 0] + owspr_xspeed[k];
   if (v2 != kOWSpr01_Lakitu_XYSpeedCap[(pos.r0 & 0x8000) == 0])
     owspr_xspeed[k] = v2;
-  PointU16 *pt1 = get_PointU16(ow_players_pos, player_current_characterx4);
+  PointU16 *pt1 = get_PointU16(ow_players_pos, player.current_characterx4());
   owspr_ypos_lo[k] = pt1->y;
   owspr_ypos_hi[k] = HIBYTE(pt1->y);
   UpdateOverworldSpritePosition(k);
@@ -2917,7 +2918,7 @@ void OWSpr06_KoopaKid(uint8 k) {  // 04fb98
 void OWSpr07_Smoke(uint8 k) {  // 04fc46
   uint16 v7;
 
-  uint8 v1; v1 = ow_players_map[(uint8)player_current_characterx4 >> 2];
+  uint8 v1; v1 = ow_players_map[(uint8)player.current_characterx4() >> 2];
   owspr_xpos_lo[k] = kOWSpr07_Smoke_DATA_04FC1E[v1];
   owspr_xpos_hi[k] = HIBYTE(kOWSpr07_Smoke_DATA_04FC1E[v1]);
   owspr_ypos_lo[k] = kOWSpr07_Smoke_DATA_04FC1E[v1 + 2];
@@ -3003,7 +3004,7 @@ void OWSpr0A_Boo(uint8 k) {  // 04fd70
   UpdateOverworldSpritePosition(k);
   GetOverworldSpriteOnScreenPosition(k);
   PointU16 pt; pt = GetOverworldSpriteOnScreenPosition(k);
-  if (ow_players_map[player_current_character]) {
+  if (ow_players_map[player.current_character()]) {
     if (k == 15 && (ow_event_flags[5] & 0x12) == 0)
       HIBYTE(pt.y) = 15;
     pt.x += kLoadOverworldSprites_SubmapBooXPosOffset[k - 13];
@@ -3104,14 +3105,14 @@ OwHvPos CheckPlayerToOverworldSpriteColl_SubOverworldHorizAndVertPos(uint8 k) { 
 
   HIBYTE(v1) = owspr_xpos_hi[k];
   LOBYTE(v1) = owspr_xpos_lo[k];
-  int16 v2; v2 = v1 + 8 - get_PointU16(ow_players_pos, player_current_characterx4)->x;
+  int16 v2; v2 = v1 + 8 - get_PointU16(ow_players_pos, player.current_characterx4())->x;
   uint16 r0w = v2;
 
   if (v2 < 0)
     v2 = -v2;
   HIBYTE(v3) = owspr_ypos_hi[k];
   LOBYTE(v3) = owspr_ypos_lo[k];
-  int16 v4; v4 = v3 + 8 - get_PointU16(ow_players_pos, player_current_characterx4)->y;
+  int16 v4; v4 = v3 + 8 - get_PointU16(ow_players_pos, player.current_characterx4())->y;
   uint16 r2w = v4;
   if (v4 < 0)
     v4 = -v4;

@@ -5,6 +5,9 @@
 #include "snes/snes.h"
 #include "funcs.h"
 #include "sprite.h"
+#include "player.h"
+
+Player_t player;
 
 
 

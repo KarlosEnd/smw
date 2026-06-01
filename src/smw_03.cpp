@@ -1,6 +1,7 @@
 #include "consts.h"
 #include "funcs.h"
 #include "smw_rtl.h"
+#include "player.h"
 #include "sprite.h"
 #include "variables.h"
 #include "assets/smw_assets.h"
@@ -841,13 +842,13 @@ void Spr0BF_MegaMole(uint8 k) {  // 038770
       if (!v1)
         Sprite(k).table151c() = Sprite(k).table157c();
       if (CheckPlayerToNormalSpriteCollision(k) & 1) {
-        if (sign8(player_ypos - GetSprYPos(k) + 40)) {
-          if ((player_yspeed & 0x80) == 0) {
+        if (sign8(player.ypos() - GetSprYPos(k) + 40)) {
+          if ((player.yspeed() & 0x80) == 0) {
             misc_player_on_solid_sprite = 1;
             Sprite(k).decrementing_table154c() = 6;
-            player_yspeed = 0;
-            player_ypos = GetSprYPos(k) + (player_riding_yoshi_flag ? -58 : -42);
-            player_xpos += (int8)sprites_position_disp;
+            player.yspeed() = 0;
+            player.ypos() = GetSprYPos(k) + (player.riding_yoshi_flag() ? -58 : -42);
+            player.xpos() += (int8)sprites_position_disp;
           }
         } else if (!(Sprite(k).table15d0() | Sprite(k).decrementing_table154c())) {
           DamagePlayer_Hurt();
@@ -904,7 +905,7 @@ void Spr0BE_Swooper(uint8 k) {  // 0388a3
 void Spr0BE_Swooper_Waiting(uint8 k) {  // 0388e4
   if (!Sprite(k).xoffscreen_flag()) {
     uint8 v1; v1 = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
-    if ((uint8)(player_xpos - GetSprXPos(k) + 80) < 0xA0) {
+    if ((uint8)(player.xpos() - GetSprXPos(k) + 80) < 0xA0) {
       ++Sprite(k).table00c2();
       Sprite(k).table157c() = v1;
       Sprite(k).yspeed() = 32;
@@ -1151,29 +1152,29 @@ void Spr0B8_CarrotTopLiftUpperLeft(uint8 k) {  // 038c2f
     UpdateNormalSpritePosition_X(k);
     Spr0B7_CarrotTopLiftUpperRight_038CE4(k, &ci);
     StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
-    if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci) && (player_yspeed & 0x80) == 0) {
-      uint8 v2; v2 = player_xpos - Sprite(k).table151c() + 28;
+    if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci) && (player.yspeed() & 0x80) == 0) {
+      uint8 v2; v2 = player.xpos() - Sprite(k).table151c() + 28;
       if (Sprite(k).spriteid() == 0xB8)
-        v2 = player_xpos - Sprite(k).table151c() + 84;
+        v2 = player.xpos() - Sprite(k).table151c() + 84;
       uint8 v3; v3 = v2;
-      uint8 v4; v4 = player_riding_yoshi_flag ? 48 : 32;
-      if (sign8(kSpr0B7_CarrotTopLiftUpperRight_DATA_038BAA[v3] + Sprite(k).ypos_lo() - (player_ypos + v4))) {
+      uint8 v4; v4 = player.riding_yoshi_flag() ? 48 : 32;
+      if (sign8(kSpr0B7_CarrotTopLiftUpperRight_DATA_038BAA[v3] + Sprite(k).ypos_lo() - (player.ypos() + v4))) {
         uint8 r0; r0 = v4 - 3;
-        player_ypos = GetSprYPos(k) + kSpr0B7_CarrotTopLiftUpperRight_DATA_038BAA[v3] - r0;
-        player_yspeed = 0;
+        player.ypos() = GetSprYPos(k) + kSpr0B7_CarrotTopLiftUpperRight_DATA_038BAA[v3] - r0;
+        player.yspeed() = 0;
         misc_player_on_solid_sprite = 1;
-        player_xpos += (int8)sprites_position_disp;
+        player.xpos() += (int8)sprites_position_disp;
       }
     }
   }
 }
 
 void Spr0B7_CarrotTopLiftUpperRight_038CE4(uint8 k, CollInfo *ci) {  // 038ce4
-  SetHiLo(&ci->r8, &ci->r0, player_xpos + 4);
+  SetHiLo(&ci->r8, &ci->r0, player.xpos() + 4);
   ci->r2 = 8;
   ci->r3 = 8;
-  uint8 v1; v1 = player_riding_yoshi_flag ? 48 : 32;
-  SetHiLo(&ci->r9, &ci->r1, player_ypos + v1);
+  uint8 v1; v1 = player.riding_yoshi_flag() ? 48 : 32;
+  SetHiLo(&ci->r9, &ci->r1, player.ypos() + v1);
 }
 
 void Spr0B7_CarrotTopLiftUpperRight_Draw(uint8 k) {  // 038d24
@@ -1506,7 +1507,7 @@ LABEL_12:
     goto LABEL_12;
   }
   Sprite(k).yspeed() = 0;
-  if ((uint8)(player_xpos - GetSprXPos(k) + 64) < 0x80) {
+  if ((uint8)(player.xpos() - GetSprXPos(k) + 64) < 0x80) {
     ++Sprite(k).table00c2();
     Sprite(k).decrementing_table1540() = 64;
   }
@@ -1559,7 +1560,7 @@ void Spr0B1_CreateEatBlock(uint8 k) {  // 039284
           uint8 v5; v5 = Sprite(k).table1534();
           Sprite(k).table1534() = v5 + 1;
           uint8 v6; v6 = kSpr0B1_CreateEatBlock_SubmapMovementData[v5];
-          if (!ow_players_map[player_current_character])
+          if (!ow_players_map[player.current_character()])
             v6 = kSpr0B1_CreateEatBlock_MainMapMovementData[v5];
           Sprite(k).table1602() = v6;
           Sprite(k).table1570() = v6 >> 4;
@@ -1630,9 +1631,9 @@ void Spr0AC_DownFirstWoodenSpike_039475(uint8 k, uint8 a) {  // 039475
 void Spr0AC_DownFirstWoodenSpike_039488(uint8 k) {  // 039488
   if (CheckPlayerToNormalSpriteCollision(k) & 1) {
     uint8 v1; v1 = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
-    if ((uint8)(player_xpos - GetSprXPos(k) + 4) >= 8) {
-      player_xpos += PAIR16(kSpr0AC_DownFirstWoodenSpike_DATA_039486[v1], kSpr0AC_DownFirstWoodenSpike_DATA_039484[v1]);
-      player_xspeed = 0;
+    if ((uint8)(player.xpos() - GetSprXPos(k) + 4) >= 8) {
+      player.xpos() += PAIR16(kSpr0AC_DownFirstWoodenSpike_DATA_039486[v1], kSpr0AC_DownFirstWoodenSpike_DATA_039484[v1]);
+      player.xspeed() = 0;
     } else {
       DamagePlayer_Hurt();
     }
@@ -1696,18 +1697,18 @@ void Spr0AB_Rex(uint8 k) {  // 039517
           Sprite(k).current_status() = 2;
           Sprite(k).yspeed() = -48;
           Sprite(k).xspeed() = kSpr0AB_Rex_RexKilledSpeed[CheckPlayerPositionRelativeToSprite_Bank23_X(k)];
-          uint8 v4; v4 = ++player_star_kill_count;
-          if (player_star_kill_count >= 8) {
+          uint8 v4; v4 = ++player.star_kill_count();
+          if (player.star_kill_count() >= 8) {
             v4 = 8;
-            player_star_kill_count = 8;
+            player.star_kill_count() = 8;
           }
           GivePoints(k, v4);
-          if (player_star_kill_count < 8)
-            io_sound_ch1 = kSpr0AB_Rex_StompSounds[player_star_kill_count - 1];
+          if (player.star_kill_count() < 8)
+            io_sound_ch1 = kSpr0AB_Rex_StompSounds[player.star_kill_count() - 1];
         } else if (!Sprite(k).decrementing_table154c()) {
           Sprite(k).decrementing_table154c() = 8;
-          if (sign8(player_yspeed - 16)) {
-            if (!(player_riding_yoshi_flag | timer_player_hurt)) {
+          if (sign8(player.yspeed() - 16)) {
+            if (!(player.riding_yoshi_flag() | timer_player_hurt)) {
               Sprite(k).table157c() = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
               DamagePlayer_Hurt();
             }
@@ -1715,7 +1716,7 @@ void Spr0AB_Rex(uint8 k) {  // 039517
             Spr0AB_Rex_RexPoints(k);
             BoostMarioSpeed();
             SpawnContactEffectFromAbove(k);
-            if (player_riding_yoshi_flag | player_spin_jump_flag) {
+            if (player.riding_yoshi_flag() | player.spin_jump_flag()) {
               Sprite(k).current_status() = 4;
               Sprite(k).decrementing_table1540() = 31;
               SpawnSpinJumpStars(k);
@@ -1933,14 +1934,14 @@ void Spr0A9_Reznor(uint8 k) {  // 039890
         }
         if (!Sprite(k).decrementing_table154c() && CheckPlayerToNormalSpriteCollision(k)) {
           Sprite(k).decrementing_table154c() = 8;
-          if (sign8(player_ypos - Sprite(k).ypos_lo() + 19)) {
+          if (sign8(player.ypos() - Sprite(k).ypos_lo() + 19)) {
             DamagePlayer_Hurt();
-          } else if (sign8(player_ypos - Sprite(k).ypos_lo() + 14) || (player_yspeed & 0x80) == 0) {
-            player_xspeed = kSpr0A9_Reznor_ReboundSpeedX[CheckPlayerPositionRelativeToSprite_Bank23_X(k)];
+          } else if (sign8(player.ypos() - Sprite(k).ypos_lo() + 14) || (player.yspeed() & 0x80) == 0) {
+            player.xspeed() = kSpr0A9_Reznor_ReboundSpeedX[CheckPlayerPositionRelativeToSprite_Bank23_X(k)];
           } else {
             Sprite(k).property_bits1662() = 41;
             Sprite(k).decrementing_table1564() = 15;
-            player_yspeed = 16;
+            player.yspeed() = 16;
             io_sound_ch1 = 1;
           }
         }
@@ -2279,7 +2280,7 @@ LABEL_31:
       default: Unreachable(); return;
       }
     } else if (!(Sprite(k).decrementing_table1540() | Sprite(k).xoffscreen_flag())) {
-      if ((uint8)(player_xpos - GetSprXPos(k) + 112) < 0xE0) {
+      if ((uint8)(player.xpos() - GetSprXPos(k) + 112) < 0xE0) {
         Sprite(k).yspeed() = -29;
         SetHiLo(&Sprite(k).table151c(), &Sprite(k).table1528(), GetSprXPos(k));
         SetHiLo(&Sprite(k).table1534(), &Sprite(k).table1594(), GetSprYPos(k));
@@ -2803,7 +2804,7 @@ void Spr0A0_ActivateBowserBattle_State08_Phase2(uint8 k) {  // 03ab21
   Spr0A0_ActivateBowserBattle_03A4D2(k);
   Spr0A0_ActivateBowserBattle_03A4ED(k);
 
-  bool v1; v1 = (int16)(GetSprXPos(k) - player_xpos) >= 0;
+  bool v1; v1 = (int16)(GetSprXPos(k) - player.xpos()) >= 0;
   if (Sprite(k).xspeed() != kSpr0A0_ActivateBowserBattle_DATA_03AB17[v1])
     Sprite(k).xspeed() += kSpr0A0_ActivateBowserBattle_DATA_03AB15[v1];
   bool v3; v3 = sign8(Sprite(k).ypos_lo() - 16) == 0;
@@ -2861,10 +2862,10 @@ void Spr0A0_ActivateBowserBattle_State05_ClownCarMalfunction(uint8 k) {  // 03ab
 void Spr0A0_ActivateBowserBattle_State06_DropPeachAndFlyOff(uint8 k) {  // 03ac03
   Spr0A0_ActivateBowserBattle_03A6AC(k);
   if (Sprite(k).decrementing_table154c() == 1) {
-    player_current_state = 11;
+    player.current_state() = 11;
     ++spra0_bowser_end_of_battle_flag;
     palettes_background_color = 0;
-    player_current_layer_priority = 3;
+    player.current_layer_priority() = 3;
     Spr0A0_ActivateBowserBattle_03AC63(k);
   }
   if (!Sprite(k).decrementing_table1540()) {
@@ -2911,20 +2912,20 @@ void Spr07C_PrincessPeach(uint8 k) {  // 03ac97
   FinishOAMWrite(k, 2, 3);
   if (Sprite(k).decrementing_table1558()) {
     uint8 ka = k;
-    bool v2; v2 = player_current_power_up == 0;
+    bool v2; v2 = player.current_power_up() == 0;
     OamEnt *oam; oam = get_OamEnt(oam_buf, 0x4C);
-    oam[64].xpos = player_on_screen_pos_x;
-    oam[64].ypos = kSpr07C_PrincessPeach_BlushYDisp[v2] + player_on_screen_pos_y;
+    oam[64].xpos = player.on_screen_pos_x();
+    oam[64].ypos = kSpr07C_PrincessPeach_BlushYDisp[v2] + player.on_screen_pos_y();
     oam[64].charnum = kSpr07C_PrincessPeach_BlushTiles[v2];
     k = ka;
     int8 v4; v4 = 49;
-    if (player_facing_direction)
+    if (player.facing_direction())
       v4 = 113;
     oam[64].flags = v4;
     sprites_oamtile_size_buffer[83] = 2;
   }
   Sprite(k).xspeed() = 0;
-  player_xspeed = 0;
+  player.xspeed() = 0;
   Sprite(k).table1602() = 4;
   kSpr07C_PrincessPeach_PrincessPeachPtrs[Sprite(k).table00c2()](k);
 }
@@ -2963,7 +2964,7 @@ void Spr07C_PrincessPeach_WaitAfterFall(uint8 k) {  // 03adb3
   }
   uint8 v1; v1 = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
   Sprite(k).table157c() = v1;
-  player_facing_direction = v1;
+  player.facing_direction() = v1;
 }
 
 uint8 Spr07C_PrincessPeach_03ADCC(uint8 k) {  // 03adcc
@@ -2984,9 +2985,9 @@ void Spr07C_PrincessPeach_WalkTowardsBro(uint8 k) {  // 03addd
 LABEL_8:;
       uint8 v2; v2 = kSpr07C_PrincessPeach_XSpeed[v1];
       Sprite(k).xspeed() = v2;
-      player_xspeed = -v2;
+      player.xspeed() = -v2;
       Sprite(k).table157c() = v1;
-      player_facing_direction = v1;
+      player.facing_direction() = v1;
       UpdateNormalSpritePosition_X(k);
       return;
     }
@@ -2995,7 +2996,7 @@ LABEL_8:;
   }
   uint8 v3; v3 = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
   Sprite(k).table157c() = v3;
-  player_facing_direction = v3;
+  player.facing_direction() = v3;
   ++Sprite(k).table00c2();
   Sprite(k).decrementing_table1540() = 96;
 }
@@ -3012,7 +3013,7 @@ void Spr07C_PrincessPeach_KissBro(uint8 k) {  // 03ae32
   if (!v1) {
     ++Sprite(k).table00c2();
     unusedram_7e188a = 0;
-    player_relative_yposition_during_screen_shake = 0;
+    player.relative_yposition_during_screen_shake() = 0;
   }
   if (v1 >= 0x50) {
     if (v1 == 0x50)
@@ -3128,14 +3129,14 @@ void Spr0A0_ActivateBowserBattle_03B078(uint8 k) {  // 03b078
       Sprite(k).property_bits1662() = 36;
       if (CheckPlayerToNormalSpriteCollision(k) & 1) {
         Spr0A0_ActivateBowserBattle_03B0D6(k);
-        player_yspeed = 0;
+        player.yspeed() = 0;
         uint8 v1; v1 = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
         uint8 v2;
         if (bowserbattle_var14b6 | bowserbattle_var14b1)
           v2 = kSpr0A0_ActivateBowserBattle_DATA_03B076[v1];
         else
           v2 = kSpr0A0_ActivateBowserBattle_DATA_03B074[v1];
-        player_xspeed = v2;
+        player.xspeed() = v2;
         io_sound_ch1 = 1;
       }
       ++Sprite(k).property_bits1662();
@@ -3329,8 +3330,8 @@ void Spr0A0_ActivateBowserBattle_Draw() {  // 03b43c
 
 void Spr0A0_ActivateBowserBattle_DrawItemBox() {  // 03b44f
   if (spra0_bowser_end_of_battle_flag)
-    player_current_item_box = 0;
-  if (player_current_item_box) {
+    player.current_item_box() = 0;
+  if (player.current_item_box()) {
     uint8 v0; v0 = 3;
     uint8 v1; v1 = 4;
     do {
@@ -3402,15 +3403,15 @@ void Spr0A0_ActivateBowserBattle_DrawCastleRoof() {  // 03b4ac
 }
 
 void StandardSpriteToSpriteCollisionChecks_GetMarioClipping(CollInfo *ci) {  // 03b664
-  SetHiLo(&ci->r8, &ci->r0, player_xpos + 2);
+  SetHiLo(&ci->r8, &ci->r0, player.xpos() + 2);
   ci->r2 = 12;
   uint8 v0; v0 = 0;
-  if (player_ducking_flag || !player_current_power_up)
+  if (player.ducking_flag() || !player.current_power_up())
     v0 = 1;
-  if (player_riding_yoshi_flag)
+  if (player.riding_yoshi_flag())
     v0 += 2;
   ci->r3 = kStandardSpriteToSpriteCollisionChecks_MarioClippingHeight[v0];
-  SetHiLo(&ci->r9, &ci->r1, player_ypos + kStandardSpriteToSpriteCollisionChecks_MarioClipDispY[v0]);
+  SetHiLo(&ci->r9, &ci->r1, player.ypos() + kStandardSpriteToSpriteCollisionChecks_MarioClipDispY[v0]);
 }
 
 void StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(uint8 k, CollInfo *ci) {  // 03b69f
@@ -3652,7 +3653,7 @@ void TriggerHidden1up() {  // 03c2d9
   }
   Sprite(j).current_status() = 8;
   Sprite(j).spriteid() = 120;
-  SetSprXYPos(j, player_xpos, player_ypos);
+  SetSprXYPos(j, player.xpos(), player.ypos());
   InitializeNormalSpriteRAMTables(j);
   Sprite(j).decrementing_table154c() = 16;
   Spr0C7_InvisibleMushroom_PopupMushroom(j);
@@ -3672,7 +3673,7 @@ void Spr0C7_InvisibleMushroom(uint8 k) {  // 03c30f
 }
 
 void Spr0C7_InvisibleMushroom_PopupMushroom(uint8 k) {  // 03c334
-  Sprite(k).table157c() = (player_xspeed & 0x80) != 0;
+  Sprite(k).table157c() = (player.xspeed() & 0x80) != 0;
   Sprite(k).yspeed() = -64;
   io_sound_ch3 = 2;
 }
@@ -4226,7 +4227,7 @@ void Spr029_KoopaKid_WendyLemmy_State06_SinkingInLava(uint8 k) {  // 03ce89
 
 void Spr029_KoopaKid_WendyLemmy_CheckMarioStomp(uint8 k) {  // 03cea7
   if (CheckPlayerToNormalSpriteCollision(k) & 1) {
-    if (sign8(player_yspeed - 16)) {
+    if (sign8(player.yspeed() - 16)) {
       DamagePlayer_Hurt();
     } else {
       SpawnContactEffectFromAbove(k);
