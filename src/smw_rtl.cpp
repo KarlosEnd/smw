@@ -4,6 +4,9 @@
 #include "common_cpu_infra.h"
 #include "snes/snes.h"
 #include "funcs.h"
+#include "sprite.h"
+
+
 
 const uint8 *ptr_layer1_data;
 const uint8 *ptr_layer2_data;
@@ -16,39 +19,37 @@ bool g_lunar_magic;
 
 
 void AddSprXPos(uint8 k, uint16 x) {
-  AddHiLo(&spr_xpos_hi[k], &spr_xpos_lo[k], x);
+  AddHiLo(&Sprite(k).xpos_hi(), &Sprite(k).xpos_lo(), x);
 }
 
 void AddSprYPos(uint8 k, uint16 y) {
-  AddHiLo(&spr_ypos_hi[k], &spr_ypos_lo[k], y);
+  AddHiLo(&Sprite(k).ypos_hi(), &Sprite(k).ypos_lo(), y);
 }
 
 void AddSprXYPos(uint8 k, uint16 x, uint16 y) {
-  AddHiLo(&spr_xpos_hi[k], &spr_xpos_lo[k], x);
-  AddHiLo(&spr_ypos_hi[k], &spr_ypos_lo[k], y);
+  AddHiLo(&Sprite(k).xpos_hi(), &Sprite(k).xpos_lo(), x);
+  AddHiLo(&Sprite(k).ypos_hi(), &Sprite(k).ypos_lo(), y);
 }
 
 uint16 GetSprXPos(uint8 k) {
-  return PAIR16(spr_xpos_hi[k], spr_xpos_lo[k]);
+  return Sprite(k).xpos();
 }
 
 uint16 GetSprYPos(uint8 k) {
-  return PAIR16(spr_ypos_hi[k], spr_ypos_lo[k]);
+  return Sprite(k).ypos();
 }
 
 void SetSprXPos(uint8 k, uint16 x) {
-  spr_xpos_hi[k] = x >> 8;
-  spr_xpos_lo[k] = x;
+  Sprite(k).set_xpos(x);
 }
 
 void SetSprYPos(uint8 k, uint16 y) {
-  spr_ypos_hi[k] = y >> 8;
-  spr_ypos_lo[k] = y;
+  Sprite(k).set_ypos(y);
 }
 
 void SetSprXYPos(uint8 k, uint16 x, uint16 y) {
-  SetHiLo(&spr_xpos_hi[k], &spr_xpos_lo[k], x);
-  SetHiLo(&spr_ypos_hi[k], &spr_ypos_lo[k], y);
+  Sprite(k).set_xpos(x);
+  Sprite(k).set_ypos(y);
 }
 
 void SmwSavePlaythroughSnapshot() {

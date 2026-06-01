@@ -1,5 +1,6 @@
 #include "common_cpu_infra.h"
 #include "smw_rtl.h"
+#include "sprite.h"
 #include "snes/snes.h"
 #include "variables.h"
 #include "funcs.h"
@@ -108,7 +109,7 @@ uint32 PatchBugs_SMW1(void) {
     g_ram[0xe] = g_cpu->a;
     return 0x3b832;
   } else if (FixBugHook(0x2F2FC)) {  // Wiggler reads from spr_ylos_lo instead of hi
-    g_cpu->a = spr_ypos_hi[g_cpu->x & 0xff];
+    g_cpu->a = Sprite(g_cpu->x & 0xff).ypos_hi();
     return 0x2F2Fe;
   } else if (FixBugHook(0xCAC7)) {
     // UpdateHDMAWindowBuffer_KeyholeEntry writes oob
@@ -125,7 +126,7 @@ uint32 PatchBugs_SMW1(void) {
     WORD(g_ram[0]) = 0;
     WORD(g_ram[4]) = 0;
   } else if (FixBugHook(0x3A0A7)) {  // Spr0A8_Blargg OOB
-    g_ram[3] = (spr_table1602[g_cpu->x] != 0) * 5;
+    g_ram[3] = (Sprite(g_cpu->x).table1602() != 0) * 5;
   } else if (FixBugHook(0x811D)) {
     if (g_use_my_apu_code)
       return 0x8125;
@@ -140,8 +141,8 @@ uint32 PatchBugs_SMW1(void) {
     g_ram[12] = g_ram[13] = 0; // R13 not initialized
   } else if (FixBugHook(0x1FD50)) {
     // Spr029_KoopaKid_Status08_IggyLarry_01FD50 may not init its outputs
-    WORD(g_ram[0x14b8]) = spr_xpos_lo[g_cpu->x];
-    WORD(g_ram[0x14ba]) = spr_ypos_lo[g_cpu->x]; 
+    WORD(g_ram[0x14b8]) = Sprite(g_cpu->x).xpos_lo();
+    WORD(g_ram[0x14ba]) = Sprite(g_cpu->x).ypos_lo(); 
   } else if (FixBugHook(0x1d7f4)) {
     WORD(g_ram[8]) = GetSprYPos(g_cpu->x);
     WORD(g_ram[10]) = GetSprXPos(g_cpu->x);
