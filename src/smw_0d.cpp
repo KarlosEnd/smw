@@ -2,6 +2,8 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "variables.h"
+#include "level.h"
+#include "overworld.h"
 
 void (*kProcessExtendedObjects_ExtendedObjectPtrs[256])(uint8 k) = {
     &ExtObj00_ScreenExit,
@@ -755,9 +757,9 @@ static const uint8 kGhostObj31_WoodCrate_RightEdgeTiles[2] = { 0x64, 0x6a,  };
 static const uint8 kGhostObj2E_HorizontalLineOfSpikes_Tiles[1] = { 0x59,  };
 
 void ProcessExtendedObjects() {  // 0da100
-  FuncU8 *p = kProcessExtendedObjects_ExtendedObjectPtrs[blocks_size_or_type];
+  FuncU8 *p = kProcessExtendedObjects_ExtendedObjectPtrs[level.size_or_type()];
   if (p)
-    p(blocks_size_or_type);
+    p(level.size_or_type());
   else
     Unreachable();
 }
@@ -767,13 +769,13 @@ void ProcessStandardAndTilesetSpecificObjects() {  // 0da415
 }
 
 void ProcessGrasslandObjects() {  // 0da44b
-  kProcessGrasslandObjects_GrasslandPtrs[(uint8)(blocks_object_number - 1)](blocks_object_number - 1);
+  kProcessGrasslandObjects_GrasslandPtrs[(uint8)(level.object_number() - 1)](level.object_number() - 1);
 }
 
 void ExtObj00_ScreenExit(uint8 k) {  // 0da512
-  blocks_object_number = *ptr_layer1_data++;
+  level.object_number() = *ptr_layer1_data++;
   uint8 v2; v2 = loadlvl_R10 & 0x1F;
-  misc_subscreen_exit_entrance_number_lo[v2] = blocks_object_number;
+  misc_subscreen_exit_entrance_number_lo[v2] = level.object_number();
   if (g_lunar_magic) {
     misc_subscreen_exit_properties[v2] = loadlvl_R11 & 0xf;
     flag_use_secondary_entrance = (loadlvl_R11 >> 1) & 1;
@@ -784,8 +786,8 @@ void ExtObj00_ScreenExit(uint8 k) {  // 0da512
 }
 
 void ExtObj01_ScreenJump(uint8 k) {  // 0da53d
-  blocks_screen_to_place_current_object = loadlvl_R10 & 0x1F;
-  blocks_screen_to_place_next_object = loadlvl_R10 & 0x1F;
+  level.screen_to_place_current_object() = loadlvl_R10 & 0x1F;
+  level.screen_to_place_next_object() = loadlvl_R10 & 0x1F;
 }
 
 void ExtObj18_3upMoon(uint8 k) {  // 0da57b
@@ -797,8 +799,8 @@ void ExtObjXX_Generic1TileObject_0DA57F(uint8 k, uint8 a) {  // 0da57f
 
   uint8 r0; r0 = a;
   if (k >= 0x18 && k < 0x1D) {
-    uint8 v2; v2 = ow_level_number_lo >> 3;
-    uint8 v3; v3 = ow_level_number_lo & 7;
+    uint8 v2; v2 = overworld.level_number_lo() >> 3;
+    uint8 v3; v3 = overworld.level_number_lo() & 7;
     if (r0 == 8) {
       if ((kBitTable_Bank0D[v3] & flag_collected_moons[v2]) != 0)
         return;
@@ -806,8 +808,8 @@ void ExtObjXX_Generic1TileObject_0DA57F(uint8 k, uint8 a) {  // 0da57f
       return;
     }
   }
-  uint8 v4; v4 = blocks_sub_scr_pos;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v4; v4 = level.sub_scr_pos();
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   uint8 v5; v5 = r0;
   if ((int8)(r0 - 19) >= 0)
     SetMap16HighByteForCurrentObject_Page01(v4);
@@ -815,12 +817,12 @@ void ExtObjXX_Generic1TileObject_0DA57F(uint8 k, uint8 a) {  // 0da57f
   if (v5 == 1 || v5 == 7 || v5 == 50 || v5 == 38 ||
       v5 == 27 && ((v6 = v4 & 0xF, (v4 & 0xF) == 1) || v6 == 4 || v6 == 7 || v6 == 10 || v6 == 13)) {
     uint16 r8; r8 = misc_item_memory_setting * 0x80 + 0x19f8;
-    uint8 r14; r14 = 4 * blocks_screen_to_place_next_object;
+    uint8 r14; r14 = 4 * level.screen_to_place_next_object();
     if ((loadlvl_R10 & 0x10) != 0)
       r14 |= 2;
     if ((v4 & 8) != 0)
       r14 |= 1;
-    if (kBitTable_Bank0D[blocks_sub_scr_pos & 7] & (g_ram + r8)[r14]) {
+    if (kBitTable_Bank0D[level.sub_scr_pos() & 7] & (g_ram + r8)[r14]) {
       if (v5 == 7)
         return;
       SetMap16HighByteForCurrentObject_Page01(v4);
@@ -835,17 +837,17 @@ void ExtObjXX_Generic1TileObject_GreenStarBlockEntry(uint8 k) {  // 0da64d
 }
 
 void ExtObj42_TopLeftSlope(uint8 k) {  // 0da656
-  uint8 v1; v1 = blocks_sub_scr_pos;
+  uint8 v1; v1 = level.sub_scr_pos();
   uint8 v2; v2 = k - 66;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   uint8 v3; v3 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, kExtObj42_TopLeftSlope_LeftTiles[v2]);
   SetMap16LowByte(v3, kExtObj42_TopLeftSlope_RightTiles[v2]);
   SetMap16HighByteForCurrentObject_Page01(v3);
 }
 
 void ExtObjXX_PurpleTriangle(uint8 k) {  // 0da673
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  SetMap16LowByte(blocks_sub_scr_pos, kExtObjXX_PurpleTriangle_TriangleTiles[(uint8)(k - 68)]);
+  uint8 v1; v1 = level.sub_scr_pos();
+  SetMap16LowByte(level.sub_scr_pos(), kExtObjXX_PurpleTriangle_TriangleTiles[(uint8)(k - 68)]);
   SetMap16HighByteForCurrentObject_Page01(v1);
   uint8 v2; v2 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
   SetMap16LowByte(v2, 0xEB);
@@ -853,9 +855,9 @@ void ExtObjXX_PurpleTriangle(uint8 k) {  // 0da673
 }
 
 void ExtObj46_MidwayBar(uint8 k) {  // 0da68e
-  if ((ow_level_tile_settings[ow_level_number_lo] & 0x40) == 0 && !flag_got_midpoint) {
-    uint8 v1; v1 = blocks_sub_scr_pos - 1;
-    SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos - 1);
+  if ((overworld.level_tile_settings()[overworld.level_number_lo()] & 0x40) == 0 && !flag_got_midpoint) {
+    uint8 v1; v1 = level.sub_scr_pos() - 1;
+    SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos() - 1);
     uint8 v2; v2 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, 0x35);
     SetMap16HighByteForCurrentObject_Page00(v2);
     SetMap16LowByte(v2, 0x38);
@@ -868,13 +870,13 @@ void PreserveLevelDataPointerInObjects() {  // 0da6b1
 
 void RestoreLevelDataPointerInObjects() {  // 0da6ba
   ptr_lo_map16_data = ptr_lo_map16_data_bak;
-  blocks_screen_to_place_next_object = blocks_screen_to_place_current_object;
+  level.screen_to_place_next_object() = level.screen_to_place_current_object();
 }
 
 void ExtObj47_Door(uint8 k) {  // 0da6d1
-  uint8 v1; v1 = blocks_sub_scr_pos;
+  uint8 v1; v1 = level.sub_scr_pos();
   uint8 v2; v2 = k - 71;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   SetMap16LowByte(v1, kExtObj47_Door_TopTiles[v2]);
   uint8 v3; v3 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
   SetMap16HighByteForCurrentObject_Page00(v3);
@@ -882,7 +884,7 @@ void ExtObj47_Door(uint8 k) {  // 0da6d1
 }
 
 void ExtObjXX_LargeBush_BigBushEntry(uint8 k) {  // 0da71b
-  uint8 v1; v1 = blocks_sub_scr_pos;
+  uint8 v1; v1 = level.sub_scr_pos();
   uint8 r0; r0 = 8;
   uint8 r1; r1 = 4;
   uint8 v2; v2 = 0;
@@ -901,7 +903,7 @@ void ExtObjXX_LargeBush_BigBushEntry(uint8 k) {  // 0da71b
 }
 
 void ExtObjXX_LargeBush_SmallBushEntry(uint8 k) {  // 0da760
-  uint8 v1; v1 = blocks_sub_scr_pos;
+  uint8 v1; v1 = level.sub_scr_pos();
   uint8 r0; r0 = 5;
   uint8 r1; r1 = 3;
   uint8 v2; v2 = 0;
@@ -936,7 +938,7 @@ uint8 ExtObjXX_LargeBush_HandleOverlappingBigBushTiles(uint8 j, uint8 a) {  // 0
 }
 
 void ExtObj4A_ClimbingNetDoor(uint8 k) {  // 0da7c1
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 v1; v1 = 0;
   PreserveLevelDataPointerInObjects();
   do {
@@ -951,7 +953,7 @@ void ExtObj4A_ClimbingNetDoor(uint8 k) {  // 0da7c1
 }
 
 void ExtObj86_GoalSign(uint8 k) {  // 0da7e7
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 v1; v1 = 0;
   PreserveLevelDataPointerInObjects();
   do {
@@ -965,9 +967,9 @@ void ExtObj86_GoalSign(uint8 k) {  // 0da7e7
 }
 
 void ExtObj91_VerticalLevelSteepLeftSlope(uint8 k) {  // 0da80d
-  uint8 v1; v1 = blocks_sub_scr_pos;
+  uint8 v1; v1 = level.sub_scr_pos();
   uint8 v2; v2 = k + 111;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   SetMap16LowByte(v1, kExtObj91_VerticalLevelSteepLeftSlope_TopTiles[v2]);
   uint8 v3; v3 = HandleVerticalSubScreenCrossingForCurrentObject_VerticalLevel();
   SetMap16HighByteForCurrentObject_Page01(v3);
@@ -975,17 +977,17 @@ void ExtObj91_VerticalLevelSteepLeftSlope(uint8 k) {  // 0da80d
 }
 
 uint8 HandleVerticalSubScreenCrossingForCurrentObject_VerticalLevel() {  // 0da82a
-  uint16 t; t = blocks_sub_scr_pos + 16;
-  blocks_sub_scr_pos = t;
+  uint16 t; t = level.sub_scr_pos() + 16;
+  level.sub_scr_pos() = t;
   if (t >= 256)
     ptr_lo_map16_data += 0x200;
   return t;
 }
 
 void ExtObj93_VerticalLevelNormalLeftSlope(uint8 k) {  // 0da846
-  uint8 v1; v1 = blocks_sub_scr_pos;
+  uint8 v1; v1 = level.sub_scr_pos();
   uint8 v2; v2 = k + 109;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   uint8 v3; v3 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, kExtObj93_VerticalLevelNormalLeftSlope_TopLeftTiles[v2]);
   SetMap16HighByteForCurrentObject_Page01(v3);
   SetMap16LowByte(v3, kExtObj93_VerticalLevelNormalLeftSlope_TopRightTiles[v2]);
@@ -997,9 +999,9 @@ void ExtObj93_VerticalLevelNormalLeftSlope(uint8 k) {  // 0da846
 }
 
 void ExtObj95_VerticalLevelVerySteepLeftSlope(uint8 k) {  // 0da87d
-  uint8 v1; v1 = blocks_sub_scr_pos;
+  uint8 v1; v1 = level.sub_scr_pos();
   uint8 v2; v2 = k + 107;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   SetMap16LowByte(v1, kExtObj95_VerticalLevelVerySteepLeftSlope_TopTiles[v2]);
   uint8 v3; v3 = HandleVerticalSubScreenCrossingForCurrentObject_VerticalLevel();
   SetMap16HighByteForCurrentObject_Page01(v3);
@@ -1010,16 +1012,16 @@ void ExtObj95_VerticalLevelVerySteepLeftSlope(uint8 k) {  // 0da87d
 }
 
 void StdObj05_Coins(uint8 k) {  // 0da8c3
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r2; r2 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r2; r2 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   while (1) {
     if (k != 4)
       goto LABEL_9;
     uint16 r8; r8 = misc_item_memory_setting * 0x80 + 0x19f8;
-    uint8 r14; r14 = 4 * blocks_screen_to_place_next_object;
+    uint8 r14; r14 = 4 * level.screen_to_place_next_object();
     if ((loadlvl_R10 & 0x10) != 0)
       r14 |= 2;
     if ((v1 & 8) != 0)
@@ -1055,17 +1057,17 @@ uint8 HandleHorizontalSubScreenCrossingForCurrentObject_Entry2(uint8 j) {  // 0d
   uint8 result = j + 1;
   if ((result & 0xF) == 0) {
     ptr_lo_map16_data += (g_lunar_magic ? lm_level_height : 0x1b0);
-    ++blocks_screen_to_place_next_object;
-    result = blocks_sub_scr_pos & 0xF0;
+    ++level.screen_to_place_next_object();
+    result = level.sub_scr_pos() & 0xF0;
   }
   return result;
 }
 
 uint8 HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel() {  // 0da97d
-  if (blocks_sub_scr_pos + 16 >= 256)
+  if (level.sub_scr_pos() + 16 >= 256)
     HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
-  blocks_sub_scr_pos += 16;
-  return blocks_sub_scr_pos;
+  level.sub_scr_pos() += 16;
+  return level.sub_scr_pos();
 }
 
 void HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(uint8 cr) {  // 0da987
@@ -1074,8 +1076,8 @@ void HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(uint
 }
 
 uint8 GoDownLeftAndUpdateLevelDataPointerInObjects() {  // 0da992
-  uint8 result = blocks_sub_scr_pos + 15;
-  if (blocks_sub_scr_pos + 15 >= 256)
+  uint8 result = level.sub_scr_pos() + 15;
+  if (level.sub_scr_pos() + 15 >= 256)
     HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
   if ((result & 0xF) == 15) {
     if (result + 16 >= 256)
@@ -1083,13 +1085,13 @@ uint8 GoDownLeftAndUpdateLevelDataPointerInObjects() {  // 0da992
     result += 16;
     GoBackOneScreenAndUpdateLevelDataPointerInObjects();
   }
-  blocks_sub_scr_pos = result;
+  level.sub_scr_pos() = result;
   return result;
 }
 
 uint8 GoDownRightAndUpdateLevelDataPointerInObjects() {  // 0da9b4
-  uint8 v0; v0 = blocks_sub_scr_pos + 17;
-  if (blocks_sub_scr_pos + 17 >= 256)
+  uint8 v0; v0 = level.sub_scr_pos() + 17;
+  if (level.sub_scr_pos() + 17 >= 256)
     HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
   if (sign8((v0 & 0xF) - 1)) {
     bool v1; v1 = v0 >= 0x10;
@@ -1098,20 +1100,20 @@ uint8 GoDownRightAndUpdateLevelDataPointerInObjects() {  // 0da9b4
     v0 -= 16;
     GoForwardOneScreenAndUpdateLevelDataPointerInObjects();
   }
-  blocks_sub_scr_pos = v0;
+  level.sub_scr_pos() = v0;
   return v0;
 }
 
 void GoBackOneScreenAndUpdateLevelDataPointerInObjects() {  // 0da9d6
   ptr_lo_map16_data -= (g_lunar_magic ? lm_level_height : 0x1b0);
   ptr_lo_map16_data_bak = ptr_lo_map16_data;
-  --blocks_screen_to_place_next_object;
+  --level.screen_to_place_next_object();
 }
 
 void GoForwardOneScreenAndUpdateLevelDataPointerInObjects() {  // 0da9ef
   ptr_lo_map16_data += (g_lunar_magic ? lm_level_height : 0x1b0);
   ptr_lo_map16_data_bak = ptr_lo_map16_data;
-  ++blocks_screen_to_place_next_object;
+  ++level.screen_to_place_next_object();
 }
 
 void SetMap16HighByteForCurrentObject_Page01(uint8 j) {  // 0daa08
@@ -1130,9 +1132,9 @@ void SetMap16LowByte(uint16 j, uint8 a) {
 }
 
 void StdObj0F_VerticalPipes(uint8 k) {  // 0daa26
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 v2; v2 = level.size_or_type() & 0xF;
   PreserveLevelDataPointerInObjects();
   if ((int8)(v2 - 3) >= 0)
     goto LABEL_3;
@@ -1170,10 +1172,10 @@ LABEL_5:
 }
 
 void StdObj10_HorizontalPipes(uint8 k) {  // 0daab4
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = (uint8)(blocks_size_or_type & 0xF0) >> 3;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = (uint8)(level.size_or_type() & 0xF0) >> 3;
   PreserveLevelDataPointerInObjects();
   while (1) {
     if ((int8)(v2 - 4) < 0) {
@@ -1204,9 +1206,9 @@ LABEL_10:
 }
 
 void StdObj11_BulletShooter(uint8 k) {  // 0dab0d
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = blocks_size_or_type >> 4;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = level.size_or_type() >> 4;
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   SetMap16LowByte(v1, 0x41);
   uint8 v3; v3 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
   int8 v4; v4 = v2 - 1;
@@ -1224,7 +1226,7 @@ void StdObj11_BulletShooter(uint8 k) {  // 0dab0d
 
 void StdObj12_Slopes(uint8 k) {  // 0dab3e
   uint8 i;
-  for (i = blocks_size_or_type & 0xF; !sign8(i - 10); i -= 10)
+  for (i = level.size_or_type() & 0xF; !sign8(i - 10); i -= 10)
     ;
   kStdObj12_Slopes_SlopesPtrs[i]();
 }
@@ -1232,10 +1234,10 @@ void StdObj12_Slopes(uint8 k) {  // 0dab3e
 void StdObj12_SlopesLeftSlope() {  // 0dab6e
   bool v8;
 
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 1;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   while (1) {
     uint8 v1; v1 = r2;
     SetMap16HighByteForCurrentObject_Page01(v0);
@@ -1267,8 +1269,8 @@ LABEL_6:
     }
     if (v8)
       break;
-    v0 = blocks_sub_scr_pos + 14;
-    if (blocks_sub_scr_pos + 14 >= 256)
+    v0 = level.sub_scr_pos() + 14;
+    if (level.sub_scr_pos() + 14 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     if (!sign8((v0 & 0xF) - 14)) {
       if (v0 + 16 >= 256)
@@ -1276,7 +1278,7 @@ LABEL_6:
       v0 += 16;
       GoBackOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v0;
+    level.sub_scr_pos() = v0;
   }
 }
 
@@ -1292,8 +1294,8 @@ uint8 FillInSlopeTileAir(uint8 j, uint8 a) {  // 0dabfd
 }
 
 void StdObj12_Slopes_SteepLeftSlope() {  // 0dac21
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   uint8 r2; r2 = 0;
   PreserveLevelDataPointerInObjects();
   bool v5;
@@ -1318,8 +1320,8 @@ void StdObj12_Slopes_SteepLeftSlope() {  // 0dac21
     }
     if (v5)
       break;
-    v0 = blocks_sub_scr_pos + 15;
-    if (blocks_sub_scr_pos + 15 >= 256)
+    v0 = level.sub_scr_pos() + 15;
+    if (level.sub_scr_pos() + 15 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     if ((v0 & 0xF) == 15) {
       if (v0 + 16 >= 256)
@@ -1327,16 +1329,16 @@ void StdObj12_Slopes_SteepLeftSlope() {  // 0dac21
       v0 += 16;
       GoBackOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v0;
+    level.sub_scr_pos() = v0;
   }
 }
 
 void StdObj12_Slopes_GradualLeftSlope() {  // 0dac92
   bool v12;
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 3;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   while (1) {
     uint8 v1; v1 = r2;
     SetMap16HighByteForCurrentObject_Page01(v0);
@@ -1375,8 +1377,8 @@ LABEL_6:
     }
     if (v12)
       break;
-    v0 = blocks_sub_scr_pos + 12;
-    if (blocks_sub_scr_pos + 12 >= 256)
+    v0 = level.sub_scr_pos() + 12;
+    if (level.sub_scr_pos() + 12 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     if (!sign8((v0 & 0xF) - 12)) {
       if (v0 + 16 >= 256)
@@ -1384,15 +1386,15 @@ LABEL_6:
       v0 += 16;
       GoBackOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v0;
+    level.sub_scr_pos() = v0;
   }
 }
 
 void StdObj12_SlopesRightSlope() {  // 0dad44
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 1;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   do {
     SetMap16HighByteForCurrentObject_Page01(v0);
     uint8 v4; v4 = FillInSlopeTileAir(v0, 0xA0);
@@ -1417,10 +1419,10 @@ void StdObj12_SlopesRightSlope() {  // 0dad44
 }
 
 void StdObj12_Slopes_SteepRightSlope() {  // 0dada3
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 0;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   while (r0) {
     SetMap16HighByteForCurrentObject_Page01(v0);
     FillInSlopeTileAir(v0, 0xAF);
@@ -1440,10 +1442,10 @@ void StdObj12_Slopes_SteepRightSlope() {  // 0dada3
 }
 
 void StdObj12_Slopes_GradualRightSlope() {  // 0dadeb
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 3;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   do {
     SetMap16HighByteForCurrentObject_Page01(v0);
     uint8 v6; v6 = FillInSlopeTileAir(v0, 0x82);
@@ -1476,9 +1478,9 @@ void StdObj12_Slopes_GradualRightSlope() {  // 0dadeb
 }
 
 void StdObj12_Slopes_UpsideDownNormalLeftSlope() {  // 0dae6d
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 r2; r2 = 2 * (blocks_size_or_type >> 4);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 r2; r2 = 2 * (level.size_or_type() >> 4);
   --r2;
   uint8 r1; r1 = 0;
   int8 v1; v1 = r2;
@@ -1498,8 +1500,8 @@ LABEL_3:
     uint8 v7;
     if (r1) {
       r2 -= 2;
-      v7 = blocks_sub_scr_pos + 18;
-      if (blocks_sub_scr_pos + 18 >= 256)
+      v7 = level.sub_scr_pos() + 18;
+      if (level.sub_scr_pos() + 18 >= 256)
         HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
       if (sign8((v7 & 0xF) - 2)) {
         bool v8; v8 = v7 >= 0x10;
@@ -1512,7 +1514,7 @@ LABEL_3:
       ++r1;
       v7 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
     }
-    blocks_sub_scr_pos = v7;
+    level.sub_scr_pos() = v7;
     if ((--r0 & 0x80) != 0)
       break;
     uint8 v2; v2 = r2;
@@ -1527,9 +1529,9 @@ LABEL_3:
 }
 
 void StdObj12_Slopes_UpsideDownNormalRightSlope() {  // 0daefc
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 r2; r2 = 2 * (blocks_size_or_type >> 4);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 r2; r2 = 2 * (level.size_or_type() >> 4);
   ++r2;
   uint8 r1; r1 = 0;
   PreserveLevelDataPointerInObjects();
@@ -1559,11 +1561,11 @@ void StdObj12_Slopes_UpsideDownNormalRightSlope() {  // 0daefc
 }
 
 void StdObj12_Slopes_UpsideDownSteepLeftSlope() {  // 0daf61
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 r2; r2 = (blocks_size_or_type >> 4) - 1;
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 r2; r2 = (level.size_or_type() >> 4) - 1;
   uint8 r1; r1 = 0;
-  int8 v1; v1 = (blocks_size_or_type >> 4) - 1;
+  int8 v1; v1 = (level.size_or_type() >> 4) - 1;
   PreserveLevelDataPointerInObjects();
 LABEL_3:
   SetMap16HighByteForCurrentObject_Page01(v0);
@@ -1576,8 +1578,8 @@ LABEL_3:
     uint8 v4;
     if (r1) {
       --r2;
-      v4 = blocks_sub_scr_pos + 17;
-      if (blocks_sub_scr_pos + 17 >= 256)
+      v4 = level.sub_scr_pos() + 17;
+      if (level.sub_scr_pos() + 17 >= 256)
         HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
       if (sign8((v4 & 0xF) - 1)) {
         bool v5; v5 = v4 >= 0x10;
@@ -1590,7 +1592,7 @@ LABEL_3:
       ++r1;
       v4 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
     }
-    blocks_sub_scr_pos = v4;
+    level.sub_scr_pos() = v4;
     if ((--r0 & 0x80) != 0)
       break;
     uint8 v2; v2 = r2;
@@ -1608,9 +1610,9 @@ void StdObj12_Slopes_0DAFDF(uint8 cr) {  // 0dafdf
 }
 
 void StdObj12_Slopes_UpsideDownSteepRightSlope() {  // 0dafea
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 r2; r2 = blocks_size_or_type >> 4;
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 r2; r2 = level.size_or_type() >> 4;
   uint8 r1; r1 = 0;
   PreserveLevelDataPointerInObjects();
   uint8 v1; v1 = r2;
@@ -1634,10 +1636,10 @@ void StdObj12_Slopes_UpsideDownSteepRightSlope() {  // 0dafea
 }
 
 void StdObj13_GroundEdgesAndVine(uint8 k) {  // 0db075
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 v2; v2 = level.size_or_type() & 0xF;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   if ((int8)(v2 - 3) >= 0)
     SetMap16HighByteForCurrentObject_Page01(v1);
   uint8 v3; v3 = StdObj13_GroundEdgesAndVine_0DB114(v2, v1, kStdObj13_GroundEdgesAndVine_TopTiles[v2]);
@@ -1700,20 +1702,20 @@ uint8 StdObj13_GroundEdgesAndVine_0DB198(uint8 k, uint8 j, uint8 a) {  // 0db198
 }
 
 void StdObj21_WideScaleGroundLedge(uint8 k) {  // 0db1c8
-  uint8 r0; r0 = blocks_size_or_type;
+  uint8 r0; r0 = level.size_or_type();
   uint8 r2; r2 = 2;
-  StdObj21_WideScaleGroundLedge_0DB1E3(blocks_size_or_type, r0, r2);
+  StdObj21_WideScaleGroundLedge_0DB1E3(level.size_or_type(), r0, r2);
 }
 
 void StdObj21_WideScaleGroundLedge_StandardLedgeEntry(uint8 k) {  // 0db1d4
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r2; r2 = blocks_size_or_type >> 4;
-  StdObj21_WideScaleGroundLedge_0DB1E3(blocks_size_or_type & 0xF, r0, r2);
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r2; r2 = level.size_or_type() >> 4;
+  StdObj21_WideScaleGroundLedge_0DB1E3(level.size_or_type() & 0xF, r0, r2);
 }
 
 void StdObj21_WideScaleGroundLedge_0DB1E3(uint8 k, uint8 r0, uint8 r2) {  // 0db1e3
   PreserveLevelDataPointerInObjects();
-  uint8 v1; v1 = blocks_sub_scr_pos;
+  uint8 v1; v1 = level.sub_scr_pos();
   do {
     SetMap16HighByteForCurrentObject_Page01(v1);
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, 0);
@@ -1734,10 +1736,10 @@ void StdObj21_WideScaleGroundLedge_0DB1E3(uint8 k, uint8 r0, uint8 r2) {  // 0db
 }
 
 void StdObj15_MidwayAndGoalPoint(uint8 k) {  // 0db224
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r2; r2 = blocks_size_or_type & 0xF;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r2; r2 = level.size_or_type() & 0xF;
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   for (uint8 i = 0; i != 3; ++i) {
     uint8 r3; r3 = kStdObj15_MidwayAndGoalPoint_TopMidwayTiles[i];
@@ -1768,27 +1770,27 @@ void StdObj15_MidwayAndGoalPoint(uint8 k) {  // 0db224
     SetMap16HighByteForCurrentObject_Page00(v4);
     SetMap16LowByte(v4, r3);
     RestoreLevelDataPointerInObjects();
-    v1 = blocks_sub_scr_pos + 1;
-    if (((blocks_sub_scr_pos + 1) & 0xF) == 0) {
+    v1 = level.sub_scr_pos() + 1;
+    if (((level.sub_scr_pos() + 1) & 0xF) == 0) {
       GoForwardOneScreenAndUpdateLevelDataPointerInObjects();
-      v1 = blocks_sub_scr_pos & 0xF0;
+      v1 = level.sub_scr_pos() & 0xF0;
     }
-    blocks_sub_scr_pos = v1;
+    level.sub_scr_pos() = v1;
     r1 = r0;
   }
 }
 
 void ExtObj41_YoshiCoin(uint8 k) {  // 0db2ca
-  if ((kBitTable_Bank0D[ow_level_number_lo & 7] & flag_collected5_yoshi_coins[ow_level_number_lo >> 3]) == 0) {
+  if ((kBitTable_Bank0D[overworld.level_number_lo() & 7] & flag_collected5_yoshi_coins[overworld.level_number_lo() >> 3]) == 0) {
     uint16 r8; r8 = misc_item_memory_setting * 0x80 + 0x19f8;
-    uint8 r14; r14 = 4 * blocks_screen_to_place_next_object;
+    uint8 r14; r14 = 4 * level.screen_to_place_next_object();
     if ((loadlvl_R10 & 0x10) != 0)
       r14 |= 2;
-    if ((blocks_sub_scr_pos & 8) != 0)
+    if ((level.sub_scr_pos() & 8) != 0)
       r14 |= 1;
-    if ((kBitTable_Bank0D[blocks_sub_scr_pos & 7] & (g_ram + r8)[r14]) == 0) {
-      uint8 v2; v2 = blocks_sub_scr_pos;
-      SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+    if ((kBitTable_Bank0D[level.sub_scr_pos() & 7] & (g_ram + r8)[r14]) == 0) {
+      uint8 v2; v2 = level.sub_scr_pos();
+      SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
       SetMap16LowByte(v2, 0x2D);
       uint8 v3; v3 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
       SetMap16HighByteForCurrentObject_Page00(v3);
@@ -1798,14 +1800,14 @@ void ExtObj41_YoshiCoin(uint8 k) {  // 0db2ca
 }
 
 void StdObj16_PurpleCoins(uint8 k) {  // 0db336
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  int8 v2; v2 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  int8 v2; v2 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   while (1) {
     uint16 r8; r8 = misc_item_memory_setting * 0x80 + 0x19f8;
-    uint8 r14; r14 = 4 * blocks_screen_to_place_next_object;
+    uint8 r14; r14 = 4 * level.screen_to_place_next_object();
     if ((loadlvl_R10 & 0x10) != 0)
       r14 |= 2;
     if ((v1 & 8) != 0)
@@ -1828,9 +1830,9 @@ void StdObj16_PurpleCoins(uint8 k) {  // 0db336
 }
 
 void StdObj17_RopeAndCloudLine(uint8 k) {  // 0db3bd
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page01(v1);
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, kStdObj17_RopeAndCloudLine_Tiles[v2]);
@@ -1838,10 +1840,10 @@ void StdObj17_RopeAndCloudLine(uint8 k) {  // 0db3bd
 }
 
 void RopeObj2E_Unused(uint8 k) {  // 0db3e3
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r2; r2 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r2; r2 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   uint8 v2; v2 = k - 23;
   PreserveLevelDataPointerInObjects();
   do {
@@ -1862,9 +1864,9 @@ void RopeObj2E_Unused(uint8 k) {  // 0db3e3
 }
 
 void StdObj1C_DonutBridge(uint8 k) {  // 0db42d
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type & 0xF;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() & 0xF;
   PreserveLevelDataPointerInObjects();
   uint8 v2; v2 = 0;
   while (1) {
@@ -1883,10 +1885,10 @@ void StdObj1C_DonutBridge(uint8 k) {  // 0db42d
 }
 
 void StdObj1D_ClimbingNetWithBottomEdge(uint8 k) {  // 0db461
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 r1; r1 = blocks_size_or_type & 0xF;
-  int8 v2; v2 = blocks_size_or_type & 0xF;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 r1; r1 = level.size_or_type() & 0xF;
+  int8 v2; v2 = level.size_or_type() & 0xF;
   PreserveLevelDataPointerInObjects();
   for (; r0; --r0) {
     do {
@@ -1906,10 +1908,10 @@ void StdObj1D_ClimbingNetWithBottomEdge(uint8 k) {  // 0db461
 }
 
 void StdObj1E_ClimbingNetWithSideEdge(uint8 k) {  // 0db49e
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
-  StdObj1E_ClimbingNetWithSideEdge_0DB4D9(v2, blocks_sub_scr_pos, kStdObj1E_ClimbingNetWithSideEdge_SideTiles[v2]);
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 v2; v2 = level.size_or_type() & 0xF;
+  StdObj1E_ClimbingNetWithSideEdge_0DB4D9(v2, level.sub_scr_pos(), kStdObj1E_ClimbingNetWithSideEdge_SideTiles[v2]);
   while (1) {
     if (v1 + 16 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
@@ -1945,9 +1947,9 @@ void StdObj1E_ClimbingNetWithSideEdge_0DB4FE(uint8 k, uint8 j, uint8 a) {  // 0d
 }
 
 void StdObj1F_SkinnyVerticalPipeBoneLog(uint8 k) {  // 0db51f
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = (uint8)(blocks_size_or_type & 0xF0) >> 4;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = (uint8)(level.size_or_type() & 0xF0) >> 4;
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   for (uint8 i = 83;; i = 84) {
     SetMap16LowByte(v1, i);
     v1 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
@@ -1960,9 +1962,9 @@ void StdObj1F_SkinnyVerticalPipeBoneLog(uint8 k) {  // 0db51f
 }
 
 void StdObj20_SkinnyHorizontalPipeBoneLog(uint8 k) {  // 0db547
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = blocks_size_or_type & 0xF;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = level.size_or_type() & 0xF;
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   for (uint8 i = 86;; i = 87) {
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, i);
     if (!--v2)
@@ -1974,9 +1976,9 @@ void StdObj20_SkinnyHorizontalPipeBoneLog(uint8 k) {  // 0db547
 }
 
 void ExtObj6B_CloudFringeBottomLeft(uint8 k) {  // 0db571
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = blocks_size_or_type - 104;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = level.size_or_type() - 104;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   SetMap16LowByte(v0, kExtObj68_CloudFringeBottomAndRightEdge_Tiles[v1]);
 }
 
@@ -1989,21 +1991,21 @@ void ExtObj8E_YellowSwitchBlock_GreenSwitchBlockEntry(uint8 k) {  // 0db58b
 }
 
 void ExtObj8E_YellowSwitchBlock_0DB58D(uint8 k) {  // 0db58d
-  uint8 v1; v1 = blocks_sub_scr_pos;
+  uint8 v1; v1 = level.sub_scr_pos();
   if (flag_activated_switches[k]) {
-    SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+    SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
     SetMap16LowByte(v1, kExtObj8E_YellowSwitchBlock_ActiveTiles[k]);
   } else {
-    SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+    SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
     SetMap16LowByte(v1, kExtObj8E_YellowSwitchBlock_InactiveTiles[k]);
   }
 }
 
 void GrassObj3F_SmallBushes(uint8 k) {  // 0db5b7
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = blocks_size_or_type >> 4;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = level.size_or_type() >> 4;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   for (uint8 i = kGrassObj3F_SmallBushes_LeftTiles[v2];; i = kGrassObj3F_SmallBushes_MiddleTiles[v2]) {
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, i);
     if (!--r0)
@@ -2015,11 +2017,11 @@ void GrassObj3F_SmallBushes(uint8 k) {  // 0db5b7
 }
 
 void GrassObj3C_ArchLedge(uint8 k) {  // 0db604
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
+  uint8 r0; r0 = level.size_or_type() & 0xF;
   uint8 r3; r3 = 3;
   uint8 v1; v1 = 0;
   PreserveLevelDataPointerInObjects();
-  uint8 v2; v2 = blocks_sub_scr_pos;
+  uint8 v2; v2 = level.sub_scr_pos();
   uint8 r2; r2 = r0;
   uint8 r1; r1 = 2;
   do {
@@ -2047,7 +2049,7 @@ void GrassObj3C_ArchLedge(uint8 k) {  // 0db604
     HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
     if ((--r3 & 0x80) != 0)
       break;
-    uint8 v6; v6 = blocks_sub_scr_pos;
+    uint8 v6; v6 = level.sub_scr_pos();
     r2 = r0;
     r1 = 2;
     do {
@@ -2073,9 +2075,9 @@ void GrassObj3C_ArchLedge(uint8 k) {  // 0db604
 }
 
 void GrassObj3D_TopCloudFridge(uint8 k) {  // 0db6c3
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page00(v1);
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, kGrassObj3D_TopCloudFridge_Tiles[v2]);
@@ -2084,17 +2086,17 @@ void GrassObj3D_TopCloudFridge(uint8 k) {  // 0db6c3
 }
 
 void ExtObj89_LeftTreeBranch(uint8 k) {  // 0db6e3
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = blocks_size_or_type + 120;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = level.size_or_type() + 120;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   SetMap16LowByte(v0, kExtObj88_RightTreeBranch_Tiles[v1]);
 }
 
 void GrassObj3E_SideCloudFridges(uint8 k) {  // 0db705
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 v2; v2 = level.size_or_type() & 0xF;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   for (uint8 i = kGrassObj3E_SideCloudFridges_TopTiles[v2];; i = kGrassObj3E_SideCloudFridges_BottomTiles[v2]) {
     SetMap16LowByte(v1, i);
     v1 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
@@ -2105,8 +2107,8 @@ void GrassObj3E_SideCloudFridges(uint8 k) {  // 0db705
 }
 
 void GrassObj39_RightFacingDiagonalPipe(uint8 k) {  // 0db73f
-  uint8 updated = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
+  uint8 updated = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
   uint8 r1; r1 = 1;
   uint8 v2; v2 = 0;
   PreserveLevelDataPointerInObjects();
@@ -2148,10 +2150,10 @@ void GrassObj39_RightFacingDiagonalPipe(uint8 k) {  // 0db73f
 
 void GrassObjXX_DiagonalLedge_LeftFacingDiagonalLedgeEntry(uint8 k) {  // 0db7aa
   uint8 v7;
-  uint8 j = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r2; r2 = blocks_size_or_type & 0xF;
-  uint8 r3; r3 = blocks_size_or_type >> 4;
+  uint8 j = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r2; r2 = level.size_or_type() & 0xF;
+  uint8 r3; r3 = level.size_or_type() >> 4;
   uint8 r1; r1 = 1;
   PreserveLevelDataPointerInObjects();
   SetMap16HighByteForCurrentObject_Page01(j);
@@ -2177,7 +2179,7 @@ void GrassObjXX_DiagonalLedge_LeftFacingDiagonalLedgeEntry(uint8 k) {  // 0db7aa
     GrassObjXX_DiagonalLedge_AddDiagonalBlackLinesToDirt(j, 0xA6);
   }
   j = HandleHorizontalSubScreenCrossingForCurrentObject_Entry2(j);
-  blocks_sub_scr_pos = j;
+  level.sub_scr_pos() = j;
   PreserveLevelDataPointerInObjects();
   uint8 v9; v9 = v7 - 1;
   r1 = v9;
@@ -2211,10 +2213,10 @@ uint8 GrassObjXX_DiagonalLedge_AddDiagonalBlackLinesToDirt(uint8 j, uint8 a) {  
 }
 
 void GrassObjXX_DiagonalLedge_RightFacingDiagonalLedgeEntry(uint8 k) {  // 0db863
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r2; r2 = blocks_size_or_type & 0xF;
-  uint8 r3; r3 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r2; r2 = level.size_or_type() & 0xF;
+  uint8 r3; r3 = level.size_or_type() >> 4;
   uint8 r1; r1 = 1;
   PreserveLevelDataPointerInObjects();
   uint8 v2; v2 = GrassObjXX_DiagonalLedge_AddDiagonalBlackLinesToDirt(v1, 0xAF);
@@ -2274,9 +2276,9 @@ void GrassObj32_BlueSwitchBlocks_RedSwitchBlockEntry(uint8 k) {  // 0db91e
 }
 
 void GrassObj32_BlueSwitchBlocks_0DB920(uint8 k) {  // 0db920
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   do {
     uint8 r2; r2 = r0;
     PreserveLevelDataPointerInObjects();
@@ -2295,9 +2297,9 @@ void GrassObj32_BlueSwitchBlocks_0DB920(uint8 k) {  // 0db920
 }
 
 void GrassObj37_SmallTreeTrunk(uint8 k) {  // 0db966
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 v2; v2 = level.size_or_type() & 0xF;
+  uint8 r0; r0 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page00(v1);
     GrassObj37_SmallTreeTrunk_0DB997(v2, v1, kGrassObj37_SmallTreeTrunk_TopTiles[v2]);
@@ -2324,8 +2326,8 @@ void GrassObj37_SmallTreeTrunk_0DB997(uint8 k, uint8 j, uint8 a) {  // 0db997
 }
 
 void GrassObj36_LargeTreeTrunk(uint8 k) {  // 0db9c0
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
   do {
     PreserveLevelDataPointerInObjects();
     GrassObj36_LargeTreeTrunk_0DB9F6(0xB9, v1);
@@ -2353,10 +2355,10 @@ void GrassObj36_LargeTreeTrunk_0DB9F6(uint8 k, uint8 j) {  // 0db9f6
 }
 
 void GrassObj35_ForestGround(uint8 k) {  // 0dba0a
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  int8 v2; v2 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  int8 v2; v2 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   do {
     SetMap16HighByteForCurrentObject_Page01(v1);
@@ -2378,10 +2380,10 @@ void GrassObj35_ForestGround(uint8 k) {  // 0dba0a
 }
 
 void GrassObj34_ForestGroundEdges(uint8 k) {  // 0dba4c
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 v2; v2 = level.size_or_type() & 0xF;
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   SetMap16LowByte(v1, kGrassObj34_ForestGroundEdges_TopTiles[v2]);
   while (1) {
     uint8 v3; v3 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
@@ -2394,10 +2396,10 @@ void GrassObj34_ForestGroundEdges(uint8 k) {  // 0dba4c
 }
 
 void GrassObj33_ForestTreeTop(uint8 k) {  // 0dbadc
-  uint8 r15; r15 = blocks_size_or_type;
+  uint8 r15; r15 = level.size_or_type();
   do {
-    uint8 r14; r14 = blocks_sub_scr_pos;
-    uint8 v1; v1 = blocks_sub_scr_pos;
+    uint8 r14; r14 = level.sub_scr_pos();
+    uint8 v1; v1 = level.sub_scr_pos();
     uint8 v2; v2 = 0;
     uint8 r1; r1 = 5;
     uint8 r0; r0 = 15;
@@ -2418,8 +2420,8 @@ void GrassObj33_ForestTreeTop(uint8 k) {  // 0dbadc
 }
 
 void GrassObj30_IcyVerticalPipe(uint8 k) {  // 0dbb2c
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   SetMap16HighByteForCurrentObject_Page01(v1);
   uint8 v3; v3 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, 0x61);
@@ -2442,18 +2444,18 @@ void StdObjXX_Generic1RepeatedTileObject_IcyTurnBlockEntry(uint8 k) {  // 0dbb63
 }
 
 void ProcessCastleObjects() {  // 0dc190
-  kProcessCastleObjects_CastlePtrs[(uint8)(blocks_object_number - 1)](blocks_object_number - 1);
+  kProcessCastleObjects_CastlePtrs[(uint8)(level.object_number() - 1)](level.object_number() - 1);
 }
 
 void ExtObj4B_ConveyorEndTile1(uint8 k) {  // 0dc259
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = blocks_size_or_type - 75;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = level.size_or_type() - 75;
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   SetMap16LowByte(v0, kExtObj4B_ConveyorEndTile1_Tiles[v1]);
 }
 
 void ExtObj84_CastleEntrance(uint8 k) {  // 0dc2e9
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   for (uint8 i = 0; i != 126; ++i) {
     uint8 r0; r0 = 8;
     do {
@@ -2471,7 +2473,7 @@ void ExtObj84_CastleEntrance(uint8 k) {  // 0dc2e9
 }
 
 void ExtObj90_LargeBossDoor(uint8 k) {  // 0dc31e
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 v1; v1 = 0;
   uint8 r0; r0 = 1;
   do {
@@ -2486,15 +2488,15 @@ void ExtObj90_LargeBossDoor(uint8 k) {  // 0dc31e
 }
 
 void CastleObj3D_Escalator(uint8 k) {  // 0dc341
-  kCastleObj3D_Escalator_EscalatorPtrs[(uint8)(blocks_size_or_type & 2) >> 1]();
+  kCastleObj3D_Escalator_EscalatorPtrs[(uint8)(level.size_or_type() & 2) >> 1]();
 }
 
 void CastleObj3D_Escalator_LeftSlope() {  // 0dc358
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 0;
-  uint8 v1; v1 = blocks_size_or_type & 3;
+  uint8 v1; v1 = level.size_or_type() & 3;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   bool v4;
   while (1) {
     uint8 r3; r3 = r2;
@@ -2517,8 +2519,8 @@ void CastleObj3D_Escalator_LeftSlope() {  // 0dc358
     }
     if (v4)
       break;
-    v0 = blocks_sub_scr_pos + 15;
-    if (blocks_sub_scr_pos + 15 >= 256)
+    v0 = level.sub_scr_pos() + 15;
+    if (level.sub_scr_pos() + 15 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     if ((v0 & 0xF) == 15) {
       if (v0 + 16 >= 256)
@@ -2526,16 +2528,16 @@ void CastleObj3D_Escalator_LeftSlope() {  // 0dc358
       v0 += 16;
       GoBackOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v0;
+    level.sub_scr_pos() = v0;
   }
 }
 
 void CastleObj3D_Escalator_RightSlope() {  // 0dc3d8
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 0;
-  uint8 v1; v1 = blocks_size_or_type & 3;
+  uint8 v1; v1 = level.size_or_type() & 3;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   while (r0) {
     SetMap16HighByteForCurrentObject_Page01(v0);
     HandleHorizontalSubScreenCrossingForCurrentObject(v0, kCastleObj3D_Escalator_ConveyorTiles[v1]);
@@ -2555,9 +2557,9 @@ void CastleObj3D_Escalator_RightSlope() {  // 0dc3d8
 }
 
 void CastleObj3E_HorizontalLineOfSpikes(uint8 k) {  // 0dc42e
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page01(v1);
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, kCastleObj3E_HorizontalLineOfSpikes_Tiles[v2]);
@@ -2566,9 +2568,9 @@ void CastleObj3E_HorizontalLineOfSpikes(uint8 k) {  // 0dc42e
 }
 
 void CastleObj3F_VerticalLineOfSpikes(uint8 k) {  // 0dc44f
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 v2; v2 = level.size_or_type() & 0xF;
   do {
     SetMap16HighByteForCurrentObject_Page01(v1);
     SetMap16LowByte(v1, kCastleObj3F_VerticalLineOfSpikes_Tiles[v2]);
@@ -2578,9 +2580,9 @@ void CastleObj3F_VerticalLineOfSpikes(uint8 k) {  // 0dc44f
 }
 
 void CastleObj3C_StoneBlock(uint8 k) {  // 0dc478
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   uint8 v2; v2 = 0;
   while (1) {
@@ -2605,9 +2607,9 @@ void CastleObj3C_StoneBlock(uint8 k) {  // 0dc478
 }
 
 void CastleObj3B_GrassLedge(uint8 k) {  // 0dc4c9
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  for (int8 i = blocks_size_or_type & 0xF; i >= 0; --i) {
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  for (int8 i = level.size_or_type() & 0xF; i >= 0; --i) {
     SetMap16HighByteForCurrentObject_Page01(v1);
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, 9);
   }
@@ -2621,9 +2623,9 @@ void CastleObj3B_GrassLedge(uint8 k) {  // 0dc4c9
 }
 
 void CastleObj36_LargeSpikedPillar(uint8 k) {  // 0dc4ef
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = blocks_size_or_type & 0xF;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = level.size_or_type() & 0xF;
+  uint8 r0; r0 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   if (v2) {
     uint8 v3; v3 = HandleHorizontalSubScreenCrossingForCurrentObject_Entry2(v1);
@@ -2669,9 +2671,9 @@ void CastleObj36_LargeSpikedPillar(uint8 k) {  // 0dc4ef
 }
 
 void CastleObj35_RockWallBackground(uint8 k) {  // 0dc58a
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   do {
     int8 v2; v2 = r0;
@@ -2699,8 +2701,8 @@ void CastleObj35_RockWallBackground(uint8 k) {  // 0dc58a
 }
 
 void CastleObj34_VerticalDoubleEndedPipe(uint8 k) {  // 0dc5d8
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   SetMap16HighByteForCurrentObject_Page01(v1);
   uint8 v2; v2 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, 0x33);
@@ -2724,12 +2726,12 @@ void CastleObj34_VerticalDoubleEndedPipe(uint8 k) {  // 0dc5d8
 }
 
 void ProcessRopeObjects() {  // 0dcd90
-  kProcessRopeObjects_RopePtrs[(uint8)(blocks_object_number - 1)](blocks_object_number - 1);
+  kProcessRopeObjects_RopePtrs[(uint8)(level.object_number() - 1)](level.object_number() - 1);
 }
 
 void ExtObjXX_LineGuideQuarterLargeCircle(uint8 k) {  // 0dce67
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = 4 * (blocks_size_or_type - 77);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = 4 * (level.size_or_type() - 77);
   PreserveLevelDataPointerInObjects();
   do {
     do {
@@ -2742,22 +2744,22 @@ void ExtObjXX_LineGuideQuarterLargeCircle(uint8 k) {  // 0dce67
 }
 
 void ExtObjXX_LineGuideQuarterSmallCircle(uint8 k) {  // 0dce94
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = blocks_size_or_type - 81;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = level.size_or_type() - 81;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   SetMap16LowByte(v0, kExtObjXX_LineGuideQuarterSmallCircle_Tiles[v1]);
 }
 
 void ExtObj70_BitOfCanvas1(uint8 k) {  // 0dcea6
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v0; v0 = level.sub_scr_pos();
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   uint8 v1; v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v0, 0x84);
   SetMap16HighByteForCurrentObject_Page00(v1);
   SetMap16LowByte(v1, 0x85);
 }
 
 void ExtObj55_HorizontalLineGuideEnd(uint8 k) {  // 0dcec0
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   for (uint8 i = 0; i != 2; ++i) {
     SetMap16HighByteForCurrentObject_Page00(v0);
     SetMap16LowByte(v0, kExtObj55_HorizontalLineGuideEnd_Tiles[i]);
@@ -2766,7 +2768,7 @@ void ExtObj55_HorizontalLineGuideEnd(uint8 k) {  // 0dcec0
 }
 
 void ExtObj56_VerticalLineGuideEnd(uint8 k) {  // 0dceda
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   for (uint8 i = 0; i != 2; ++i) {
     SetMap16HighByteForCurrentObject_Page00(v0);
     v0 = HandleHorizontalSubScreenCrossingForCurrentObject(v0, kExtObj56_VerticalLineGuideEnd_Tiles[i]);
@@ -2774,9 +2776,9 @@ void ExtObj56_VerticalLineGuideEnd(uint8 k) {  // 0dceda
 }
 
 void RopeObj36_HorizontalConveyorRope(uint8 k) {  // 0dcef2
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page01(v1);
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, kRopeObj36_HorizontalConveyorRope_Tiles[v2]);
@@ -2785,9 +2787,9 @@ void RopeObj36_HorizontalConveyorRope(uint8 k) {  // 0dcef2
 }
 
 void RopeObj38_HorizontalLineGuide(uint8 k) {  // 0dcf12
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page00(v1);
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, kCastleObj37_HorizontalLineGuide_Tiles[v2]);
@@ -2796,9 +2798,9 @@ void RopeObj38_HorizontalLineGuide(uint8 k) {  // 0dcf12
 }
 
 void CastleObj38_VerticalLineGuide(uint8 k) {  // 0dcf33
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 v2; v2 = level.size_or_type() & 0xF;
+  uint8 r0; r0 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page00(v1);
     SetMap16LowByte(v1, kCastleObj38_VerticalLineGuide_Tiles[v2]);
@@ -2808,12 +2810,12 @@ void CastleObj38_VerticalLineGuide(uint8 k) {  // 0dcf33
 }
 
 void RopeObj3A_SlopedLineGuide(uint8 k) {  // 0dcf53
-  kRopeObj3A_SlopedLineGuide_SlopedLineGuidePtrs[blocks_size_or_type & 0xF](blocks_size_or_type & 0xF);
+  kRopeObj3A_SlopedLineGuide_SlopedLineGuidePtrs[level.size_or_type() & 0xF](level.size_or_type() & 0xF);
 }
 
 void RopeObj3A_SlopedLineGuideLeftSlope(uint8 k) {  // 0dcf6e
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   do {
     SetMap16HighByteForCurrentObject_Page00(v1);
@@ -2821,8 +2823,8 @@ void RopeObj3A_SlopedLineGuideLeftSlope(uint8 k) {  // 0dcf6e
     SetMap16HighByteForCurrentObject_Page00(v3);
     SetMap16LowByte(v3, 0x8D);
     RestoreLevelDataPointerInObjects();
-    v1 = blocks_sub_scr_pos + 14;
-    if (blocks_sub_scr_pos + 14 >= 256)
+    v1 = level.sub_scr_pos() + 14;
+    if (level.sub_scr_pos() + 14 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     if (!sign8((v1 & 0xF) - 14)) {
       if (v1 + 16 >= 256)
@@ -2830,7 +2832,7 @@ void RopeObj3A_SlopedLineGuideLeftSlope(uint8 k) {  // 0dcf6e
       v1 += 16;
       GoBackOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v1;
+    level.sub_scr_pos() = v1;
     --v2;
   } while (v2 >= 0);
 }
@@ -2840,13 +2842,13 @@ void RopeObj3A_SlopedLineGuide_ONOFFLeftSlope(uint8 k) {  // 0dcfb1
   if (k == 4)
     v1 = 0x94;
   uint8 r0; r0 = v1;
-  uint8 v2; v2 = blocks_sub_scr_pos;
-  int8 v3; v3 = blocks_size_or_type >> 4;
+  uint8 v2; v2 = level.sub_scr_pos();
+  int8 v3; v3 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page00(v2);
     SetMap16LowByte(v2, r0);
-    v2 = blocks_sub_scr_pos + 15;
-    if (blocks_sub_scr_pos + 15 >= 256)
+    v2 = level.sub_scr_pos() + 15;
+    if (level.sub_scr_pos() + 15 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     if (!sign8((v2 & 0xF) - 15)) {
       if (v2 + 16 >= 256)
@@ -2854,14 +2856,14 @@ void RopeObj3A_SlopedLineGuide_ONOFFLeftSlope(uint8 k) {  // 0dcfb1
       v2 += 16;
       GoBackOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v2;
+    level.sub_scr_pos() = v2;
     --v3;
   } while (v3 >= 0);
 }
 
 void RopeObj3A_SlopedLineGuideRightSlope(uint8 k) {  // 0dcff0
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   do {
     SetMap16HighByteForCurrentObject_Page00(v1);
@@ -2869,15 +2871,15 @@ void RopeObj3A_SlopedLineGuideRightSlope(uint8 k) {  // 0dcff0
     SetMap16HighByteForCurrentObject_Page00(v3);
     SetMap16LowByte(v3, 0x8F);
     RestoreLevelDataPointerInObjects();
-    uint8 v4; v4 = blocks_sub_scr_pos + 16;
-    if (blocks_sub_scr_pos + 16 >= 256)
+    uint8 v4; v4 = level.sub_scr_pos() + 16;
+    if (level.sub_scr_pos() + 16 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     v1 = v4 + 2;
     if (sign8((v1 & 0xF) - 2)) {
       v1 = (v1 - 16) & 0xF1;
       GoForwardOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v1;
+    level.sub_scr_pos() = v1;
     --v2;
   } while (v2 >= 0);
 }
@@ -2887,31 +2889,31 @@ void RopeObj3A_SlopedLineGuide_ONOFFRightSlope(uint8 k) {  // 0dd034
   if (k == 5)
     v1 = -107;
   uint8 r0; r0 = v1;
-  uint8 v2; v2 = blocks_sub_scr_pos;
-  int8 v3; v3 = blocks_size_or_type >> 4;
+  uint8 v2; v2 = level.sub_scr_pos();
+  int8 v3; v3 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page00(v2);
     SetMap16LowByte(v2, r0);
-    uint8 v4; v4 = blocks_sub_scr_pos + 16;
-    if (blocks_sub_scr_pos + 16 >= 256)
+    uint8 v4; v4 = level.sub_scr_pos() + 16;
+    if (level.sub_scr_pos() + 16 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     v2 = v4 + 1;
     if ((v2 & 0xF) == 0) {
       v2 = (v2 - 1) & 0xF0;
       GoForwardOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v2;
+    level.sub_scr_pos() = v2;
     --v3;
   } while (v3 >= 0);
 }
 
 void RopeObj3B_VerySteepSlopedLineGuide(uint8 k) {  // 0dd070
-  kRopeObj3B_VerySteepSlopedLineGuide_VerySteepSlopedLineGuidePtrs[blocks_size_or_type >> 4]();
+  kRopeObj3B_VerySteepSlopedLineGuide_VerySteepSlopedLineGuidePtrs[level.size_or_type() >> 4]();
 }
 
 void RopeObj3B_VerySteepSlopedLineGuide_VerySteepLeftSlope() {  // 0dd080
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  for (int8 i = blocks_size_or_type & 0xF; i >= 0; --i) {
+  uint8 v0; v0 = level.sub_scr_pos();
+  for (int8 i = level.size_or_type() & 0xF; i >= 0; --i) {
     SetMap16HighByteForCurrentObject_Page00(v0);
     SetMap16LowByte(v0, 0x88);
     if (v0 + 16 >= 256)
@@ -2928,13 +2930,13 @@ void RopeObj3B_VerySteepSlopedLineGuide_VerySteepLeftSlope() {  // 0dd080
       v0 += 16;
       GoBackOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v0;
+    level.sub_scr_pos() = v0;
   }
 }
 
 void RopeObj3B_VerySteepSlopedLineGuide_VerySteepRightSlope() {  // 0dd0c3
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  for (int8 i = blocks_size_or_type & 0xF; i >= 0; --i) {
+  uint8 v0; v0 = level.sub_scr_pos();
+  for (int8 i = level.size_or_type() & 0xF; i >= 0; --i) {
     SetMap16HighByteForCurrentObject_Page00(v0);
     SetMap16LowByte(v0, 0x89);
     if (v0 + 16 >= 256)
@@ -2950,14 +2952,14 @@ void RopeObj3B_VerySteepSlopedLineGuide_VerySteepRightSlope() {  // 0dd0c3
       v0 = (v0 - 1) & 0xF0;
       GoForwardOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v0;
+    level.sub_scr_pos() = v0;
   }
 }
 
 void RopeObj3C_MushroomTop(uint8 k) {  // 0dd103
-  uint8 j = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 j = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   uint8 v2; v2 = 7;
   uint8 v3; v3 = ptr_lo_map16_data[j];
   if (!sign8(v3 - 115) && sign8(v3 - 118))
@@ -2976,9 +2978,9 @@ void RopeObj3C_MushroomTop(uint8 k) {  // 0dd103
 }
 
 void RopeObj3D_MushroomColumn(uint8 k) {  // 0dd145
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   do {
     uint8 v2; v2 = r0;
@@ -2998,9 +3000,9 @@ void RopeObj3D_MushroomColumn(uint8 k) {  // 0dd145
 }
 
 void RopeObj3E_HorizontalLog(uint8 k) {  // 0dd182
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = blocks_size_or_type & 0xF;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = level.size_or_type() & 0xF;
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   for (uint8 i = 89;; i = 90) {
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, i);
     if (!--v2)
@@ -3012,9 +3014,9 @@ void RopeObj3E_HorizontalLog(uint8 k) {  // 0dd182
 }
 
 void RopeObj3F_VerticalLog(uint8 k) {  // 0dd1a5
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = blocks_size_or_type >> 4;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = level.size_or_type() >> 4;
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   for (uint8 i = 92;; i = 93) {
     SetMap16LowByte(v1, i);
     v1 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
@@ -3027,9 +3029,9 @@ void RopeObj3F_VerticalLog(uint8 k) {  // 0dd1a5
 }
 
 void RopeObj35_ColumnWithPlantOnTop(uint8 k) {  // 0dd1d9
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 v2; v2 = level.size_or_type() & 0xF;
+  uint8 r0; r0 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   SetMap16HighByteForCurrentObject_Page00(v1);
   uint8 v3; v3 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, kRopeObj35_ColumnWithPlantOnTop_LeftPlantTiles[v2]);
@@ -3064,9 +3066,9 @@ void RopeObj35_ColumnWithPlantOnTop(uint8 k) {  // 0dd1d9
 }
 
 void RopeObj32_LogBridge(uint8 k) {  // 0dd24e
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type & 0xF;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() & 0xF;
   PreserveLevelDataPointerInObjects();
   uint8 v2; v2 = 0;
   while (1) {
@@ -3085,26 +3087,26 @@ void RopeObj32_LogBridge(uint8 k) {  // 0dd24e
 }
 
 void ProcessUndergroundObjects() {  // 0dd990
-  kProcessUndergroundObjects_UndergroundPtrs[(uint8)(blocks_object_number - 1)](blocks_object_number - 1);
+  kProcessUndergroundObjects_UndergroundPtrs[(uint8)(level.object_number() - 1)](level.object_number() - 1);
 }
 
 void ExtObj60_CaveLavaInnerCorner(uint8 k) {  // 0dda57
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v0; v0 = level.sub_scr_pos();
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   SetMap16LowByte(v0, 0xFE);
 }
 
 void ExtObj75_CanvasTile1(uint8 k) {  // 0dda68
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = blocks_size_or_type - 117;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = level.size_or_type() - 117;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   SetMap16LowByte(v0, kExtObj75_CanvasTile1_Tiles[v1]);
 }
 
 void ExtObj7C_BitOfCanvas1(uint8 k) {  // 0dda80
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = blocks_size_or_type - 124;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = level.size_or_type() - 124;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   SetMap16LowByte(v0, kExtObj7C_BitOfCanvas1_TopTiles[v1]);
   uint8 v2; v2 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
   SetMap16HighByteForCurrentObject_Page00(v2);
@@ -3112,7 +3114,7 @@ void ExtObj7C_BitOfCanvas1(uint8 k) {  // 0dda80
 }
 
 void ExtObj7F_TorpedoLauncher(uint8 k) {  // 0ddaa2
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 v1; v1 = 0;
   PreserveLevelDataPointerInObjects();
   do {
@@ -3126,10 +3128,10 @@ void ExtObj7F_TorpedoLauncher(uint8 k) {  // 0ddaa2
 }
 
 void UndergroundObj38_RightLavaEdge(uint8 k) {  // 0ddac8
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 v2; v2 = level.size_or_type() & 0xF;
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   UndergroundObj38_RightLavaEdge_0DDAE8(v2, v1, kUndergroundObj38_RightLavaEdge_TopTiles[v2], r0);
 }
 
@@ -3145,15 +3147,15 @@ void UndergroundObj38_RightLavaEdge_0DDAE8(uint8 k, uint8 j, uint8 a, uint8 r0) 
 }
 
 void UndergroundObj39_SlopedCaveLava(uint8 k) {  // 0ddaf2
-  kUndergroundObj39_SlopedCaveLava_SlopedCaveLavaPtrs[blocks_size_or_type & 3]();
+  kUndergroundObj39_SlopedCaveLava_SlopedCaveLavaPtrs[level.size_or_type() & 3]();
 }
 
 void UndergroundObj39_SlopedCaveLavaLeftSlope() {  // 0ddb06
   bool v8;
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 1;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   while (1) {
     uint8 v1; v1 = r2;
     SetMap16HighByteForCurrentObject_Page01(v0);
@@ -3185,8 +3187,8 @@ LABEL_6:
     }
     if (v8)
       break;
-    v0 = blocks_sub_scr_pos + 14;
-    if (blocks_sub_scr_pos + 14 >= 256)
+    v0 = level.sub_scr_pos() + 14;
+    if (level.sub_scr_pos() + 14 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     if (!sign8((v0 & 0xF) - 14)) {
       if (v0 + 16 >= 256)
@@ -3194,15 +3196,15 @@ LABEL_6:
       v0 += 16;
       GoBackOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v0;
+    level.sub_scr_pos() = v0;
   }
 }
 
 void UndergroundObj39_SlopedCaveLava_SteepLeftSlope() {  // 0ddb8f
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 0;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   UndergroundObj39_SlopedCaveLava_0DDBA4(v0, r0, r2);
 }
 
@@ -3230,8 +3232,8 @@ void UndergroundObj39_SlopedCaveLava_0DDBA4(uint8 j, uint8 r0, uint8 r2) {  // 0
     }
     if (v5)
       break;
-    j = blocks_sub_scr_pos + 15;
-    if (blocks_sub_scr_pos + 15 >= 256)
+    j = level.sub_scr_pos() + 15;
+    if (level.sub_scr_pos() + 15 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     if ((j & 0xF) == 15) {
       if (j + 16 >= 256)
@@ -3239,15 +3241,15 @@ void UndergroundObj39_SlopedCaveLava_0DDBA4(uint8 j, uint8 r0, uint8 r2) {  // 0
       j += 16;
       GoBackOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = j;
+    level.sub_scr_pos() = j;
   }
 }
 
 void UndergroundObj39_SlopedCaveLavaRightSlope() {  // 0ddc02
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 1;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   do {
     SetMap16HighByteForCurrentObject_Page01(v0);
     uint8 v4; v4 = HandleHorizontalSubScreenCrossingForCurrentObject(v0, 0xD4);
@@ -3272,10 +3274,10 @@ void UndergroundObj39_SlopedCaveLavaRightSlope() {  // 0ddc02
 }
 
 void UndergroundObj39_SlopedCaveLava_SteepRightSlope() {  // 0ddc61
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 r2; r2 = 0;
   PreserveLevelDataPointerInObjects();
-  uint8 r0; r0 = (blocks_size_or_type >> 4) + 1;
+  uint8 r0; r0 = (level.size_or_type() >> 4) + 1;
   while (r0) {
     SetMap16HighByteForCurrentObject_Page01(v0);
     HandleHorizontalSubScreenCrossingForCurrentObject(v0, 0xD7);
@@ -3295,9 +3297,9 @@ void UndergroundObj39_SlopedCaveLava_SteepRightSlope() {  // 0ddc61
 }
 
 void UndergroundObj3B_CaveLava(uint8 k) {  // 0ddca9
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   int8 v3; v3 = r0;
   if (k != 57)
@@ -3323,9 +3325,9 @@ LABEL_4:
 }
 
 void UndergroundObj3D_CeilingLedge(uint8 k) {  // 0ddcea
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 r1; r1 = blocks_size_or_type & 0xF;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 r1; r1 = level.size_or_type() & 0xF;
   PreserveLevelDataPointerInObjects();
   for (; r0; --r0) {
     int8 v2; v2 = r1;
@@ -3346,10 +3348,10 @@ void UndergroundObj3D_CeilingLedge(uint8 k) {  // 0ddcea
 }
 
 void UndergroundObj3E_CeilingEdges(uint8 k) {  // 0ddd2e
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
-  if (blocks_size_or_type >> 4) {
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 v2; v2 = level.size_or_type() & 0xF;
+  if (level.size_or_type() >> 4) {
     do {
       SetMap16HighByteForCurrentObject_Page01(v1);
       SetMap16LowByte(v1, kUndergroundObj3E_CeilingEdges_TopTiles[v2]);
@@ -3362,9 +3364,9 @@ void UndergroundObj3E_CeilingEdges(uint8 k) {  // 0ddd2e
 }
 
 void UndergroundObj3F_SolidDirt(uint8 k) {  // 0ddd5c
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 r1; r1 = blocks_size_or_type & 0xF;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 r1; r1 = level.size_or_type() & 0xF;
   PreserveLevelDataPointerInObjects();
   do {
     int8 v2; v2 = r1;
@@ -3380,13 +3382,13 @@ void UndergroundObj3F_SolidDirt(uint8 k) {  // 0ddd5c
 }
 
 void UndergroundObj3C_VerySteepSlope(uint8 k) {  // 0ddd87
-  kUndergroundObj3C_VerySteepSlope_VerySteepSlopePtrs[(blocks_size_or_type & 0x10) != 0]();
+  kUndergroundObj3C_VerySteepSlope_VerySteepSlopePtrs[(level.size_or_type() & 0x10) != 0]();
 }
 
 void UndergroundObj3C_VerySteepSlope_VerySteepLeftSlope() {  // 0ddd99
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = 2 * (blocks_size_or_type & 0xF) + 2;
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = 2 * (level.size_or_type() & 0xF) + 2;
   do {
     PreserveLevelDataPointerInObjects();
     uint8 v1; v1 = r1;
@@ -3418,8 +3420,8 @@ void UndergroundObj3C_VerySteepSlope_VerySteepLeftSlope() {  // 0ddd99
       v0 += 16;
     }
     RestoreLevelDataPointerInObjects();
-    v0 = blocks_sub_scr_pos + 31;
-    if (blocks_sub_scr_pos + 31 >= 256)
+    v0 = level.sub_scr_pos() + 31;
+    if (level.sub_scr_pos() + 31 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     if ((v0 & 0xF) == 15) {
       if (v0 + 16 >= 256)
@@ -3427,15 +3429,15 @@ void UndergroundObj3C_VerySteepSlope_VerySteepLeftSlope() {  // 0ddd99
       v0 += 16;
       GoBackOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v0;
+    level.sub_scr_pos() = v0;
     r1 -= 2;
   } while ((--r0 & 0x80) == 0);
 }
 
 void UndergroundObj3C_VerySteepSlope_VerySteepRightSlope() {  // 0dde3c
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = 2 * (blocks_size_or_type & 0xF) + 2;
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = 2 * (level.size_or_type() & 0xF) + 2;
   do {
     PreserveLevelDataPointerInObjects();
     uint8 v1; v1 = r1;
@@ -3467,24 +3469,24 @@ void UndergroundObj3C_VerySteepSlope_VerySteepRightSlope() {  // 0dde3c
       v0 += 16;
     }
     RestoreLevelDataPointerInObjects();
-    uint8 v10; v10 = blocks_sub_scr_pos + 32;
-    if (blocks_sub_scr_pos + 32 >= 256)
+    uint8 v10; v10 = level.sub_scr_pos() + 32;
+    if (level.sub_scr_pos() + 32 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
     v0 = v10 + 1;
     if ((v0 & 0xF) == 0) {
       GoForwardOneScreenAndUpdateLevelDataPointerInObjects();
       v0 = (v0 - 1) & 0xF0;
     }
-    blocks_sub_scr_pos = v0;
+    level.sub_scr_pos() = v0;
     r1 -= 2;
   } while ((--r0 & 0x80) == 0);
 }
 
 void UndergroundObj37_LargeCanvas(uint8 k) {  // 0ddf3a
-  blocks_size_or_type &= 0xF;
+  level.size_or_type() &= 0xF;
   PreserveLevelDataPointerInObjects();
   uint8 v1; v1 = 80;
-  blocks_sub_scr_pos = 80;
+  level.sub_scr_pos() = 80;
   uint8 r0; r0 = 15;
   uint8 r1; r1 = 4;
   do {
@@ -3495,17 +3497,17 @@ void UndergroundObj37_LargeCanvas(uint8 k) {  // 0ddf3a
       --v2;
     } while (v2 >= 0);
     RestoreLevelDataPointerInObjects();
-    if (blocks_sub_scr_pos + 64 >= 256)
+    if (level.sub_scr_pos() + 64 >= 256)
       HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
-    blocks_sub_scr_pos += 64;
-    v1 = blocks_sub_scr_pos;
+    level.sub_scr_pos() += 64;
+    v1 = level.sub_scr_pos();
   } while ((--r1 & 0x80) == 0);
   r0 = 0;
   uint8 r3; r3 = 7;
   while (1) {
     r1 = 2;
-    blocks_sub_scr_pos = kUndergroundObj37_LargeCanvas_CanvasPosLo[r0];
-    uint8 v4; v4 = blocks_sub_scr_pos;
+    level.sub_scr_pos() = kUndergroundObj37_LargeCanvas_CanvasPosLo[r0];
+    uint8 v4; v4 = level.sub_scr_pos();
     ptr_lo_map16_data = g_ram + (kUndergroundObj37_LargeCanvas_CanvasPosHi[r0] << 8);
     ptr_lo_map16_data_bak = ptr_lo_map16_data;
     uint8 r2; r2 = 3;
@@ -3554,15 +3556,15 @@ void UndergroundObj37_LargeCanvas(uint8 k) {  // 0ddf3a
     uint8 *v14; v14 = g_ram + 0x10000 + (r6);
     uint8 *v15; v15 = g_ram + 0x10000 + 0xC800;
     MemCpy(v14, v15, 0x1B1);
-    if (!--blocks_size_or_type)
+    if (!--level.size_or_type())
       break;
     ++r8;
   }
 }
 
 void ExtObj71_Canvas1(uint8 k) {  // 0de0ae
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = kExtObj71_Canvas1_TileIndex[(uint8)(blocks_size_or_type - 113)];
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = kExtObj71_Canvas1_TileIndex[(uint8)(level.size_or_type() - 113)];
   PreserveLevelDataPointerInObjects();
   uint8 r1; r1 = 2;
   uint8 r2; r2 = 3;
@@ -3598,9 +3600,9 @@ void ExtObj71_Canvas1(uint8 k) {  // 0de0ae
 }
 
 void UndergroundObj36_4SidedGround(uint8 k) {  // 0de135
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   uint8 v2; v2 = 0;
   while (1) {
@@ -3625,13 +3627,13 @@ void UndergroundObj36_4SidedGround(uint8 k) {  // 0de135
 }
 
 void ProcessGhostHouseObjects() {  // 0de890
-  kProcessGhostHouseObjects_GhostHousePtrs[(uint8)(blocks_object_number - 1)](blocks_object_number - 1);
+  kProcessGhostHouseObjects_GhostHousePtrs[(uint8)(level.object_number() - 1)](level.object_number() - 1);
 }
 
 void ExtObj5B_BitOfBrickBackground1(uint8 k) {  // 0de95f
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = blocks_size_or_type - 87;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = level.size_or_type() - 87;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   SetMap16LowByte(v0, kExtObj57_SwitchPalaceBottomRightInnerCorner_Tiles[v1]);
 }
 
@@ -3648,8 +3650,8 @@ void ExtObj5F_LargeBackgroundArea(uint8 k) {  // 0de971
 }
 
 void ExtObj61_GhostHouseClock(uint8 k) {  // 0de9aa
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = 9 * (blocks_size_or_type - 97);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = 9 * (level.size_or_type() - 97);
   uint8 r0; r0 = 2;
   uint8 r1; r1 = 2;
   PreserveLevelDataPointerInObjects();
@@ -3665,11 +3667,11 @@ void ExtObj61_GhostHouseClock(uint8 k) {  // 0de9aa
 }
 
 void ExtObj65_TopLeftCobweb(uint8 k) {  // 0de9ed
-  ExtObj64_TopRightCobweb_GhostHouseWindowEntry(4 * (blocks_size_or_type - 100));
+  ExtObj64_TopRightCobweb_GhostHouseWindowEntry(4 * (level.size_or_type() - 100));
 }
 
 void ExtObj64_TopRightCobweb_GhostHouseWindowEntry(uint8 k) {  // 0de9f5
-  uint8 v1; v1 = blocks_sub_scr_pos;
+  uint8 v1; v1 = level.sub_scr_pos();
   uint8 r0; r0 = 1;
   uint8 r1; r1 = 1;
   PreserveLevelDataPointerInObjects();
@@ -3685,8 +3687,8 @@ void ExtObj64_TopRightCobweb_GhostHouseWindowEntry(uint8 k) {  // 0de9f5
 }
 
 void ExtObj66_GhostHouseTopRightToBottomLeftBeam2(uint8 k) {  // 0dea3e
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  uint8 v1; v1 = 16 * (blocks_size_or_type - 102);
+  uint8 v0; v0 = level.sub_scr_pos();
+  uint8 v1; v1 = 16 * (level.size_or_type() - 102);
   uint8 r0; r0 = 3;
   uint8 r1; r1 = 3;
   PreserveLevelDataPointerInObjects();
@@ -3703,7 +3705,7 @@ void ExtObj66_GhostHouseTopRightToBottomLeftBeam2(uint8 k) {  // 0dea3e
 }
 
 void ExtObj49_GhostHouseExit(uint8 k) {  // 0deabf
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   uint8 v1; v1 = 0;
   do {
     uint8 r0; r0 = 5;
@@ -3716,7 +3718,7 @@ void ExtObj49_GhostHouseExit(uint8 k) {  // 0deabf
 }
 
 void ExtObj80_GhostHouseEntrance(uint8 k) {  // 0deb6a
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   for (uint8 i = 0; i != 0x8C; ++i) {
     uint8 r0; r0 = 9;
     do {
@@ -3730,7 +3732,7 @@ void ExtObj80_GhostHouseEntrance(uint8 k) {  // 0deb6a
 }
 
 void ExtObj85_YoshisHouse(uint8 k) {  // 0dec33
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   for (uint8 i = 0; i != 0xA0; ++i) {
     uint8 r0; r0 = 15;
     do {
@@ -3744,13 +3746,13 @@ void ExtObj85_YoshisHouse(uint8 k) {  // 0dec33
 }
 
 void ExtObj97_SwitchPalaceRightAndBottomEdgeTile(uint8 k) {  // 0dec5c
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v0; v0 = level.sub_scr_pos();
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   SetMap16LowByte(v0, 0x10);
 }
 
 void ExtObj81_Seaweed(uint8 k) {  // 0dec68
-  uint8 v0; v0 = blocks_sub_scr_pos;
+  uint8 v0; v0 = level.sub_scr_pos();
   for (uint8 i = 0; i != 2; ++i) {
     SetMap16HighByteForCurrentObject_Page00(v0);
     SetMap16LowByte(v0, kExtObj81_Seaweed_Tiles[i]);
@@ -3759,9 +3761,9 @@ void ExtObj81_Seaweed(uint8 k) {  // 0dec68
 }
 
 void ExtObj8D_SwitchPalaceSwitch(uint8 k) {  // 0dec8e
-  uint8 v0; v0 = blocks_sub_scr_pos;
-  if (!flag_activated_switches[(uint8)(blocks_size_or_type + 118)]) {
-    uint8 v1; v1 = 4 * (blocks_size_or_type + 118);
+  uint8 v0; v0 = level.sub_scr_pos();
+  if (!flag_activated_switches[(uint8)(level.size_or_type() + 118)]) {
+    uint8 v1; v1 = 4 * (level.size_or_type() + 118);
     uint8 r0; r0 = 1;
     uint8 r1; r1 = 1;
     do {
@@ -3784,10 +3786,10 @@ void GhostHouseObj36_WoodenBlocks(uint8 k) {  // 0decc9
 }
 
 void GhostHouseObj35_BrickBackground_0DECCE(uint8 k) {  // 0decce
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r2; r2 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r2; r2 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   while (1) {
     SetMap16HighByteForCurrentObject_Page00(v1);
@@ -3805,10 +3807,10 @@ void GhostHouseObj35_BrickBackground_0DECCE(uint8 k) {  // 0decce
 }
 
 void GhostHouseObj37_HorizontalBackgroundLogAndRailing(uint8 k) {  // 0ded12
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = blocks_size_or_type >> 4;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = level.size_or_type() >> 4;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   for (uint8 i = kGhostObj37_HorizontalBackgroundLogAndRailing_LeftTiles[v2];;
        i = kGhostObj37_HorizontalBackgroundLogAndRailing_MiddleTiles[v2]) {
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, i);
@@ -3821,7 +3823,7 @@ void GhostHouseObj37_HorizontalBackgroundLogAndRailing(uint8 k) {  // 0ded12
 }
 
 void GhostHouseObj38_WoodenLedge(uint8 k) {  // 0ded43
-  GhostHouseObj38_WoodenLedge_WoodLedgeOnColumnEntry(blocks_size_or_type & 0xF, blocks_sub_scr_pos);
+  GhostHouseObj38_WoodenLedge_WoodLedgeOnColumnEntry(level.size_or_type() & 0xF, level.sub_scr_pos());
 }
 
 void GhostHouseObj38_WoodenLedge_WoodLedgeOnColumnEntry(uint8 k, uint8 j) {  // 0ded4a
@@ -3837,10 +3839,10 @@ void GhostHouseObj38_WoodenLedge_WoodLedgeOnColumnEntry(uint8 k, uint8 j) {  // 
 }
 
 void GhostHouseObj39_VerticalBackgroundLog(uint8 k) {  // 0ded6b
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
-  uint8 v2; v2 = blocks_size_or_type & 0xF;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
+  uint8 v2; v2 = level.size_or_type() & 0xF;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   for (uint8 i = kGhostObj39_VerticalBackgroundLog_TopTiles[v2];; i = kGhostObj39_VerticalBackgroundLog_BottomTiles[v2]) {
     SetMap16LowByte(v1, i);
     v1 = HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel();
@@ -3851,9 +3853,9 @@ void GhostHouseObj39_VerticalBackgroundLog(uint8 k) {  // 0ded6b
 }
 
 void GhostHouseObj3A_SolidBrickWallAndVerticalLineOfSpikes(uint8 k) {  // 0ded99
-  uint8 v1; v1 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page01(v2);
     SetMap16LowByte(v2, kGhostObj3A_SolidBrickWallAndVerticalLineOfSpikes_Tiles[v1]);
@@ -3863,9 +3865,9 @@ void GhostHouseObj3A_SolidBrickWallAndVerticalLineOfSpikes(uint8 k) {  // 0ded99
 }
 
 void GhostHouseObj3B_BonusGameLedge(uint8 k) {  // 0dedb9
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = blocks_size_or_type & 0xF;
-  SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = level.size_or_type() & 0xF;
+  SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
   for (uint8 i = 7;; i = 8) {
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, i);
     if (!--v2)
@@ -3878,9 +3880,9 @@ void GhostHouseObj3B_BonusGameLedge(uint8 k) {  // 0dedb9
 
 void GhostHouseObj3C_SwitchPalaceCeiling(uint8 k) {  // 0deddb
   int8 i;
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   for (i = r0; r1; --r1) {
     do {
@@ -3900,9 +3902,9 @@ void GhostHouseObj3C_SwitchPalaceCeiling(uint8 k) {  // 0deddb
 }
 
 void GhostHouseObj3D_SwitchPalaceLedge(uint8 k) {  // 0dee17
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   int8 v2; v2 = r0;
   do {
@@ -3925,9 +3927,9 @@ void GhostHouseObj3D_SwitchPalaceLedge(uint8 k) {  // 0dee17
 }
 
 void GhostHouseObj3E_SwitchPalaceRightFacingWall(uint8 k) {  // 0dee52
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   do {
     for (uint8 i = r0; i; --i) {
@@ -3942,9 +3944,9 @@ void GhostHouseObj3E_SwitchPalaceRightFacingWall(uint8 k) {  // 0dee52
 }
 
 void GhostHouseObj3F_SwitchPalaceLeftFacingWall(uint8 k) {  // 0dee89
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   do {
     SetMap16HighByteForCurrentObject_Page01(v1);
@@ -3963,21 +3965,21 @@ void GhostHouseObj3F_SwitchPalaceLeftFacingWall(uint8 k) {  // 0dee89
 }
 
 void GhostHouseObj34_WoodLedgeOnColumn(uint8 k) {  // 0deec0
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = 4 * (blocks_size_or_type & 0xF) + 2;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = 4 * (level.size_or_type() & 0xF) + 2;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   GhostHouseObj38_WoodenLedge_WoodLedgeOnColumnEntry(v2, v1);
   RestoreLevelDataPointerInObjects();
-  int8 v3; v3 = blocks_sub_scr_pos + 1;
-  if (((blocks_sub_scr_pos + 1) & 0xF) == 0) {
-    v3 = blocks_sub_scr_pos & 0xF0;
+  int8 v3; v3 = level.sub_scr_pos() + 1;
+  if (((level.sub_scr_pos() + 1) & 0xF) == 0) {
+    v3 = level.sub_scr_pos() & 0xF0;
     GoForwardOneScreenAndUpdateLevelDataPointerInObjects();
   }
   if (v3 + 16 >= 256)
     HandleVerticalSubScreenCrossingForCurrentObject_HorizontalLevel_Entry2(1);
-  blocks_sub_scr_pos = v3 + 16;
+  level.sub_scr_pos() = v3 + 16;
   uint8 v5; v5 = v3 + 16;
   do {
     RestoreLevelDataPointerInObjects();
@@ -3993,19 +3995,19 @@ void GhostHouseObj34_WoodLedgeOnColumn(uint8 k) {  // 0deec0
       SetMap16HighByteForCurrentObject_Page00(v5);
     }
     RestoreLevelDataPointerInObjects();
-    v5 = blocks_sub_scr_pos + 4;
-    if (sign8(((blocks_sub_scr_pos + 4) & 0xF) - 4)) {
-      v5 = blocks_sub_scr_pos - 12;
+    v5 = level.sub_scr_pos() + 4;
+    if (sign8(((level.sub_scr_pos() + 4) & 0xF) - 4)) {
+      v5 = level.sub_scr_pos() - 12;
       GoForwardOneScreenAndUpdateLevelDataPointerInObjects();
     }
-    blocks_sub_scr_pos = v5;
+    level.sub_scr_pos() = v5;
   } while ((--r0 & 0x80) == 0);
 }
 
 void GhostHouseObj33_Cloud(uint8 k) {  // 0def45
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  int8 v2; v2 = blocks_size_or_type & 0xF;
-  SetMap16HighByteForCurrentObject_Page00(blocks_sub_scr_pos);
+  uint8 v1; v1 = level.sub_scr_pos();
+  int8 v2; v2 = level.size_or_type() & 0xF;
+  SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos());
   for (uint8 i = -96;; i = -95) {
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, i);
     if (!--v2)
@@ -4017,10 +4019,10 @@ void GhostHouseObj33_Cloud(uint8 k) {  // 0def45
 }
 
 void GhostHouseObj32_GrassLedge2(uint8 k) {  // 0def67
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
-  int8 v2; v2 = blocks_size_or_type & 0xF;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
+  int8 v2; v2 = level.size_or_type() & 0xF;
   PreserveLevelDataPointerInObjects();
   do {
     SetMap16HighByteForCurrentObject_Page01(v1);
@@ -4038,9 +4040,9 @@ void GhostHouseObj32_GrassLedge2(uint8 k) {  // 0def67
 }
 
 void GhostHouseObj31_WoodCrate(uint8 k) {  // 0defa8
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   uint8 r2; r2 = r0;
   SetMap16HighByteForCurrentObject_Page01(v1);
@@ -4085,9 +4087,9 @@ LABEL_7:
 }
 
 void GhostHouseObj30_GrassLedge1(uint8 k) {  // 0df02b
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 r1; r1 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   int8 v2; v2 = r0;
   do {
@@ -4112,9 +4114,9 @@ void GhostHouseObj35_BrickBackground_LogBackgroundEntry(uint8 k) {  // 0df066
 }
 
 void GhostHouseObj2E_HorizontalLineOfSpikes(uint8 k) {  // 0df06c
-  uint8 v1; v1 = blocks_sub_scr_pos;
-  uint8 r0; r0 = blocks_size_or_type & 0xF;
-  uint8 v2; v2 = blocks_size_or_type >> 4;
+  uint8 v1; v1 = level.sub_scr_pos();
+  uint8 r0; r0 = level.size_or_type() & 0xF;
+  uint8 v2; v2 = level.size_or_type() >> 4;
   do {
     SetMap16HighByteForCurrentObject_Page01(v1);
     v1 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, *(kGhostObj2E_HorizontalLineOfSpikes_Tiles + v2));

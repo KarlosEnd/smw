@@ -1,6 +1,7 @@
 #include "common_cpu_infra.h"
 #include "smw_rtl.h"
 #include "sprite.h"
+#include "entity.h"
 #include "snes/snes.h"
 #include "variables.h"
 #include "funcs.h"
@@ -262,6 +263,9 @@ void SmwCpuInitialize(void) {
     memcpy(SnesRomPtr(0x8713), kRevert_0x8713, sizeof(kRevert_0x8713));
 
   }
+
+  // Initialize the entity system
+  InitActiveEntities();
 }
 
 static void SmwFixSnapshotForCompare(Snapshot *b, Snapshot *a) {

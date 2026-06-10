@@ -6,6 +6,8 @@
 #include "variables.h"
 #include "assets/smw_assets.h"
 #include "snes/snes.h"
+#include "level.h"
+#include "overworld.h"
 void (*kBufferScrollingTiles_Layer1_Main_PtrsLong058823[32])(void) = {
     &BufferScrollingTiles_Layer1,
     &BufferScrollingTiles_Layer1,
@@ -319,16 +321,16 @@ static const uint8 kLoadOverworldLifeCounter_DATA_05DBC9[9] = { 0x50, 0x88, 0x0,
 
 void LoadSublevel() {  // 05801e
   for (uint16 i = 0; i != 512; ++i) {
-    blocks_layer2_tiles_lo[i] = 37;
-    blocks_layer2_tiles_lo[i + 512] = 37;
+    level.layer2_tiles_lo()[i] = 37;
+    level.layer2_tiles_lo()[i + 512] = 37;
   }
-  blocks_screen_to_place_current_object = 0;
+  level.screen_to_place_current_object() = 0;
   lm_varB = ptr_layer2_is_bg;
   if (ptr_layer2_is_bg & 2) {
     if (!(ptr_layer2_is_bg & 4)) {
       uint8 v1; v1 = ptr_layer2_is_bg >> 4;
       for (uint16 j = 0; j != 1024; ++j)
-        blocks_layer2_tiles_hi[j] = v1;
+        level.layer2_tiles_hi()[j] = v1;
     }
     unusedram_copy_of_level_tileset_setting = 0;
     misc_level_tileset_setting = 0;
@@ -338,14 +340,14 @@ void LoadSublevel() {  // 05801e
     InitializeLevelData_Hi(k, 0);
     InitializeLevelData_Lo(k, 0x25);
   }
-  blocks_screen_to_place_current_object = 0;
+  level.screen_to_place_current_object() = 0;
   BeginLoadingLevelData();
   if (sign8(misc_game_mode - 34))
     LoadSublevel_02A751();
 }
 
 void InitializeLevelLayer1And2Tilemaps() {  // 05809e
-  blocks_screen_to_place_current_object = 0;
+  level.screen_to_place_current_object() = 0;
   camera_xy_layer1_vramupd_left_up = -1;
   camera_xy_layer1_vramupd_right_down = -1;
   if (g_lunar_magic)
@@ -376,8 +378,8 @@ void InitializeLevelLayer1And2Tilemaps() {  // 05809e
         v1 += 8;
       } while ((--R0_W & 0x8000) == 0);
     }
-    ++blocks_screen_to_place_current_object;
-  } while (blocks_screen_to_place_current_object != 32);
+    ++level.screen_to_place_current_object();
+  } while (level.screen_to_place_current_object() != 32);
   uint8 v2; v2 = mirror_main_screen_layers;
   RtlPpuWrite(TM, mirror_main_screen_layers);
   RtlPpuWrite(TMW, v2);
@@ -418,8 +420,8 @@ void BufferBGTilemap(uint8 *r13) {  // 058126
 
 void InitializeMap16Pointers() {  // 0581fb
   ptr_slope_steepness.bank = 0;
-  blocks_lowest_number_solid_map16_tile_for_sprites = -60;
-  blocks_highest_number_solid_map16_tile_for_sprites = -54;
+  level.lowest_number_solid_map16_tile_for_sprites() = -60;
+  level.highest_number_solid_map16_tile_for_sprites() = -54;
   ptr_slope_steepness.addr = 0xe55e;
   uint16 R0_W = kInitializeMap16Pointers_TilesetMap16Ptrs[misc_level_tileset_setting];
   uint16 R2_W = 0x8000;  // bank 0xD
@@ -448,8 +450,8 @@ void InitializeMap16Pointers() {  // 0581fb
     ++v0;
   } while (v0 != 64);
   if (!misc_level_tileset_setting || misc_level_tileset_setting == 7) {
-    blocks_lowest_number_solid_map16_tile_for_sprites = -1;
-    blocks_highest_number_solid_map16_tile_for_sprites = -1;
+    level.lowest_number_solid_map16_tile_for_sprites() = -1;
+    level.highest_number_solid_map16_tile_for_sprites() = -1;
     ptr_slope_steepness.addr = 0xe5c8;
     uint16 v3; v3 = 904;
     R0_W = 0x8a70;
@@ -468,66 +470,66 @@ void InitializeMap16Pointers() {  // 0581fb
 }
 
 uint16 InitializeLevelData_Lo(uint16 k, uint8 a) {  // 0582c8
-  blocks_map16_table_lo[k] = a;
-  blocks_map16_table_lo[k + 512] = a;
-  blocks_map16_table_lo[k + 0x400] = a;
-  blocks_map16_table_lo[k + 0x600] = a;
-  ow_level_number_of_each_tiletbl[k] = a;
-  ow_level_number_of_each_tiletbl[k + 512] = a;
-  ow_level_number_of_each_tiletbl[k + 0x400] = a;
-  ow_level_number_of_each_tiletbl[k + 0x600] = a;
-  ow_level_direction_flags[k] = a;
-  ow_level_direction_flags[k + 512] = a;
-  ow_level_direction_flags[k + 0x400] = a;
-  ow_level_direction_flags[k + 0x600] = a;
-  ow_byte_7EE000[k] = a;
-  ow_byte_7EE000[k + 512] = a;
-  ow_byte_7EE000[k + 0x400] = a;
-  ow_byte_7EE000[k + 0x600] = a;
-  ow_byte_7EE000[k + 0x800] = a;
-  ow_byte_7EE000[k + 0xa00] = a;
-  ow_byte_7EE000[k + 0xc00] = a;
-  ow_byte_7EE000[k + 0xe00] = a;
-  ow_byte_7EE000[k + 0x1000] = a;
-  ow_byte_7EE000[k + 0x1200] = a;
-  ow_byte_7EE000[k + 0x1400] = a;
-  ow_byte_7EE000[k + 0x1600] = a;
-  ow_byte_7EE000[k + 0x1800] = a;
-  ow_byte_7EE000[k + 0x1a00] = a;
-  ow_byte_7EE000[k + 0x1c00] = a;
-  ow_byte_7EE000[k + 0x1e00] = a;
+  level.map16_table_lo()[k] = a;
+  level.map16_table_lo()[k + 512] = a;
+  level.map16_table_lo()[k + 0x400] = a;
+  level.map16_table_lo()[k + 0x600] = a;
+  overworld.level_number_of_each_tiletbl()[k] = a;
+  overworld.level_number_of_each_tiletbl()[k + 512] = a;
+  overworld.level_number_of_each_tiletbl()[k + 0x400] = a;
+  overworld.level_number_of_each_tiletbl()[k + 0x600] = a;
+  overworld.level_direction_flags()[k] = a;
+  overworld.level_direction_flags()[k + 512] = a;
+  overworld.level_direction_flags()[k + 0x400] = a;
+  overworld.level_direction_flags()[k + 0x600] = a;
+  overworld.byte_7EE000()[k] = a;
+  overworld.byte_7EE000()[k + 512] = a;
+  overworld.byte_7EE000()[k + 0x400] = a;
+  overworld.byte_7EE000()[k + 0x600] = a;
+  overworld.byte_7EE000()[k + 0x800] = a;
+  overworld.byte_7EE000()[k + 0xa00] = a;
+  overworld.byte_7EE000()[k + 0xc00] = a;
+  overworld.byte_7EE000()[k + 0xe00] = a;
+  overworld.byte_7EE000()[k + 0x1000] = a;
+  overworld.byte_7EE000()[k + 0x1200] = a;
+  overworld.byte_7EE000()[k + 0x1400] = a;
+  overworld.byte_7EE000()[k + 0x1600] = a;
+  overworld.byte_7EE000()[k + 0x1800] = a;
+  overworld.byte_7EE000()[k + 0x1a00] = a;
+  overworld.byte_7EE000()[k + 0x1c00] = a;
+  overworld.byte_7EE000()[k + 0x1e00] = a;
   return k + 1;
 }
 
 uint16 InitializeLevelData_Hi(uint16 k, uint8 a) {  // 05833a
-  blocks_map16_table_hi[k] = a;
-  blocks_map16_table_hi[k + 512] = a;
-  blocks_map16_table_hi[k + 0x400] = a;
-  blocks_map16_table_hi[k + 0x600] = a;
-  blocks_map16_table_hi[k + 0x800] = a;
-  blocks_map16_table_hi[k + 0xa00] = a;
-  blocks_map16_table_hi[k + 0xc00] = a;
-  blocks_map16_table_hi[k + 0xe00] = a;
-  blocks_map16_table_hi[k + 0x1000] = a;
-  blocks_map16_table_hi[k + 0x1200] = a;
-  blocks_map16_table_hi[k + 0x1400] = a;
-  blocks_map16_table_hi[k + 0x1600] = a;
-  blocks_map16_table_hi[k + 0x1800] = a;
-  blocks_map16_table_hi[k + 0x1a00] = a;
-  blocks_map16_table_hi[k + 0x1c00] = a;
-  blocks_map16_table_hi[k + 0x1e00] = a;
-  blocks_map16_table_hi[k + 0x2000] = a;
-  blocks_map16_table_hi[k + 0x2200] = a;
-  blocks_map16_table_hi[k + 0x2400] = a;
-  blocks_map16_table_hi[k + 0x2600] = a;
-  blocks_map16_table_hi[k + 0x2800] = a;
-  blocks_map16_table_hi[k + 0x2a00] = a;
-  blocks_map16_table_hi[k + 0x2c00] = a;
-  blocks_map16_table_hi[k + 0x2e00] = a;
-  blocks_map16_table_hi[k + 0x3000] = a;
-  blocks_map16_table_hi[k + 0x3200] = a;
-  blocks_map16_table_hi[k + 0x3400] = a;
-  blocks_map16_table_hi[k + 0x3600] = a;
+  level.map16_table_hi()[k] = a;
+  level.map16_table_hi()[k + 512] = a;
+  level.map16_table_hi()[k + 0x400] = a;
+  level.map16_table_hi()[k + 0x600] = a;
+  level.map16_table_hi()[k + 0x800] = a;
+  level.map16_table_hi()[k + 0xa00] = a;
+  level.map16_table_hi()[k + 0xc00] = a;
+  level.map16_table_hi()[k + 0xe00] = a;
+  level.map16_table_hi()[k + 0x1000] = a;
+  level.map16_table_hi()[k + 0x1200] = a;
+  level.map16_table_hi()[k + 0x1400] = a;
+  level.map16_table_hi()[k + 0x1600] = a;
+  level.map16_table_hi()[k + 0x1800] = a;
+  level.map16_table_hi()[k + 0x1a00] = a;
+  level.map16_table_hi()[k + 0x1c00] = a;
+  level.map16_table_hi()[k + 0x1e00] = a;
+  level.map16_table_hi()[k + 0x2000] = a;
+  level.map16_table_hi()[k + 0x2200] = a;
+  level.map16_table_hi()[k + 0x2400] = a;
+  level.map16_table_hi()[k + 0x2600] = a;
+  level.map16_table_hi()[k + 0x2800] = a;
+  level.map16_table_hi()[k + 0x2a00] = a;
+  level.map16_table_hi()[k + 0x2c00] = a;
+  level.map16_table_hi()[k + 0x2e00] = a;
+  level.map16_table_hi()[k + 0x3000] = a;
+  level.map16_table_hi()[k + 0x3200] = a;
+  level.map16_table_hi()[k + 0x3400] = a;
+  level.map16_table_hi()[k + 0x3600] = a;
   return k + 1;
 }
 
@@ -553,7 +555,7 @@ void BeginLoadingLevelData() {  // 0583ac
     if ((uint8)misc_current_layer_being_processed == 2)
       break;
     ptr_layer1_data = ptr_layer2_data + 5;
-    blocks_screen_to_place_current_object = 0;
+    level.screen_to_place_current_object() = 0;
   }
   LOBYTE(misc_current_layer_being_processed) = 0;
 }
@@ -622,36 +624,36 @@ void LoadLevelDataObject() {  // 0585ff
     hdr = ptr_layer1_data;
     uint8 b0 = hdr[0];
     uint8 b1 = hdr[1];
-    blocks_size_or_type = hdr[2];
+    level.size_or_type() = hdr[2];
     ptr_layer1_data += 3;
 
-    blocks_object_number = (b1 >> 4) | ((b0 & 0x60) >> 1);
+    level.object_number() = (b1 >> 4) | ((b0 & 0x60) >> 1);
     int8 v1; v1 = misc_level_layout_flags;
     if ((uint8)misc_current_layer_being_processed)
       v1 = misc_level_layout_flags >> 1;
     if ((v1 & 1) != 0) {
-      if (__PAIR16__(blocks_object_number, blocks_size_or_type) >= 2) {
+      if (__PAIR16__(level.object_number(), level.size_or_type()) >= 2) {
         uint8 r0; r0 = b0 & 0xF;
         b0 = b1 & 0xF | b0 & 0xF0;
         b1 = r0 | b1 & 0xF0;
       }
     }
-    blocks_sub_scr_pos = 16 * (b0 & 0xF);
-    blocks_sub_scr_pos |= b1 & 0xF;
+    level.sub_scr_pos() = 16 * (b0 & 0xF);
+    level.sub_scr_pos() |= b1 & 0xF;
     int v2; v2 = misc_current_layer_being_processed;
     uint8 v3; v3 = misc_level_mode_setting & 0x1F;
 
     const uint16 *r0; r0 = GetLayerLayoutPtr(v2, v3);
 
-    blocks_screen_to_place_current_object += (b0 & 0x80) != 0;
-    blocks_screen_to_place_next_object = blocks_screen_to_place_current_object;
-    ptr_lo_map16_data = g_ram + r0[blocks_screen_to_place_current_object];
+    level.screen_to_place_current_object() += (b0 & 0x80) != 0;
+    level.screen_to_place_next_object() = level.screen_to_place_current_object();
+    ptr_lo_map16_data = g_ram + r0[level.screen_to_place_current_object()];
     if ((b0 & 0x10) != 0) {
       ptr_lo_map16_data += 256;
     }
     loadlvl_R10 = b0;
     loadlvl_R11 = b1;
-    if (blocks_object_number)
+    if (level.object_number())
       ProcessStandardAndTilesetSpecificObjects();
     else
       ProcessExtendedObjects();
@@ -843,11 +845,11 @@ const uint16 *GetLayerLayoutPtr(int layer, int top) {
 
 void BufferScrollingTiles_Layer1() {  // 0589ce
   uint16 v0; v0 = camera_layer1_scrolling_direction;
-  HIBYTE(blocks_layer1_vramupload_address) = 2 * (*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 0xF);
+  HIBYTE(level.layer1_vramupload_address()) = 2 * (*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 0xF);
   int8 v1; v1 = 32;
   if ((*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 0x10) != 0)
     v1 = 36;
-  LOBYTE(blocks_layer1_vramupload_address) = v1;
+  LOBYTE(level.layer1_vramupload_address()) = v1;
   uint16 lm_mask = g_lunar_magic ? 0x3ff0 : 0x1f0;
   uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera_layer1_row_column_to_update_left_up + v0) & lm_mask) >> 4;
   const uint8 *plo = g_ram + kLevelDataLayoutTables_Layer1LoPtrs[misc_level_mode_setting][R0_W];
@@ -859,10 +861,10 @@ void BufferScrollingTiles_Layer1() {  // 0589ce
     R0_W = plo[v5] | plo[v5 + 0x10000] << 8;
     const uint16 *r10t = Lm_GetMap16RomAddr(R0_W);
     int v6; v6 = v4 >> 1;
-    blocks_layer1_tiles_to_upload_buffer[v6] = r10t[0];
-    blocks_layer1_tiles_to_upload_buffer[v6 + 1] = r10t[1];
-    blocks_layer1_tiles_to_upload_buffer[v6 + 64] = r10t[2];
-    blocks_layer1_tiles_to_upload_buffer[v6 + 65] = r10t[3];
+    level.layer1_tiles_to_upload_buffer()[v6] = r10t[0];
+    level.layer1_tiles_to_upload_buffer()[v6 + 1] = r10t[1];
+    level.layer1_tiles_to_upload_buffer()[v6 + 64] = r10t[2];
+    level.layer1_tiles_to_upload_buffer()[v6 + 65] = r10t[3];
     v4 += 4;
     r8 += 16;
   } while (r8 < 0x1B0);
@@ -882,8 +884,8 @@ void BufferScrollingTiles_Layer1_VerticalLevel() {  // 058a9b
   uint8 v1; v1 = 32;
   if ((*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 0x10) != 0)
     v1 = 40;
-  LOBYTE(blocks_layer1_vramupload_address) = v1 | (*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) >> 2) & 3;
-  HIBYTE(blocks_layer1_vramupload_address) = (*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 3) << 6;
+  LOBYTE(level.layer1_vramupload_address()) = v1 | (*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) >> 2) & 3;
+  HIBYTE(level.layer1_vramupload_address()) = (*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 3) << 6;
   uint16 lm_mask = g_lunar_magic ? 0x3ff0 : 0x1f0;
   uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera_layer1_row_column_to_update_left_up + v0) & lm_mask) >> 4;
   uint16 v2; v2 = (R0_W < max_n) ? R0_W : 0;
@@ -897,12 +899,12 @@ void BufferScrollingTiles_Layer1_VerticalLevel() {  // 058a9b
     
     const uint16 *r10p = Lm_GetMap16RomAddr(R0_W);
     int v6; v6 = v4 >> 1;
-    blocks_layer1_tiles_to_upload_buffer[v6] = r10p[0];
-    blocks_layer1_tiles_to_upload_buffer[v6 + 64] = r10p[1];
+    level.layer1_tiles_to_upload_buffer()[v6] = r10p[0];
+    level.layer1_tiles_to_upload_buffer()[v6 + 64] = r10p[1];
     uint16 v7; v7 = v4 + 2;
     int v8; v8 = v7 >> 1;
-    blocks_layer1_tiles_to_upload_buffer[v8] = r10p[2];
-    blocks_layer1_tiles_to_upload_buffer[v8 + 64] = r10p[3];
+    level.layer1_tiles_to_upload_buffer()[v8] = r10p[2];
+    level.layer1_tiles_to_upload_buffer()[v8 + 64] = r10p[3];
     v4 = v7 + 2;
     uint16 v9; v9 = r8++;
     if ((r8 & 0xF) == 0)
@@ -919,11 +921,11 @@ void BufferScrollingTiles_Layer2() {  // 058b8d
   const uint16 *r10; r10 = kLevelDataLayoutTables_Layer2LoPtrs[misc_level_mode_setting];
   
   uint16 v0; v0 = camera_layer2_scrolling_direction;
-  HIBYTE(blocks_layer2_vramupload_address) = 2 * (*((uint8 *)&camera_layer2_row_column_to_update_left_up + v0) & 0xF);
+  HIBYTE(level.layer2_vramupload_address()) = 2 * (*((uint8 *)&camera_layer2_row_column_to_update_left_up + v0) & 0xF);
   int8 v2; v2 = 48;
   if ((*((uint8 *)&camera_layer2_row_column_to_update_left_up + v0) & 0x10) != 0)
     v2 = 52;
-  LOBYTE(blocks_layer2_vramupload_address) = v2;
+  LOBYTE(level.layer2_vramupload_address()) = v2;
   uint16 lm_mask = g_lunar_magic ? 0x3ff0 : 0x1f0;
   uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera_layer2_row_column_to_update_left_up + v0) & lm_mask) >> 4;
   const uint8 *plo = g_ram + r10[R0_W];
@@ -936,10 +938,10 @@ void BufferScrollingTiles_Layer2() {  // 058b8d
     R0_W = plo[r8] | plo[v6 + 0x10000] << 8;
     const uint16 *r10w = Lm_GetMap16RomAddr(R0_W);
     int v7; v7 = v5 >> 1;
-    blocks_layer2_tiles_to_upload_buffer[v7] = R3_W | r10w[0];
-    blocks_layer2_tiles_to_upload_buffer[v7 + 1] = R3_W | r10w[1];
-    blocks_layer2_tiles_to_upload_buffer[v7 + 64] = R3_W | r10w[2];
-    blocks_layer2_tiles_to_upload_buffer[v7 + 65] = R3_W | r10w[3];
+    level.layer2_tiles_to_upload_buffer()[v7] = R3_W | r10w[0];
+    level.layer2_tiles_to_upload_buffer()[v7 + 1] = R3_W | r10w[1];
+    level.layer2_tiles_to_upload_buffer()[v7 + 64] = R3_W | r10w[2];
+    level.layer2_tiles_to_upload_buffer()[v7 + 65] = R3_W | r10w[3];
     v5 += 4;
     r8 += 16;
   } while (r8 < 0x1B0);
@@ -964,8 +966,8 @@ void BufferScrollingTiles_Layer2_VerticalLevel() {  // 058c71
   uint8 v3; v3 = 48;
   if ((*((uint8 *)&camera_layer2_row_column_to_update_left_up + v1) & 0x10) != 0)
     v3 = 56;
-  LOBYTE(blocks_layer2_vramupload_address) = v3 | (*((uint8 *)&camera_layer2_row_column_to_update_left_up + v1) >> 2) & 3;
-  HIBYTE(blocks_layer2_vramupload_address) = (*((uint8 *)&camera_layer2_row_column_to_update_left_up + v1) & 3) << 6;
+  LOBYTE(level.layer2_vramupload_address()) = v3 | (*((uint8 *)&camera_layer2_row_column_to_update_left_up + v1) >> 2) & 3;
+  HIBYTE(level.layer2_vramupload_address()) = (*((uint8 *)&camera_layer2_row_column_to_update_left_up + v1) & 3) << 6;
   uint16 lm_mask = g_lunar_magic ? 0x3ff0 : 0x1f0;
   uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera_layer2_row_column_to_update_left_up + v1) & lm_mask) >> 4;
   uint16 v4; v4 = (R0_W < max_n) ? R0_W : 0;
@@ -978,12 +980,12 @@ void BufferScrollingTiles_Layer2_VerticalLevel() {  // 058c71
     R0_W = plo[r8] | plo[r8 + 0x10000] << 8;
     const uint16 *r10w = Lm_GetMap16RomAddr(R0_W);
     int v8; v8 = v6 >> 1;
-    blocks_layer2_tiles_to_upload_buffer[v8] = R3_W | r10w[0];
-    blocks_layer2_tiles_to_upload_buffer[v8 + 64] = R3_W | r10w[1];
+    level.layer2_tiles_to_upload_buffer()[v8] = R3_W | r10w[0];
+    level.layer2_tiles_to_upload_buffer()[v8 + 64] = R3_W | r10w[1];
     uint16 v9; v9 = v6 + 2;
     int v10; v10 = v9 >> 1;
-    blocks_layer2_tiles_to_upload_buffer[v10] = R3_W | r10w[2];
-    blocks_layer2_tiles_to_upload_buffer[v10 + 64] = R3_W | r10w[3];
+    level.layer2_tiles_to_upload_buffer()[v10] = R3_W | r10w[2];
+    level.layer2_tiles_to_upload_buffer()[v10 + 64] = R3_W | r10w[3];
     v6 = v9 + 2;
     uint16 v11; v11 = r8++;
     if ((r8 & 0xF) == 0)
@@ -992,11 +994,11 @@ void BufferScrollingTiles_Layer2_VerticalLevel() {  // 058c71
 }
 
 void BufferScrollingTiles_Layer2_Background() {  // 058d7a
-  HIBYTE(blocks_layer2_vramupload_address) = 2 * (blocks_screen_to_place_current_object & 0xF);
+  HIBYTE(level.layer2_vramupload_address()) = 2 * (level.screen_to_place_current_object() & 0xF);
   int8 v0; v0 = 48;
-  if ((blocks_screen_to_place_current_object & 0x10) != 0)
+  if ((level.screen_to_place_current_object() & 0x10) != 0)
     v0 = 52;
-  LOBYTE(blocks_layer2_vramupload_address) = v0;
+  LOBYTE(level.layer2_vramupload_address()) = v0;
   const uint8 *phi = g_ram + 0xbd00, *plo = g_ram + 0xb900;
 
   //;  // kMap16Data_Backgrounds
@@ -1004,24 +1006,24 @@ void BufferScrollingTiles_Layer2_Background() {  // 058d7a
   if (g_lunar_magic)
     r10 = (uint8*)LmHook_CustomBgMap16();
 
-  if ((blocks_screen_to_place_current_object & 0xF0) != 0) {
+  if ((level.screen_to_place_current_object() & 0xF0) != 0) {
     plo += 432;
     phi += 432;
   }
   
-  uint16 r8; r8 = blocks_screen_to_place_current_object & 0xF;
+  uint16 r8; r8 = level.screen_to_place_current_object() & 0xF;
   uint16 v1; v1 = 0;
   do {
     uint16 v2; v2 = r8;
     uint16 R0_W = plo[r8] | phi[v2] << 8;
     uint16 v3; v3 = 8 * R0_W;
     int v4; v4 = v1 >> 1;
-    blocks_layer2_tiles_to_upload_buffer[v4] = *(uint16 *)(r10 + v3);
+    level.layer2_tiles_to_upload_buffer()[v4] = *(uint16 *)(r10 + v3);
     v3 += 2;
-    blocks_layer2_tiles_to_upload_buffer[v4 + 1] = *(uint16 *)(r10 + v3);
+    level.layer2_tiles_to_upload_buffer()[v4 + 1] = *(uint16 *)(r10 + v3);
     v3 += 2;
-    blocks_layer2_tiles_to_upload_buffer[v4 + 64] = *(uint16 *)(r10 + v3);
-    blocks_layer2_tiles_to_upload_buffer[v4 + 65] = *(uint16 *)(r10 + v3 + 2);
+    level.layer2_tiles_to_upload_buffer()[v4 + 64] = *(uint16 *)(r10 + v3);
+    level.layer2_tiles_to_upload_buffer()[v4 + 65] = *(uint16 *)(r10 + v3 + 2);
     v1 += 4;
     r8 += 16;
   } while (r8 < 0x1B0);
@@ -1059,7 +1061,7 @@ void DisplayMessage() {  // 05b10c
          (io_controller_hold2 & 0xC0) != 0 && ((io_controller_press2 ^ io_controller_hold2 & 0xC0) & 0xC0) == 0)) {
       if (misc_intro_level_flag) {
         if (!HAS_LM_FEATURE(kLmFeature_DontSetYposForIntroMarch))
-          LOBYTE(get_PointU16(ow_players_pos, 0)->y) = -114;
+          LOBYTE(get_PointU16(overworld.players_pos(), 0)->y) = -114;
         DisplayMessage_ExitToOverworldNoEvent();
       } else {
         ++flag_message_window_size_change_direction;
@@ -1081,7 +1083,7 @@ void DisplayMessage() {  // 05b10c
             v1 = 2;
             v2 &= ~0x80;
           }
-          if (v1 == misc_display_message && v2 == ow_level_number_lo)
+          if (v1 == misc_display_message && v2 == overworld.level_number_lo())
             break;
           --v0;
         } while (v0);
@@ -1196,7 +1198,7 @@ void GiveCoins_OneCoin() {  // 05b34a
 }
 
 uint8 UnusedOverworldEventPassedCheck(uint8 j) {  // 05b363
-  return kBitTable_Bank05[j & 7] & ow_event_flags[j >> 3];
+  return kBitTable_Bank05[j & 7] & overworld.event_flags()[j >> 3];
 }
 
 static const uint16 kLevelTileAnimationsAddrs[] = {
@@ -2349,7 +2351,7 @@ bool LoadLevel() {  // 05d796
     LoadLevel_05DBAC();
   if (counter_sublevels_entered) {
     uint8 v0; v0 = ((misc_level_layout_flags & 1) != 0) ? HIBYTE(player.ypos()) : HIBYTE(player.xpos());
-    r14w = (ow_players_map[(uint8)player.current_characterx4() >> 2] != 0) << 8 | misc_subscreen_exit_entrance_number_lo[v0];
+    r14w = (overworld.players_map()[(uint8)player.current_characterx4() >> 2] != 0) << 8 | misc_subscreen_exit_entrance_number_lo[v0];
    
     r14w = LmHook_LoadLevelInfo_A(r14w, v0);
 
@@ -2379,20 +2381,20 @@ bool LoadLevel() {  // 05d796
     if (!misc_intro_level_flag) {
       mirror_current_layer1_xpos = 0;
       mirror_current_layer2_xpos = 0;
-      PointU16 *pt; pt = get_PointU16(ow_players_grid_aligned_pos, player.current_characterx4());
+      PointU16 *pt; pt = get_PointU16(overworld.players_grid_aligned_pos(), player.current_characterx4());
       uint16 R0_W = pt->x & 0xF;
       uint16 R2_W = 16 * (pt->y & 0xF);
       R0_W |= 16 * (pt->x & 0x10);
       uint16 v4; v4 = R0_W | R2_W | (32 * (pt->y & 0x10));
       v1 = (uint8)player.current_characterx4() >> 2;
-      if ((ow_players_map[v1] & 0xF) != 0)
+      if ((overworld.players_map()[v1] & 0xF) != 0)
         v4 += 0x400;
-      v2 = ow_level_number_of_each_tiletbl[v4];
-      ow_level_number_lo = v2;
+      v2 = overworld.level_number_of_each_tiletbl()[v4];
+      overworld.level_number_lo() = v2;
     }
     if (v2 >= 0x25)
       v2 -= 0x24;
-    r14w = (ow_players_map[(uint8)v1] != 0) << 8 | v2;
+    r14w = (overworld.players_map()[(uint8)v1] != 0) << 8 | v2;
     r14w = LmHook_LoadLevelInfo_C(r14w);
   }
   
@@ -2443,8 +2445,8 @@ bool LoadLevel() {  // 05d796
   }
   // disable the write to var13CD if LM
   if (counter_sublevels_entered || ((g_lunar_magic || (lm_var13CD = r2 >> 4)), flag_got_midpoint = 0,
-                                    ow_current_event_number = kLoadLevel_DATA_05D608[ow_level_number_lo],
-                                    (ow_level_tile_settings[ow_level_number_lo] & 0x40) == 0)) {
+                                    overworld.current_event_number() = kLoadLevel_DATA_05D608[overworld.level_number_lo()],
+                                    (overworld.level_tile_settings()[overworld.level_number_lo()] & 0x40) == 0)) {
     r1 &= 0x1F;
     if ((misc_level_layout_flags & 1) != 0) {
       HIBYTE(player.ypos()) = r1;
@@ -2456,14 +2458,14 @@ bool LoadLevel() {  // 05d796
       HIBYTE(player.xpos()) = r1;
     }
   } else {
-    flag_override_no_yoshi_intro_for_midway_entrance = ow_level_tile_settings[ow_level_number_lo] & 0x40;
+    flag_override_no_yoshi_intro_for_midway_entrance = overworld.level_tile_settings()[overworld.level_number_lo()] & 0x40;
     HIBYTE(player.xpos()) = r2 >> 4;
   }
   uint8 v11;
 
   LmHook_LoadLevelB(ptr_layer1_data, r2, r14w);
 
-  if (ow_level_number_lo < 0x52) {
+  if (overworld.level_number_lo() < 0x52) {
     v11 = 4;
     uint8 v12; v12 = ptr_layer1_data[4] & 0xF;
     while (v12 != kLoadLevel_LevelEntranceTileset[v11]) {
@@ -2474,8 +2476,8 @@ bool LoadLevel() {  // 05d796
     v11 = 3;
   }
   if (!counter_sublevels_entered && !flag_show_player_start && !flag_disable_no_yoshi_intro) {
-    if (ow_level_number_lo == 49 || ow_level_number_lo == 50 || ow_level_number_lo == 52 || ow_level_number_lo == 53 ||
-        ow_level_number_lo == 64) {
+    if (overworld.level_number_lo() == 49 || overworld.level_number_lo() == 50 || overworld.level_number_lo() == 52 || overworld.level_number_lo() == 53 ||
+        overworld.level_number_lo() == 64) {
       v11 = 5;
     }
     if (!flag_override_no_yoshi_intro_for_midway_entrance) {
@@ -2502,7 +2504,7 @@ bool LoadLevel() {  // 05d796
     misc_level_tileset_setting = kLoadLevel_LevelEntranceTileset[v11];
   }
 LABEL_47:
-  if (counter_sublevels_entered && !flag_active_bonus_game && ow_level_number_lo == 36)
+  if (counter_sublevels_entered && !flag_active_bonus_game && overworld.level_number_lo() == 36)
     LoadLevel_HandleChocolateIsland2Gimmick();
 
   return false;

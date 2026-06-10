@@ -5,6 +5,8 @@
 #include "sprite.h"
 #include "variables.h"
 #include "assets/smw_assets.h"
+#include "level.h"
+#include "overworld.h"
 
 void (*kUnk_ca1de[5])(void) = {
     &sub_CA1ED,
@@ -177,26 +179,26 @@ void GameMode21_DelayEnemyRollcall_Bank03() {  // 0c93ad
 }
 
 void BufferCreditsBackgrounds() {  // 0c93dd
-  *(uint16 *)&blocks_screen_to_place_current_object = 0;
+  *(uint16 *)&level.screen_to_place_current_object() = 0;
   do {
-    int v0; v0 = blocks_screen_to_place_current_object;
+    int v0; v0 = level.screen_to_place_current_object();
     const uint8 *ptr_layer2_data_addr = kBufferCreditsBackgrounds_Layer2(v0).ptr;
     uint8 isbg = kBufferCreditsBackgrounds_Layer2_IsBg[v0];
     uint8 upper = isbg >> 4;
     for (uint16 i = 0; i != 512; ++i) {
-      blocks_layer2_tiles_hi[i] = upper;
-      blocks_layer2_tiles_hi[i + 512] = upper;
+      level.layer2_tiles_hi()[i] = upper;
+      level.layer2_tiles_hi()[i + 512] = upper;
     }
     BufferCreditsBackgrounds_0C944C(0xb900, ptr_layer2_data_addr);
 
     uint16 modifier = kBufferCreditsBackgrounds_TilePageModifier[v0];
     BufferCreditsBackgrounds_0C94C0(modifier);
-    ++*(uint16 *)&blocks_screen_to_place_current_object;
-  } while (*(uint16 *)&blocks_screen_to_place_current_object != 7);
+    ++*(uint16 *)&level.screen_to_place_current_object();
+  } while (*(uint16 *)&level.screen_to_place_current_object() != 7);
   credits_var65 = 0x5840;
   LmHook_BufferCreditsBackgrounds();
   credits_index = 0;
-  blocks_screen_to_place_current_object = 0;
+  level.screen_to_place_current_object() = 0;
   UpdateCreditsBackground();
   InitializeCreditsEggPositions();
   io_music_ch1 = 9;
@@ -243,17 +245,17 @@ void BufferCreditsBackgrounds_0C94C0(uint16 mask) {  // 0c94c0
   const uint8 *p_hi = g_ram + 0xbd00;
 
   uint16 r4w = 240;
-  uint16 r0w = blocks_screen_to_place_current_object << 8;
+  uint16 r0w = level.screen_to_place_current_object() << 8;
   uint16 r8w = 127;
   while (1) {
     do {
       uint16 r2w = p_lo[r4w] | p_hi[r4w] << 8;
       const uint16 *rp = GetMap16RomAddr(13, pointer_map16_tiles[r2w]);
       uint16 v2; v2 = (4 * r0w) & 0x3F | (2 * ((4 * r0w) & 0xFFC0));
-      *(uint16 *)&ow_layer2_tiles[v2] = mask & rp[0];
-      *(uint16 *)&ow_layer2_tiles[v2 + 64] = mask & rp[1];
-      *(uint16 *)&ow_layer2_tiles[v2 + 2] = mask & rp[2];
-      *(uint16 *)&ow_layer2_tiles[v2 + 66] = mask & rp[3];
+      *(uint16 *)&overworld.layer2_tiles()[v2] = mask & rp[0];
+      *(uint16 *)&overworld.layer2_tiles()[v2 + 64] = mask & rp[1];
+      *(uint16 *)&overworld.layer2_tiles()[v2 + 2] = mask & rp[2];
+      *(uint16 *)&overworld.layer2_tiles()[v2 + 66] = mask & rp[3];
       ++r0w;
       ++r4w;
       --r8w;
@@ -266,8 +268,8 @@ void BufferCreditsBackgrounds_0C94C0(uint16 mask) {  // 0c94c0
 }
 
 void UpdateCreditsBackground() {  // 0c9567
-  SmwCopyToVram(0x30c0, g_ram + (0x14000 | blocks_screen_to_place_current_object << 11), 0x400);
-  SmwCopyToVram(0x34c0, g_ram + (0x14400 | blocks_screen_to_place_current_object << 11), 0x400);
+  SmwCopyToVram(0x30c0, g_ram + (0x14000 | level.screen_to_place_current_object() << 11), 0x400);
+  SmwCopyToVram(0x34c0, g_ram + (0x14400 | level.screen_to_place_current_object() << 11), 0x400);
   flag_update_credits_background = 0;
 }
 
@@ -562,7 +564,7 @@ void GameMode1D_LoadYoshisHouse_InitializeYoshisHouseSceneRAM() {  // 0ca3c9
   sprites_cutscene_sprite_yspeed[1] = -16;
   sprites_cutscene_sprite_ypos_lo[1] = -97;
   timer_wait_before_message_window_size_change = -30;
-  blocks_screen_to_place_current_object = -30;
+  level.screen_to_place_current_object() = -30;
   io_music_ch1 = 10;
   uint8 v1; v1 = 13;
   uint8 v2; v2 = 6;
@@ -938,9 +940,9 @@ void CreditsFadeOut() {  // 0cab1f
   uint8 v0; v0 = flag_message_window_size_change_direction;
   uint8 v1; v1 = 51;
   mirror_bg1_and2_window_mask_settings = 51;
-  if ((blocks_screen_to_place_current_object || flag_message_window_size_change_direction) &&
-      (blocks_screen_to_place_current_object < 6 ||
-       blocks_screen_to_place_current_object == 6 && !flag_message_window_size_change_direction)) {
+  if ((level.screen_to_place_current_object() || flag_message_window_size_change_direction) &&
+      (level.screen_to_place_current_object() < 6 ||
+       level.screen_to_place_current_object() == 6 && !flag_message_window_size_change_direction)) {
     v1 = 48;
   }
   mirror_object_and_color_window_settings = v1;
@@ -949,13 +951,13 @@ void CreditsFadeOut() {  // 0cab1f
     goto LABEL_12;
   if (flag_message_window_size_change_direction) {
     flag_message_window_size_change_direction = 0;
-    if (blocks_screen_to_place_current_object >= 6) {
+    if (level.screen_to_place_current_object() >= 6) {
       ++misc_game_mode;
       goto LABEL_13;
     }
     uint8 v6; v6 = timer_wait_before_message_window_size_change;
     ++flag_update_credits_background;
-    ++blocks_screen_to_place_current_object;
+    ++level.screen_to_place_current_object();
     CreditsFadeOut_0CABB2();
     v0 = 0;
     v2 = v6;
@@ -985,8 +987,8 @@ void CreditsFadeOut_0CABB2() {  // 0cabb2
   palettes_dynamic_palette_colors[12] = 12;
   palettes_dynamic_palette_cgramaddress = 2;
   palettes_dynamic_palette_colors[13] = 18;
-  palettes_background_color = kGlobalPalettes_Sky[kCreditsFadeOut_SkyColorSetting[blocks_screen_to_place_current_object] & 0xF];
-  const uint8 *p0 = (uint8*)(kGlobalPalettes_Background + (kCreditsFadeOut_BGPaletteSetting[blocks_screen_to_place_current_object] & 0xF) * 12);
+  palettes_background_color = kGlobalPalettes_Sky[kCreditsFadeOut_SkyColorSetting[level.screen_to_place_current_object()] & 0xF];
+  const uint8 *p0 = (uint8*)(kGlobalPalettes_Background + (kCreditsFadeOut_BGPaletteSetting[level.screen_to_place_current_object()] & 0xF) * 12);
   uint16 r4w = 0;
   uint16 n = 1;
   uint16 v0;
@@ -1047,7 +1049,7 @@ void InitializeEnemyRollcallLayerPositions() {  // 0cadf6
   uint8 v7; v7 = counter_enemy_rollcall_screen;
   uint8 v6; v6 = 2 * counter_enemy_rollcall_screen;
   LoadStripeImage();
-  if ((ow_level_tile_settings[73] & 0x80) != 0) {
+  if ((overworld.level_tile_settings()[73] & 0x80) != 0) {
     const uint16 *r0w = kInitializeEnemyRollcallLayerPositions_SpecialWorldEnemyNamePtrs[counter_enemy_rollcall_screen];
     uint8 v0; v0 = 0;
     uint8 v1; v1 = stripe_image_upload;

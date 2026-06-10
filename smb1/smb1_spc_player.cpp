@@ -65,8 +65,8 @@ typedef struct Channel {
   uint8 pitch_envelope_num_ticksb;
 } Channel;
 
-typedef struct SmasSpcPlayer {
-  SpcPlayer base;
+class SmasSpcPlayer : public SpcPlayer {
+public:
   DspRegWriteHistory *reg_write_history;
   uint8 new_value_from_snes[4];
   uint8 last_value_from_snes[4];
@@ -139,7 +139,15 @@ typedef struct SmasSpcPlayer {
   Channel channel[8];
   uint8 input_ports[4];
   uint8 ram[65536]; // rest of ram
-} SmasSpcPlayer;
+
+  SmasSpcPlayer();
+  void initialize() override;
+  void gen_samples() override;
+  void upload(const uint8_t *data) override;
+  void copy_vars(bool copy_to_ram) override;
+
+};
+
 typedef struct MemMap {
   uint16 off, org_off;
 } MemMap;
@@ -201,7 +209,7 @@ static const MemMap kChannel_Maps[] = {
 };
 static const MemMapSized kSpcPlayer_Maps[] = {
 {offsetof(SmasSpcPlayer, new_value_from_snes), 0x0, 4},
-{offsetof(SmasSpcPlayer, base.port_to_snes), 0x4, 4},
+{offsetof(SmasSpcPlayer, port_to_snes), 0x4, 4},
 {offsetof(SmasSpcPlayer, last_value_from_snes), 0x8, 4},
 {offsetof(SmasSpcPlayer, var_c), 0xc, 1},
 {offsetof(SmasSpcPlayer, counter_sf0d), 0xd, 1},
@@ -313,8 +321,8 @@ static void Dsp_Write(SmasSpcPlayer *p, uint8 reg, uint8 value) {
       hist->count++;
     }
   }
-  if (p->base.dsp)
-    dsp_write(p->base.dsp, reg, value);
+  if (p->dsp)
+    dsp_write(p->dsp, reg, value);
 }
 
 static void Not_Implemented() {
@@ -355,7 +363,8 @@ static void SmasSpcPlayer_CopyVariablesFromRam(SmasSpcPlayer *p) {
     p->channel[i].index = i;
 }
 
-static void SmasSpcPlayer_CopyVariables(SpcPlayer *p_in, bool copy_to_ram) {
+void SmasSpcPlayer::copy_vars(bool copy_to_ram) {
+  SpcPlayer *p_in = this;
   SmasSpcPlayer *p = (SmasSpcPlayer *)p_in;
   if (copy_to_ram)
     SmasSpcPlayer_CopyVariablesToRam(p);
@@ -430,7 +439,7 @@ static void Spc_Loop_Part2(SmasSpcPlayer *p, uint8 ticks) {
     ReadPortFromSnes(p, 2);
     return;
   }
-  if (p->base.port_to_snes[2]) {
+  if (p->port_to_snes[2]) {
     Channel *c = p->channel;
     for (p->cur_chan_bit = 1; p->cur_chan_bit != 0; p->cur_chan_bit <<= 1, c++) {
       if (HIBYTE(c->pattern_cur_ptr))
@@ -443,8 +452,8 @@ static void Spc_Loop_Part2(SmasSpcPlayer *p, uint8 ticks) {
 
 static void ReadPortFromSnes(SmasSpcPlayer *p, int port) {
   uint8 old = p->last_value_from_snes[port];
-  p->last_value_from_snes[port] = p->base.input_ports[port];
-  p->new_value_from_snes[port] = (p->base.input_ports[port] != old) ? p->base.input_ports[port] : 0;
+  p->last_value_from_snes[port] = p->input_ports[port];
+  p->new_value_from_snes[port] = (p->input_ports[port] != old) ? p->input_ports[port] : 0;
 }
 
 static void Write_KeyOn(SmasSpcPlayer *p, uint8 bit) {
@@ -573,7 +582,7 @@ static void Port2_HandleMusic(SmasSpcPlayer *p) {
 
   if (a == 0) {
 handle_cmd_00:
-    if (p->var_3F8 != 0 || p->base.port_to_snes[2] == 0)
+    if (p->var_3F8 != 0 || p->port_to_snes[2] == 0)
       return;
     if (p->pause_music_ctr != 0 && --p->pause_music_ctr == 0)
       goto HandleCmd_0xf0_PauseMusic;
@@ -695,7 +704,7 @@ label_a:
     goto handle_cmd_00;
   } else if (a == 0xf0) HandleCmd_0xf0_PauseMusic: {
     p->key_OFF = p->is_chan_on ^ 0xff;
-    p->base.port_to_snes[2] = 0;
+    p->port_to_snes[2] = 0;
     p->port_to_snes_b[2] = 0;
     p->cur_chan_bit = 0;
   } else if (a == 0xf3) {
@@ -719,10 +728,10 @@ less_0xf3:
     }
     p->pause_music_ctr = 0;
     p->some_volume_flag = 0;
-    p->base.port_to_snes[2] = a;
+    p->port_to_snes[2] = a;
     t = WORD(p->ram[0xc000 + (a - 1) * 2]);
     if ((t >> 8) == 0) {
-      p->base.port_to_snes[2] = 0;
+      p->port_to_snes[2] = 0;
       return;
     }
     p->music_ptr_toplevel = t;
@@ -907,7 +916,8 @@ static void ComputePitchAdd(Channel *c, uint8 pitch) {
 }
 
 
-static void SmasSpcPlayer_Upload(SpcPlayer *p_in, const uint8_t *data) {
+void SmasSpcPlayer::upload(const uint8_t *data) {
+  SpcPlayer *p_in = this;
   SmasSpcPlayer *p = (SmasSpcPlayer *)p_in;
   Dsp_Write(p, EVOLL, 0);
   Dsp_Write(p, EVOLR, 0);
@@ -924,15 +934,15 @@ static void SmasSpcPlayer_Upload(SpcPlayer *p_in, const uint8_t *data) {
     } while (--numbytes);
   }
   p->pause_music_ctr = 0;
-  p->base.port_to_snes[0] = 0;
-  p->base.port_to_snes[1] = 0;
-  p->base.port_to_snes[3] = 0;
+  p->port_to_snes[0] = 0;
+  p->port_to_snes[1] = 0;
+  p->port_to_snes[3] = 0;
   p->enable_some_randomstuff = 0;
   p->is_chan_on = 0;
   p->extra_tempo = 0;
   if (!p->var_3F8)
-    p->base.port_to_snes[2] = 0;
-  memset(p->base.input_ports, 0, sizeof(p->base.input_ports));
+    p->port_to_snes[2] = 0;
+  memset(p->input_ports, 0, sizeof(p->input_ports));
   memset(p->last_value_from_snes, 0, sizeof(p->last_value_from_snes));
   memset(p->new_value_from_snes, 0, sizeof(p->new_value_from_snes));
 }
@@ -1130,11 +1140,11 @@ static void HandleEffect(SmasSpcPlayer *p, Channel *c, uint8 effect) {
 }
 
 static void Sfx_TerminateSfx4(SmasSpcPlayer *p) {
-  if (p->base.port_to_snes[0] == 17) {
+  if (p->port_to_snes[0] == 17) {
     p->var_3F8 = 0xff;
     Dsp_Write(p, KOF, 0xff);
   }
-  p->base.port_to_snes[0] = 0;
+  p->port_to_snes[0] = 0;
   p->port_to_snes_b[0] = 0;
   p->is_chan_on &= ~0x10;
   if (p->echo_channels & 0x10) {
@@ -1157,7 +1167,7 @@ static void Port0_HandleCmd(SmasSpcPlayer *p) {
   }
   if (p->new_value_from_snes[0] == 0x43 || p->new_value_from_snes[0] == 0x12 ||
       p->new_value_from_snes[0] == 0x11 || 
-      p->base.port_to_snes[0] != 0x11 && p->base.port_to_snes[0] != 0x1d) {
+      p->port_to_snes[0] != 0x11 && p->port_to_snes[0] != 0x1d) {
 
     if (p->new_value_from_snes[0] == 0x7f) {
       p->extra_tempo = 10;
@@ -1171,13 +1181,13 @@ static void Port0_HandleCmd(SmasSpcPlayer *p) {
   }
   if (p->var_c)
     goto label_b;
-  if (!p->base.port_to_snes[0])
+  if (!p->port_to_snes[0])
     return;
   goto label_c;
 
 label_a:
-  p->base.port_to_snes[0] = cmd;
-  if (p->var_3F8 && p->base.port_to_snes[0] == 18)
+  p->port_to_snes[0] = cmd;
+  if (p->var_3F8 && p->port_to_snes[0] == 18)
     p->var_3F8 = 0;
   p->var_c = 2;
   Dsp_Write(p, KOF, 0x10);
@@ -1187,7 +1197,7 @@ label_a:
   p->channel[4].pitch_slide_length = 0;
   p->channel[4].fine_tunea = 0;
   p->channel[4].channel_transpositionb = 0;
-  if (p->base.port_to_snes[0] == 0x3b || p->base.port_to_snes[0] == 0x43) {
+  if (p->port_to_snes[0] == 0x3b || p->port_to_snes[0] == 0x43) {
     p->reg_EON &= ~0x10;
     Dsp_Write(p, EON, p->reg_EON);
   }
@@ -1250,7 +1260,7 @@ label_c:
       goto note_continue;
     } else if (cmd == 0xff) {
 is_ff:
-      p->sfx_sound_ptr_cur = WORD(p->ram[0x17D8 + (p->base.port_to_snes[0] - 1) * 2]);
+      p->sfx_sound_ptr_cur = WORD(p->ram[0x17D8 + (p->port_to_snes[0] - 1) * 2]);
     } else {
       PlayNote(p, &p->channel[4], cmd);
       Write_KeyOn(p, 0x10);
@@ -1272,7 +1282,7 @@ note_continue:
 }
 
 static void Sfx_TerminateSfx6(SmasSpcPlayer *p) {
-  p->base.port_to_snes[3] = 0;
+  p->port_to_snes[3] = 0;
   p->port_to_snes_b[3] = 0;
   p->is_chan_on &= ~0x40;
   p->reg_NON = 0;
@@ -1292,18 +1302,18 @@ static void Port3_HandleCmd(SmasSpcPlayer *p) {
     p->new_value_from_snes[3] &= 0x7f;
   }
 
-  if (p->base.port_to_snes[3] == 29 ||
-      (p->new_value_from_snes[3] != 5 && p->base.port_to_snes[3] == 5) ||
+  if (p->port_to_snes[3] == 29 ||
+      (p->new_value_from_snes[3] != 5 && p->port_to_snes[3] == 5) ||
       p->new_value_from_snes[3] == 0) {
 
     if (p->port3_timeout)
       goto label_b;
-    if (p->base.port_to_snes[3])
+    if (p->port_to_snes[3])
       goto label_c; 
     return;
   }
 
-  p->base.port_to_snes[3] = p->new_value_from_snes[3];
+  p->port_to_snes[3] = p->new_value_from_snes[3];
   p->port3_timeout = 2;
   Dsp_Write(p, KOF, 0x40);
   p->is_chan_on |= 0x40;
@@ -1316,7 +1326,7 @@ static void Port3_HandleCmd(SmasSpcPlayer *p) {
 label_b:
   if (--p->port3_timeout)
     return;
-  p->port3_cur_ptr = WORD(p->ram[0x173c + (p->base.port_to_snes[3] - 1) * 2]);
+  p->port3_cur_ptr = WORD(p->ram[0x173c + (p->port_to_snes[3] - 1) * 2]);
   goto lbl_begin;
 
 
@@ -1489,7 +1499,7 @@ static void Port1_HandleCmd(SmasSpcPlayer *p) {
   p->new_value_from_snes[1] &= 0xf;
 
   if (p->new_value_from_snes[1] == 1) {
-    p->base.port_to_snes[1] = 1;
+    p->port_to_snes[1] = 1;
     p->chan7_timer = 4;
     Dsp_Write(p, KOF, 0x80);
     p->is_chan_on |= 0x80;
@@ -1497,8 +1507,8 @@ static void Port1_HandleCmd(SmasSpcPlayer *p) {
     p->channel[7].pitch_slide_length = 0;
     p->channel[7].fine_tunea = 0;
     p->channel[7].channel_transpositionb = 0;
-  } else if (p->base.port_to_snes[1] != 1 && p->new_value_from_snes[1] == 4) {
-    p->base.port_to_snes[1] = 4;
+  } else if (p->port_to_snes[1] != 1 && p->new_value_from_snes[1] == 4) {
+    p->port_to_snes[1] = 4;
     p->chan7_timer = 2;
     Dsp_Write(p, KOF, 0x80);
     p->is_chan_on |= 0x80;
@@ -1506,7 +1516,7 @@ static void Port1_HandleCmd(SmasSpcPlayer *p) {
     p->channel[7].pitch_slide_length = 0;
     p->channel[7].channel_transpositionb = 0;
     p->channel[7].fine_tunea = 0;
-  } else if (p->base.port_to_snes[1] == 1) {
+  } else if (p->port_to_snes[1] == 1) {
     if (p->chan7_timer) {
       if (--p->chan7_timer)
         return;
@@ -1526,7 +1536,7 @@ static void Port1_HandleCmd(SmasSpcPlayer *p) {
         ComputePitchAdd(&p->channel[7], 0xb9);
       }
     } else {
-      p->base.port_to_snes[1] = 0;
+      p->port_to_snes[1] = 0;
       p->is_chan_on &= ~0x80;
       p->channel[7].pitch_slide_length = 0;
       p->channel[7].channel_transpositionb = p->channel[7].channel_transpositiona;
@@ -1544,7 +1554,7 @@ static void Port1_HandleCmd(SmasSpcPlayer *p) {
       p->cur_chan_bit = 0;
       WritePitch(p, &p->channel[7], p->channel[7].pitch);
     }
-  } else if (p->base.port_to_snes[1] == 4) {
+  } else if (p->port_to_snes[1] == 4) {
     Chan7_Func1605(p);
   }
 }
@@ -1568,7 +1578,7 @@ static void Chan7_Func1605(SmasSpcPlayer *p) {
       Dsp_Write(p, V7VOLR, 20);
       Write_KeyOn(p, 0x80);
     } else {
-      p->base.port_to_snes[1] = 0;
+      p->port_to_snes[1] = 0;
       p->is_chan_on &= ~0x80;
       p->channel[7].pitch_slide_length = 0;
       p->channel[7].channel_transpositionb = p->channel[7].channel_transpositiona;
@@ -1581,17 +1591,19 @@ static void Chan7_Func1605(SmasSpcPlayer *p) {
     Dsp_Write(p, KOF, 0x80);
 }
 
-static void SmasSpcPlayer_Initialize(SpcPlayer *p_in) {
+void SmasSpcPlayer::initialize() {
+  SpcPlayer *p_in = this;
   SmasSpcPlayer *p = (SmasSpcPlayer *)p_in;
-  dsp_reset(p->base.dsp);
+  dsp_reset(p->dsp);
   Spc_Reset(p);
   Spc_Loop_Part1(p);
 }
 
-static void SmasSpcPlayer_GenerateSamples(SpcPlayer *p_in) {
+void SmasSpcPlayer::gen_samples() {
+  SpcPlayer *p_in = this;
   SmasSpcPlayer *p = (SmasSpcPlayer *)p_in;
   assert(p->timer_cycles <= 64);
-  assert(p->base.dsp->sampleOffset <= 534);
+  assert(p->dsp->sampleOffset <= 534);
 
   for (;;) {
     if (p->timer_cycles >= 64) {
@@ -1601,31 +1613,29 @@ static void SmasSpcPlayer_GenerateSamples(SpcPlayer *p_in) {
     }
 
     // sample rate 32000
-    int n = 534 - p->base.dsp->sampleOffset;
+    int n = 534 - p->dsp->sampleOffset;
     if (n > (64 - p->timer_cycles))
       n = (64 - p->timer_cycles);
 
     p->timer_cycles += n;
 
     for (int i = 0; i < n; i++)
-      dsp_cycle(p->base.dsp);
+      dsp_cycle(p->dsp);
 
-    if (p->base.dsp->sampleOffset == 534)
+    if (p->dsp->sampleOffset == 534)
       break;
   }
 }
 
+SmasSpcPlayer::SmasSpcPlayer() {
+  memset((uint8_t*)this + sizeof(SpcPlayer), 0, sizeof(SmasSpcPlayer) - sizeof(SpcPlayer));
+  dsp = dsp_init(ram);
+  this->SpcPlayer::ram = this->ram;
+  reg_write_history = 0;
+}
+
 SpcPlayer *SmasSpcPlayer_Create(void) {
-  SmasSpcPlayer *p = (SmasSpcPlayer *)malloc(sizeof(SmasSpcPlayer));
-  memset(p, 0, sizeof(SmasSpcPlayer));
-  p->base.dsp = dsp_init(p->ram);
-  p->base.ram = p->ram;
-  p->base.initialize = &SmasSpcPlayer_Initialize;
-  p->base.gen_samples = &SmasSpcPlayer_GenerateSamples;
-  p->base.upload = &SmasSpcPlayer_Upload;
-  p->base.copy_vars = &SmasSpcPlayer_CopyVariables;
-  p->reg_write_history = 0;
-  return &p->base;
+  return new SmasSpcPlayer();
 }
 
 
@@ -1728,13 +1738,13 @@ void RunAudioPlayer(void) {
   if (!run_both) {
     SmasSpcPlayer_Initialize(&p->base);
 
-    p->base.input_ports[0] = 4;
+    p->input_ports[0] = 4;
 
     for (;;) {
       SmasSpcPlayer_GenerateSamples(&p->base);
 
       int16_t audioBuffer[736 * 2];
-      dsp_getSamples(p->base.dsp, audioBuffer, 736);
+      dsp_getSamples(p->dsp, audioBuffer, 736);
       SDL_QueueAudio(device, audioBuffer, 736 * 2 * have.channels);
       while (SDL_GetQueuedAudioSize(device) >= 736 * 4 * 3/* 44100 * 4 * 300*/)
         SDL_Delay(1);
@@ -1766,7 +1776,7 @@ void RunAudioPlayer(void) {
       apu_cycle(apu);
 
       if (((apu->cycles - 1) & 0x1f) == 0)
-        dsp_cycle(p->base.dsp);
+        dsp_cycle(p->dsp);
 
 //      if (apu->spc->pc == 0x14c1) {
 //        apu_debug = 1;
@@ -1793,25 +1803,25 @@ void RunAudioPlayer(void) {
           is_initialize = false;
 
           if (cycle_counter == 0)
-            apu->inPorts[2] = p->base.input_ports[2] = 15;
+            apu->inPorts[2] = p->input_ports[2] = 15;
           if (cycle_counter == 10000)
-            apu->inPorts[0] = p->base.input_ports[0] = 0x7f;
+            apu->inPorts[0] = p->input_ports[0] = 0x7f;
 //          if (cycle_counter == 2000)
-//            apu->inPorts[3] = p->base.input_ports[3] = cycle_counter / 500;
+//            apu->inPorts[3] = p->input_ports[3] = cycle_counter / 500;
           if (cycle_counter % 1000 == 0)
-            apu->inPorts[3] = p->base.input_ports[3] = cycle_counter / 1000 + 1;
+            apu->inPorts[3] = p->input_ports[3] = cycle_counter / 1000 + 1;
 //          if (cycle_counter == 2000)
-//            apu->inPorts[1] = p->base.input_ports[1] = 3;
+//            apu->inPorts[1] = p->input_ports[1] = 3;
 //          if (cycle_counter == 3000)
-//            apu->inPorts[1] = p->base.input_ports[1] = 1;
+//            apu->inPorts[1] = p->input_ports[1] = 1;
 
           cycle_counter++;
         }
       }
 
-      if (p->base.dsp->sampleOffset == 534) {
+      if (p->dsp->sampleOffset == 534) {
         int16_t audioBuffer[736 * 2];
-        dsp_getSamples(p->base.dsp, audioBuffer, 736);
+        dsp_getSamples(p->dsp, audioBuffer, 736);
         SDL_QueueAudio(device, audioBuffer, 736 * 2 * have.channels);
         while (SDL_GetQueuedAudioSize(device) >= 736 * 4 * 3/* 44100 * 4 * 300*/) {
           SDL_Delay(1);

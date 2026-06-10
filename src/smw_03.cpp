@@ -5,6 +5,8 @@
 #include "sprite.h"
 #include "variables.h"
 #include "assets/smw_assets.h"
+#include "level.h"
+#include "overworld.h"
 
 static FuncU8 *const kSpr0C5_BigBooBoss_BigBooBossPtrs[7] = {
     &Spr0C5_BigBooBoss_StoppedBeforeFadeIn,
@@ -525,8 +527,8 @@ void Spr0C5_BigBooBoss_0381E4(uint8 k) {  // 0381e4
   Sprite(k).table00c2() = 3;
   Sprite(k).decrementing_table1540() = 64;
   Sprite(j).current_status() = 0;
-  blocks_xpos = GetSprXPos(j);
-  blocks_ypos = GetSprYPos(j);
+  level.xpos() = GetSprXPos(j);
+  level.ypos() = GetSprYPos(j);
   SpawnBrickPieces(0xFF);
   io_sound_ch3 = 40;
 }
@@ -1560,7 +1562,7 @@ void Spr0B1_CreateEatBlock(uint8 k) {  // 039284
           uint8 v5; v5 = Sprite(k).table1534();
           Sprite(k).table1534() = v5 + 1;
           uint8 v6; v6 = kSpr0B1_CreateEatBlock_SubmapMovementData[v5];
-          if (!ow_players_map[player.current_character()])
+          if (!overworld.players_map()[player.current_character()])
             v6 = kSpr0B1_CreateEatBlock_MainMapMovementData[v5];
           Sprite(k).table1602() = v6;
           Sprite(k).table1570() = v6 >> 4;
@@ -1576,9 +1578,9 @@ void Spr0B1_CreateEatBlock(uint8 k) {  // 039284
 }
 
 void Spr0B1_CreateEatBlock_GenTileFromSpr1(uint8 k, uint8 a) {  // 03938b
-  blocks_map16_to_generate = a;
-  blocks_xpos = GetSprXPos(k);
-  blocks_ypos = GetSprYPos(k);
+  level.map16_to_generate() = a;
+  level.xpos() = GetSprXPos(k);
+  level.ypos() = GetSprYPos(k);
   GenerateTile();
 }
 
@@ -3505,9 +3507,9 @@ LABEL_8:
 }
 
 void Spr054_ClimbingNetDoor_UpdateClimbingNetDoorTiles(uint8 k, uint8 a) {  // 03c000
-  blocks_map16_to_generate = a;
-  blocks_xpos = GetSprXPos(k) - 8;
-  blocks_ypos = GetSprYPos(k) + 8;
+  level.map16_to_generate() = a;
+  level.xpos() = GetSprXPos(k) - 8;
+  level.ypos() = GetSprYPos(k) + 8;
   GenerateTile();
 }
 
@@ -4306,8 +4308,8 @@ void Spr07C_PrincessPeach_DisplayPeachRescueMessage() {  // 03d674
 void Spr0A9_Reznor_BreakReznorBridge() {  // 03d70c
   if ((uint8)(Sprite(7).table151c() + Sprite(6).table151c() + Sprite(5).table151c() + Sprite(4).table151c()) >= 2 &&
       counter_number_of_broken_reznor_bridge_tiles < 0xC) {
-    blocks_xpos = kSpr0A9_Reznor_DATA_03D700[counter_number_of_broken_reznor_bridge_tiles];
-    blocks_ypos = 176;
+    level.xpos() = kSpr0A9_Reznor_DATA_03D700[counter_number_of_broken_reznor_bridge_tiles];
+    level.ypos() = 176;
     if (timer_reznor_bridge_breaking) {
       if (timer_reznor_bridge_breaking == 60) {
         Spr0A9_Reznor_03D77F();
@@ -4324,7 +4326,7 @@ void Spr0A9_Reznor_BreakReznorBridge() {  // 03d70c
 }
 
 void Spr0A9_Reznor_03D759() {  // 03d759
-  blocks_xpos = 368 - blocks_xpos;
+  level.xpos() = 368 - level.xpos();
 }
 
 void Spr0A9_Reznor_03D766() {  // 03d766
@@ -4334,22 +4336,22 @@ void Spr0A9_Reznor_03D766() {  // 03d766
 }
 
 void Spr0A9_Reznor_03D76C() {  // 03d76c
-  if ((uint16)(blocks_xpos - mirror_current_layer1_xpos) < 0x100)
+  if ((uint16)(level.xpos() - mirror_current_layer1_xpos) < 0x100)
     SpawnSmokePuff();
 }
 
 void Spr0A9_Reznor_03D77F() {  // 03d77f
-  uint8 r1; r1 = (uint8)blocks_xpos >> 3;
-  uint16 v0; v0 = (uint8)(blocks_ypos | ((uint8)blocks_xpos >> 4));
-  uint8 v1; v1 = HIBYTE(blocks_xpos);
-  if (HIBYTE(blocks_xpos)) {
+  uint8 r1; r1 = (uint8)level.xpos() >> 3;
+  uint16 v0; v0 = (uint8)(level.ypos() | ((uint8)level.xpos() >> 4));
+  uint8 v1; v1 = HIBYTE(level.xpos());
+  if (HIBYTE(level.xpos())) {
     v0 += 432;
     v1 = 4;
   }
   uint8 r0; r0 = v1;
   uint16 r0w = r1 << 8 | r0;
-  blocks_map16_table_lo[v0] = 37;
-  blocks_map16_table_hi[v0] = 0;
+  level.map16_table_lo()[v0] = 37;
+  level.map16_table_hi()[v0] = 0;
   uint16 v2; v2 = stripe_image_upload;
   uint16 v3; v3 = r0w + 0xc05a;
   int v4; v4 = stripe_image_upload;
@@ -4560,7 +4562,7 @@ LABEL_6:
   do {
     r2w = k;
     uint16 v8; v8 = v2;
-    if (*(int16 *)&blocks_screen_to_place_next_object < 0)
+    if (*(int16 *)&level.screen_to_place_next_object() < 0)
       v2 += r0w;
     uint16 v5; v5 = v2;
     uint16 v6; v6 = r6;

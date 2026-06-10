@@ -179,6 +179,7 @@
     <ClCompile Include="smw_0d.cpp" />
     <ClCompile Include="smw_cpu_infra.cpp" />
     <ClCompile Include="smw_rtl.cpp" />
+    <ClCompile Include="entity.cpp" />
     <ClCompile Include="snes\apu.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Disabled</Optimization>
@@ -247,6 +248,9 @@
     <ClInclude Include="types.h" />
     <ClInclude Include="util.h" />
     <ClInclude Include="variables.h" />
+    <ClInclude Include="entity.h" />
+    <ClInclude Include="player.h" />
+    <ClInclude Include="sprite.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

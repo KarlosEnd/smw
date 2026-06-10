@@ -4,6 +4,8 @@
 #include "variables.h"
 #include "assets/smw_assets.h"
 #include "snes/ppu.h"
+#include "level.h"
+#include "overworld.h"
 
 void LmHook_InitExanimForLevel(void) {
   if (!HAS_LM_FEATURE(kLmFeature_Exanim))
@@ -207,11 +209,11 @@ uint8 LmFunc20_ModifyMap16IDForSpecialBlocks(uint8 a) {
   if (misc_level_mode_setting == 9 || misc_level_mode_setting == 11 || misc_level_mode_setting == 16)
     return a;  // lm returns twice...
 
-  uint16 t = blocks_currently_processed_map16_tile_lo | a << 8;
+  uint16 t = level.currently_processed_map16_tile_lo() | a << 8;
   do {
     t = kLmModifyMap16Ids[t];
   } while (t >= 0x200);
-  blocks_currently_processed_map16_tile_lo = t;
+  level.currently_processed_map16_tile_lo() = t;
   return t >> 8;
 }
 
@@ -664,12 +666,12 @@ uint8 blocks_screen_to_place_next_object_bak;
 
 void LmHook_PreserveLevelDataPointerInObjects(void) {
   ptr_lo_map16_data_bak = ptr_lo_map16_data;
-  blocks_screen_to_place_next_object_bak = blocks_screen_to_place_next_object;
+  blocks_screen_to_place_next_object_bak = level.screen_to_place_next_object();
 }
 
 void LmHook_RestoreLevelDataPointerInObjects(void) {
   ptr_lo_map16_data = ptr_lo_map16_data_bak;
-  blocks_screen_to_place_next_object = blocks_screen_to_place_next_object_bak;
+  level.screen_to_place_next_object() = blocks_screen_to_place_next_object_bak;
 }
 
 uint8 LmHook_HandleHorizontalSubScreenCrossingForCurrentObject_Entry2(void) {
@@ -677,18 +679,18 @@ uint8 LmHook_HandleHorizontalSubScreenCrossingForCurrentObject_Entry2(void) {
     ptr_lo_map16_data += 256;
   } else {
     ptr_lo_map16_data += lm_level_height;
-    blocks_screen_to_place_next_object++;
+    level.screen_to_place_next_object()++;
   }
-  return blocks_sub_scr_pos & 0xF0;
+  return level.sub_scr_pos() & 0xF0;
 }
 
 uint8 LmHook_HandleVerticalSubScreenCrossingForCurrentObject(void) {
-  int j = blocks_sub_scr_pos + 16;
-  blocks_sub_scr_pos = j;
+  int j = level.sub_scr_pos() + 16;
+  level.sub_scr_pos() = j;
   if (j >= 256) {
     if (misc_level_layout_flags & 1) {
       ptr_lo_map16_data += 512;
-      blocks_screen_to_place_next_object++;
+      level.screen_to_place_next_object()++;
     } else {
       ptr_lo_map16_data += 256;
     }
@@ -813,7 +815,7 @@ const uint16 *Lm_GetMap16RomAddr(uint16 addr) {
 }
 
 void Lm_CopyTilesToL1UploadBuffer(const uint8 *plo, const uint8 *phi, uint16 j, uint16 r6) {
-  uint16 *dp = &blocks_layer1_tiles_to_upload_buffer[0];
+  uint16 *dp = &level.layer1_tiles_to_upload_buffer()[0];
   for (int i = 0; i < 20; i++, dp += 2) {
     const uint16 *tp = Lm_GetMap16RomAddr((plo[j] | phi[j] << 8));
     dp[0] = tp[0];
@@ -828,7 +830,7 @@ void Lm_CopyTilesToL1UploadBuffer(const uint8 *plo, const uint8 *phi, uint16 j, 
 }
 
 void Lm_CopyToVramBufD_6(const uint8 *plo, const uint8 *phi, uint16 j, const uint16 *ptile) {
-  uint16 *dp = &blocks_layer2_tiles_to_upload_buffer[0];
+  uint16 *dp = &level.layer2_tiles_to_upload_buffer()[0];
   for (int i = 0; i < 32; i++, dp += 2) {
     const uint16 *tp = ptile + 4 * (plo[j] | phi[j] << 8);
     dp[0] = tp[0];
@@ -854,7 +856,7 @@ void LmFunc_CopyTilemapA_12(const uint8 *plo, const uint8 *phi, uint16 j) {
 }
 
 void LmFunc_108CB0(const uint8 *plo, const uint8 *phi, uint16 j, uint16 r6, uint16 r3) {
-  uint16 *dp = &blocks_layer2_tiles_to_upload_buffer[0];
+  uint16 *dp = &level.layer2_tiles_to_upload_buffer()[0];
   for (int i = 0; i < 20; i++, dp += 2) {
     const uint16 *tp = Lm_GetMap16RomAddr((plo[j] | phi[j] << 8));
     dp[0] = r3 | tp[0];
@@ -881,7 +883,7 @@ void LmFunc_CopyTilemapC_12(const uint8 *plo, const uint8 *phi, uint16 j, uint16
 }
 
 void LmFunc_109662(const uint8 *plo, const uint8 *phi, uint16 j) {
-  uint16 *dp = &blocks_layer1_tiles_to_upload_buffer[0];
+  uint16 *dp = &level.layer1_tiles_to_upload_buffer()[0];
   for (int i = 0; i < 32; i++, dp += 2) {
     const uint16 *tp = Lm_GetMap16RomAddr((plo[j] | phi[j] << 8));
     dp[0] = tp[0];
@@ -895,7 +897,7 @@ void LmFunc_109662(const uint8 *plo, const uint8 *phi, uint16 j) {
 }
 
 void LmFunc_109C29(const uint8 *plo, const uint8 *phi, uint16 j, uint16 r3) {
-  uint16 *dp = &blocks_layer2_tiles_to_upload_buffer[0];
+  uint16 *dp = &level.layer2_tiles_to_upload_buffer()[0];
   for (int i = 0; i < 32; i++, dp += 2) {
     const uint16 *tp = Lm_GetMap16RomAddr((plo[j] | phi[j] << 8));
     dp[0] = r3 | tp[0];
@@ -910,12 +912,12 @@ void LmFunc_109C29(const uint8 *plo, const uint8 *phi, uint16 j, uint16 r3) {
 
 
 void Lm_BufferTilemap_L1_0(void) {
-  if (blocks_screen_to_place_current_object & 0x10)
+  if (level.screen_to_place_current_object() & 0x10)
     return;
 
   const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
 
-  uint16 t0 = (mirror_current_layer1_ypos >> 4) - 1 + (blocks_screen_to_place_current_object & 0xf);
+  uint16 t0 = (mirror_current_layer1_ypos >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   if (sign16(t0))
     return;  // lm fix
 
@@ -942,11 +944,11 @@ void Lm_BufferTilemap_L1_0(void) {
 }
 
 void Lm_BufferTilemap_L1_1(void) {
-  if (blocks_screen_to_place_current_object & 0x10)
+  if (level.screen_to_place_current_object() & 0x10)
     return;
 
   const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
-  uint16 t0 = (mirror_current_layer1_ypos >> 4) - 1 + (blocks_screen_to_place_current_object & 0xf);
+  uint16 t0 = (mirror_current_layer1_ypos >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   if (sign16(t0))  // lm fix
     return;
 
@@ -966,33 +968,33 @@ uint16 *LmHook_CustomBgMap16(void) {
 }
 
 void LmHook_BufferScrollingTiles_L2_Background(void) {
-  if (blocks_screen_to_place_current_object & 0x10)
+  if (level.screen_to_place_current_object() & 0x10)
     return;
-  const uint8 *phi = blocks_layer2_tiles_hi, *plo = blocks_layer2_tiles_lo;
+  const uint8 *phi = level.layer2_tiles_hi(), *plo = level.layer2_tiles_lo();
   const uint16 *r10 = LmHook_CustomBgMap16();
   lm_var18327 = (lm_varB & 4) != 0 ? 0x200 : 0x1b0;
   int v0 = 32;
-  uint16 v1 = (blocks_screen_to_place_current_object & 0xF) << 6;
+  uint16 v1 = (level.screen_to_place_current_object() & 0xF) << 6;
   do {
-    lm_arr_7FBC00[v1 >> 1] = WORD(blocks_layer2_tiles_lo[v1]);
-    lm_arr_7FC300[v1 >> 1] = WORD(blocks_layer2_tiles_hi[v1]);
+    lm_arr_7FBC00[v1 >> 1] = WORD(level.layer2_tiles_lo()[v1]);
+    lm_arr_7FC300[v1 >> 1] = WORD(level.layer2_tiles_hi()[v1]);
     v1 += 2;
   } while (--v0);
-  uint16 r8 = (mirror_current_layer2_ypos - 16 + 16 * (blocks_screen_to_place_current_object & 0xF)) & 0x1F0;
+  uint16 r8 = (mirror_current_layer2_ypos - 16 + 16 * (level.screen_to_place_current_object() & 0xF)) & 0x1F0;
   lm_vram_upload_enable_6 = (4 * r8) & 0x3FF | 0x3800;
   Lm_CopyToVramBufD_6(plo, phi, r8, r10);
   Lm_SetupLmVramDma_6();
 }
 
 void LmHook_BufferScrollingTiles_L2_1(void) {
-  if (blocks_screen_to_place_current_object & 0x10)
+  if (level.screen_to_place_current_object() & 0x10)
     return;
 
   const uint16 *r10 = GetLayerLayoutPtr(1, misc_level_mode_setting);
 
   uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
 
-  uint16 t0 = (mirror_current_layer2_ypos >> 4) - 1 + (blocks_screen_to_place_current_object & 0xf);
+  uint16 t0 = (mirror_current_layer2_ypos >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   if (sign16(t0))
     return;  // lm fix
 
@@ -1015,13 +1017,13 @@ void LmHook_BufferScrollingTiles_L2_1(void) {
 }
 
 void LmHook_BufferScrollingTiles_L2_7(void) {
-  if (blocks_screen_to_place_current_object & 0x10)
+  if (level.screen_to_place_current_object() & 0x10)
     return;
 
   const uint16 *r10 = GetLayerLayoutPtr(1, misc_level_mode_setting);
   uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
 
-  uint16 t0 = (mirror_current_layer2_ypos >> 4) - 1 + (blocks_screen_to_place_current_object & 0xf);
+  uint16 t0 = (mirror_current_layer2_ypos >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
 
   const uint8 *plo = g_ram + r10[(t0 & 0x1f0) >> 4];
@@ -1860,7 +1862,7 @@ uint16 LmHook_LoadLevelInfo_C(uint16 a) {
   if (misc_intro_level_flag)
     return a;
 
-  a = ow_level_number_lo;
+  a = overworld.level_number_lo();
   if (a >= 0x25)
     a += 0x100 - 0x24;
   return a;
@@ -1873,7 +1875,7 @@ uint16 LmHook_LoadLevelInfo_A(uint16 a, uint16 k) {
   uint8 f = misc_subscreen_exit_properties[k];
   if (!(f & 4)) {
     misc_level_header_entrance_settings = 0;
-    return (a & 0xff) | (ow_level_number_lo >= 0x25) << 8;
+    return (a & 0xff) | (overworld.level_number_lo() >= 0x25) << 8;
   }
   flag_use_secondary_entrance = (f >> 1) & 1;
   misc_level_header_entrance_settings = (f & 8) << 3;
@@ -1910,7 +1912,7 @@ void LmStdObj23(uint8 k) {
 void LmHandleDirectMapObjsInner(uint8 r0, uint8 r1, uint8 r2, uint8 r3) {
   LmHook_PreserveLevelDataPointerInObjects();
 
-  uint8 j = blocks_sub_scr_pos;
+  uint8 j = level.sub_scr_pos();
   do {
     uint8 r2cur = r2;
     do {
@@ -1929,26 +1931,26 @@ void LmHandleDirectMapObjsInner(uint8 r0, uint8 r1, uint8 r2, uint8 r3) {
 void LmHandleDirectMapObjs(uint8 a) {
   uint8 r1 = a;
   uint8 r0 = *ptr_layer1_data++;
-  uint8 r2 = blocks_size_or_type & 0xf;
-  uint8 r3 = blocks_size_or_type >> 4;
+  uint8 r2 = level.size_or_type() & 0xf;
+  uint8 r3 = level.size_or_type() >> 4;
   LmHandleDirectMapObjsInner(r0, r1, r2, r3);
 }
 
 void LmStdObj24(uint8 k) {
-  lunar_magic_FD = blocks_sub_scr_pos;
-  lunar_magic_FC = blocks_size_or_type;
+  lunar_magic_FD = level.sub_scr_pos();
+  lunar_magic_FC = level.size_or_type();
 }
 
 void LmStdObj25(uint8 k) {
-  lunar_magic_FA = blocks_sub_scr_pos;
-  lunar_magic_FB = blocks_size_or_type;
+  lunar_magic_FA = level.sub_scr_pos();
+  lunar_magic_FB = level.size_or_type();
 }
 
 void LmStdObj26_MusicBypass(uint8 k) {
-  if (blocks_sub_scr_pos)
-    misc_music_register_backup = blocks_sub_scr_pos - 1;
-  if (blocks_size_or_type)
-    misc_music_register_backup = blocks_size_or_type - 1;
+  if (level.sub_scr_pos())
+    misc_music_register_backup = level.sub_scr_pos() - 1;
+  if (level.size_or_type())
+    misc_music_register_backup = level.size_or_type() - 1;
 }
 
 void LmStdObj27(uint8 k) {
@@ -1966,18 +1968,18 @@ void LmFunc_DF1C3(uint8 k, uint8 a) {
   uint16 r6 = r0;
   uint8 v5, v6;
 
-  uint8 r2 = blocks_size_or_type & 0xF;
-  uint8 r3 = blocks_size_or_type >> 4;
+  uint8 r2 = level.size_or_type() & 0xF;
+  uint8 r3 = level.size_or_type() >> 4;
   if ((k & 0x80u) == 0) {
-    v5 = blocks_size_or_type;
-    v6 = blocks_size_or_type;
+    v5 = level.size_or_type();
+    v6 = level.size_or_type();
   } else {
     v5 = *ptr_layer1_data++;
     v6 = v5;
     if (k & 0x40) {
       r3 = *ptr_layer1_data++;
-      r2 = blocks_size_or_type & 0x7F;
-      if ((blocks_size_or_type & 0x80u) != 0) {
+      r2 = level.size_or_type() & 0x7F;
+      if ((level.size_or_type() & 0x80u) != 0) {
         uint8 f = *ptr_layer1_data++;
 
         if (lm_state_array[f >> 3 & 0xf] & (1 << (f & 7))) {
@@ -2001,10 +2003,10 @@ void LmFunc_DF1C3(uint8 k, uint8 a) {
   uint8 r8 = v5 & 0xF;
   uint8 r10 = v5 & 0xF;
   uint8 r9 = v6 >> 4;
-  blocks_object_number = v6 >> 4;
+  level.object_number() = v6 >> 4;
   LmHook_PreserveLevelDataPointerInObjects();
   uint8 v9 = r2;
-  uint8 v10 = blocks_sub_scr_pos;
+  uint8 v10 = level.sub_scr_pos();
 
   do {
     while (1) {
@@ -2024,8 +2026,8 @@ void LmFunc_DF1C3(uint8 k, uint8 a) {
     }
     r10 = r8;
     uint16 v13;
-    if ((--blocks_object_number & 0x80u) != 0) {
-      blocks_object_number = r9;
+    if ((--level.object_number() & 0x80u) != 0) {
+      level.object_number() = r9;
       v13 = r0;
     } else {
       v13 = r6 + 16;
@@ -2039,10 +2041,10 @@ void LmFunc_DF1C3(uint8 k, uint8 a) {
 }
 
 void LmStdObj28(uint8 k) {
-  if ((blocks_size_or_type & 0x80) != 0 || !counter_sublevels_entered) {
-    counter_timer_ones = blocks_sub_scr_pos & 0xF;
-    counter_timer_tens = blocks_sub_scr_pos >> 4;
-    counter_timer_hundreds = blocks_size_or_type & 0xF;
+  if ((level.size_or_type() & 0x80) != 0 || !counter_sublevels_entered) {
+    counter_timer_ones = level.sub_scr_pos() & 0xF;
+    counter_timer_tens = level.sub_scr_pos() >> 4;
+    counter_timer_hundreds = level.size_or_type() & 0xF;
   }
 }
 
@@ -2084,7 +2086,7 @@ bool LmHook_CustomTitleScreenDemo(void) {
 
 void LmHook_InitializeSaveData(void) {
   if (kLmInitSaveData_SIZE)
-    memcpy(ow_save_buffer, kLmInitSaveData, 96);
+    memcpy(overworld.save_buffer(), kLmInitSaveData, 96);
 } 
 
 void LmFunc13_SwitchBlock(uint8 j) {
@@ -2119,16 +2121,16 @@ void LmHook_DisplayMessage(void) {
     v1 = 0;
     v0 = 1;
   } else {
-    v1 = ow_level_number_lo;
-    if ( ow_level_number_lo == kLmDisplayMessage_Tab1[0]) {
+    v1 = overworld.level_number_lo();
+    if ( overworld.level_number_lo() == kLmDisplayMessage_Tab1[0]) {
       v0 = player_riding_yoshi_flag != 0;
     } else {
       v0 = misc_display_message - 1;
       if ( misc_display_message == 1 ) {
-        if ( ow_level_number_lo == kLmDisplayMessage_Tab1[1]
-          || (v0 = 1, ow_level_number_lo == kLmDisplayMessage_Tab1[2])
-          || (v0 = 2, ow_level_number_lo == kLmDisplayMessage_Tab1[3])
-          || (v0 = 3, ow_level_number_lo == kLmDisplayMessage_Tab1[4]) ) {
+        if ( overworld.level_number_lo() == kLmDisplayMessage_Tab1[1]
+          || (v0 = 1, overworld.level_number_lo() == kLmDisplayMessage_Tab1[2])
+          || (v0 = 2, overworld.level_number_lo() == kLmDisplayMessage_Tab1[3])
+          || (v0 = 3, overworld.level_number_lo() == kLmDisplayMessage_Tab1[4]) ) {
           LmFunc13_SwitchBlock(v0);
         }
         v0 = 0;
@@ -2171,7 +2173,7 @@ void LmHook_DisplayMessage(void) {
 
 void LmHook_OverworldPalette(void) {
   uint16 v2 = (misc_level_tileset_setting & 0xF) - 1;
-  if ( ow_level_tile_settings[73] & 0x80 )
+  if ( overworld.level_tile_settings()[73] & 0x80 )
     v2 += 7;
   MemCpy(palettes_palette_mirror, kLmOverworldPal + v2 * 0x200, 0x200u);
 }
@@ -2219,11 +2221,11 @@ int LmHook_LoadLevelInfo_E(uint16 k, uint16 lvl, uint8 r0, uint8 r1) {
     misc_mosaic_direction = 0;
     mirror_mosaic_size_and_bgenable = 0;
     if ((f & 0x10) != 0) {
-      ow_star_pipe_index = r0;
-      ++ow_warping_on_pipe_or_star_flag;
+      overworld.star_pipe_index() = r0;
+      ++overworld.warping_on_pipe_or_star_flag();
     }
     if ((f & 0x20) != 0) {
-      ow_current_event_number = r1;
+      overworld.current_event_number() = r1;
     }
     uint8 v3 = f & 7;
     if (v3 == 7)
@@ -2244,7 +2246,7 @@ uint16 LmHook_DestroyTileAnimation2(uint16 a) {
 }
 
 const uint8* LmHook_DestroyTileAnimation3(uint16 k) {
-  return (uint8*)Lm_GetMap16RomAddr(blocks_map16_table_hi[k] << 8 | blocks_map16_table_lo[k]);
+  return (uint8*)Lm_GetMap16RomAddr(level.map16_table_hi()[k] << 8 | level.map16_table_lo()[k]);
 }
 
 uint16 LmHook_RemapDestroyTile(uint16 a) {
@@ -2272,8 +2274,8 @@ void LmHook_EventStuff(uint8 a, bool from_where) {
       if (from_where)
         BufferEventTileToLayer2Tilemap_Entry2(k, r0, r4);
     } else {
-      blocks_map16_table_lo[r4] = r0;
-      blocks_map16_table_hi[r4] = r0 >> 8;
+      level.map16_table_lo()[r4] = r0;
+      level.map16_table_hi()[r4] = r0 >> 8;
     }
   } while (k += 2, j -= 2);
 }

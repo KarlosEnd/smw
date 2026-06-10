@@ -4,6 +4,8 @@
 #include "player.h"
 #include "sprite.h"
 #include "variables.h"
+#include "level.h"
+#include "overworld.h"
 
 void (*kProcessMinorExtendedSprites_MinorExtendedSpritesPtrs[12])(uint8 k) = {
     &ProcessMinorExtendedSprites_Return, &MExtSpr01_BrickPiece,  &MExtSpr02_SmallStar,   &MExtSpr03_EggShell,
@@ -870,8 +872,8 @@ LABEL_2:
 LABEL_7:
     io_sound_ch3 = 7;
     mextspr_spriteid[j] = 1;
-    SetHiLo(&mextspr_xpos_hi[j], &mextspr_xpos_lo[j], blocks_xpos + kSpawnBrickPieces_xlo[v1]);
-    SetHiLo(&mextspr_ypos_hi[j], &mextspr_ypos_lo[j], blocks_ypos + kSpawnBrickPieces_ylo[v1]);
+    SetHiLo(&mextspr_xpos_hi[j], &mextspr_xpos_lo[j], level.xpos() + kSpawnBrickPieces_xlo[v1]);
+    SetHiLo(&mextspr_ypos_hi[j], &mextspr_ypos_lo[j], level.ypos() + kSpawnBrickPieces_ylo[v1]);
     mextspr_yspeed[j] = kSpawnBrickPieces_InitialYSpeed[v1];
     mextspr_xspeed[j] = kSpawnBrickPieces_InitialXSpeed[v1];
     mextspr_timer[j] = r0;
@@ -897,11 +899,11 @@ uint8 InitializeBlockPunchAttack() {  // 0286ed
       break;
     }
   }
-  SetHiLo(&bounce_spr_hitbox_x_hi[j], &bounce_spr_hitbox_x_lo[j], blocks_xpos);
-  SetHiLo(&bounce_spr_hitbox_y_hi[j], &bounce_spr_hitbox_y_lo[j], blocks_ypos);
+  SetHiLo(&bounce_spr_hitbox_x_hi[j], &bounce_spr_hitbox_x_lo[j], level.xpos());
+  SetHiLo(&bounce_spr_hitbox_y_hi[j], &bounce_spr_hitbox_y_lo[j], level.ypos());
   if ((uint8)misc_current_layer_being_processed) {
-    SetHiLo(&bounce_spr_hitbox_x_hi[j], &bounce_spr_hitbox_x_lo[j], blocks_xpos - misc_second_level_layer_xpos);
-    SetHiLo(&bounce_spr_hitbox_y_hi[j], &bounce_spr_hitbox_y_lo[j], blocks_ypos - misc_second_level_layer_ypos);
+    SetHiLo(&bounce_spr_hitbox_x_hi[j], &bounce_spr_hitbox_x_lo[j], level.xpos() - misc_second_level_layer_xpos);
+    SetHiLo(&bounce_spr_hitbox_y_hi[j], &bounce_spr_hitbox_y_lo[j], level.ypos() - misc_second_level_layer_ypos);
   }
   bounce_spr_type[j] = 1;
   bounce_spr_interact_timer[j] = 6;
@@ -918,7 +920,7 @@ void SpawnBounceSprite(uint8 r4, uint8 r5, uint8 r6, uint8 r7) {  // 028752
     player.yspeed() = -48;
     SpawnBrickPieces(0);
     InitializeBlockPunchAttack();
-    blocks_map16_to_generate = 2;
+    level.map16_to_generate() = 2;
     GenerateTile();
   } else {
     uint8 v3; v3 = 3;
@@ -928,12 +930,12 @@ void SpawnBounceSprite(uint8 r4, uint8 r5, uint8 r6, uint8 r7) {  // 028752
           bounce_spr_slot_to_overwrite_when_slots_full = 3;
         uint8 j = bounce_spr_slot_to_overwrite_when_slots_full;
         if (bounce_spr_spriteid[j] == 7) {
-          uint16 v4; v4 = blocks_xpos;
-          uint16 v5; v5 = blocks_ypos;
-          blocks_xpos = PAIR16(bounce_spr_xpos_hi[j], bounce_spr_xpos_lo[j]);
+          uint16 v4; v4 = level.xpos();
+          uint16 v5; v5 = level.ypos();
+          level.xpos() = PAIR16(bounce_spr_xpos_hi[j], bounce_spr_xpos_lo[j]);
           uint16 t; t = PAIR16(bounce_spr_ypos_hi[j], bounce_spr_ypos_lo[j]) + 12;
-          blocks_ypos = t & ~0xF;
-          blocks_map16_to_generate = bounce_spr_map16_tile_to_spawn[j];
+          level.ypos() = t & ~0xF;
+          level.map16_to_generate() = bounce_spr_map16_tile_to_spawn[j];
           //uint8 v12 = r4;
           //uint8 v11 = r5;
           //uint8 v10 = r6;
@@ -943,8 +945,8 @@ void SpawnBounceSprite(uint8 r4, uint8 r5, uint8 r6, uint8 r7) {  // 028752
          // r6 = v10;
           //r5 = v11;
           //r4 = v12;
-          blocks_ypos = v5;
-          blocks_xpos = v4;
+          level.ypos() = v5;
+          level.xpos() = v4;
         }
         v3 = bounce_spr_slot_to_overwrite_when_slots_full;
         break;
@@ -961,10 +963,10 @@ void SpawnBounceSprite(uint8 r4, uint8 r5, uint8 r6, uint8 r7) {  // 028752
     }
     bounce_spr_spriteid[v3] = r4 + 1;
     bounce_spr_current_status[v3] = 0;
-    bounce_spr_xpos_lo[v3] = blocks_xpos;
-    bounce_spr_xpos_hi[v3] = HIBYTE(blocks_xpos);
-    bounce_spr_ypos_lo[v3] = blocks_ypos;
-    bounce_spr_ypos_hi[v3] = HIBYTE(blocks_ypos);
+    bounce_spr_xpos_lo[v3] = level.xpos();
+    bounce_spr_xpos_hi[v3] = HIBYTE(level.xpos());
+    bounce_spr_ypos_lo[v3] = level.ypos();
+    bounce_spr_ypos_hi[v3] = HIBYTE(level.ypos());
     int8 v7; v7 = 0;
     if (misc_current_layer_being_processed & 1)
       v7 = 0x80;
@@ -987,11 +989,11 @@ void SpawnBounceSprite_02887D(uint8 r5) {  // 02887d
   if (!r5)
     return;
   if (r5 < 8 && r5 >= 6) {
-    if (r5 == 7 && !blocks_multi_coin_block_timer)
-      blocks_multi_coin_block_timer = -1;
+    if (r5 == 7 && !level.multi_coin_block_timer())
+      level.multi_coin_block_timer() = -1;
     goto LABEL_7;
   }
-  if (r5 != 11 || (blocks_xpos & 0x30) != 32) {
+  if (r5 != 11 || (level.xpos() & 0x30) != 32) {
     switch (r5) {
     case 0x10: goto LABEL_16;
     case 8:
@@ -1042,9 +1044,9 @@ LABEL_7:
     ++spr45_directional_coins_no_respawn_flag;
     spr45_directional_coins_despawn_timer = 0;
   }
-  SetSprXYPos(j, blocks_xpos, blocks_ypos);
+  SetSprXYPos(j, level.xpos(), level.ypos());
   if ((uint8)misc_current_layer_being_processed) {
-    SetSprXYPos(j, blocks_xpos - misc_second_level_layer_xpos, blocks_ypos - misc_second_level_layer_ypos);
+    SetSprXYPos(j, level.xpos() - misc_second_level_layer_xpos, level.ypos() - misc_second_level_layer_ypos);
   }
   uint8 v5; v5 = Sprite(j).spriteid();
   switch (v5) {
@@ -1101,8 +1103,8 @@ void SpawnSmokePuff() {  // 028a44
     }
   }
   smoke_spr_spriteid[v0] = 1;
-  smoke_spr_ypos_lo[v0] = blocks_ypos;
-  smoke_spr_xpos_lo[v0] = blocks_xpos;
+  smoke_spr_ypos_lo[v0] = level.ypos();
+  smoke_spr_xpos_lo[v0] = level.xpos();
   smoke_spr_timer[v0] = 27;
 }
 
@@ -1118,8 +1120,8 @@ void SpawnBounceSprite_SpawnSpinningCoins() {  // 028a66
   }
   GiveCoins_OneCoin();
   ++block_coin_spr_slotid[v0];
-  SetHiLo(&block_coin_spr_xpos_hi[v0], &block_coin_spr_xpos_lo[v0], blocks_xpos);
-  SetHiLo(&block_coin_spr_ypos_hi[v0], &block_coin_spr_ypos_lo[v0], blocks_ypos - 16);
+  SetHiLo(&block_coin_spr_xpos_hi[v0], &block_coin_spr_xpos_lo[v0], level.xpos());
+  SetHiLo(&block_coin_spr_ypos_hi[v0], &block_coin_spr_ypos_lo[v0], level.ypos() - 16);
   block_coin_spr_layer_index[v0] = misc_current_layer_being_processed;
   block_coin_spr_yspeed[v0] = -48;
 }
@@ -1467,8 +1469,8 @@ LABEL_15:
 }
 
 void ProcessBounceAndSmokeSprites() {  // 02902d
-  if (blocks_multi_coin_block_timer >= 2 && !flag_sprites_locked)
-    --blocks_multi_coin_block_timer;
+  if (level.multi_coin_block_timer() >= 2 && !flag_sprites_locked)
+    --level.multi_coin_block_timer();
   for (int8 i = 3; i >= 0; --i) {
     sprites_currently_processed_misc_sprite = i;
     ProcessBounceAndSmokeSprites_BounceSprites(i);
@@ -1547,7 +1549,7 @@ void BounceSpr01_TurnBlock(uint8 k) {  // 0290de
       LOBYTE(player.ypos()) = v4 - r0;
       HIBYTE(player.ypos()) = bounce_spr_ypos_hi[k] - (v4 < r0);
       misc_player_on_solid_sprite = 1;
-      blocks_note_block_bounce_flag = 1;
+      level.note_block_bounce_flag() = 1;
       player.yspeed() = 0;
     }
     if (!bounce_spr_timer[k]) {
@@ -1570,8 +1572,8 @@ void BounceSpr01_TurnBlock(uint8 k) {  // 0290de
 
 void SpawnMap16TileFromBounceSprite_MultiCoinBlock(uint8 k) {  // 02919f
   uint8 v1; v1 = bounce_spr_map16_tile_to_spawn[k];
-  if ((v1 == 10 || v1 == 11) && blocks_multi_coin_block_timer == 1) {
-    blocks_multi_coin_block_timer = 0;
+  if ((v1 == 10 || v1 == 11) && level.multi_coin_block_timer() == 1) {
+    level.multi_coin_block_timer() = 0;
     v1 = 13;
   }
   SpawnMap16TileFromBounceSprite(k, v1);
@@ -1582,9 +1584,9 @@ void SpawnMap16TileFromBounceSprite_InvisibleSolidBlock(uint8 k) {  // 0291b8
 }
 
 void SpawnMap16TileFromBounceSprite(uint8 k, uint8 a) {  // 0291ba
-  blocks_map16_to_generate = a;
-  blocks_xpos = (PAIR16(bounce_spr_xpos_hi[k], bounce_spr_xpos_lo[k]) + 8) & ~0xf;
-  blocks_ypos = (PAIR16(bounce_spr_ypos_hi[k], bounce_spr_ypos_lo[k]) + 8) & ~0xf;
+  level.map16_to_generate() = a;
+  level.xpos() = (PAIR16(bounce_spr_xpos_hi[k], bounce_spr_xpos_lo[k]) + 8) & ~0xf;
+  level.ypos() = (PAIR16(bounce_spr_ypos_hi[k], bounce_spr_ypos_lo[k]) + 8) & ~0xf;
   LOBYTE(misc_current_layer_being_processed) = (bounce_spr_properties[k] & 0x80) != 0;
   GenerateTile();
 }
@@ -1649,10 +1651,10 @@ void GetBounceSpriteLevelCollisionMap16ID(uint8 k) {  // 029265
     r5w = PAIR16(r2, r0) + v78;
   }
   uint8 v9; v9 = sprites_currently_processed_misc_sprite;
-  blocks_currently_processed_map16_tile_lo = g_ram[r5w];
-  if (!g_ram[r5w + 0x10000] && blocks_currently_processed_map16_tile_lo == 43) {
+  level.currently_processed_map16_tile_lo() = g_ram[r5w];
+  if (!g_ram[r5w + 0x10000] && level.currently_processed_map16_tile_lo() == 43) {
     uint8 v11; v11 = bounce_spr_ypos_lo[v9];
-    bounce_spr_ypos_lo[v9] = (v11 - ((blocks_currently_processed_map16_tile_lo < 0x2B) + 3)) & 0xF0;
+    bounce_spr_ypos_lo[v9] = (v11 - ((level.currently_processed_map16_tile_lo() < 0x2B) + 3)) & 0xF0;
     uint8 v10; v10 = bounce_spr_ypos_hi[v9];
     bounce_spr_ypos_hi[v9] = v10 - 1;
     SpawnMap16TileFromBounceSprite_InvisibleSolidBlock(v9);
@@ -1799,34 +1801,34 @@ void HandleCapeLevelColl_029540(uint8 r15) {  // 029540
   if ((misc_level_layout_flags & (uint8)(r15 + 1)) != 0) {
     uint16 posy; posy = player.cape_hitbox_y() + kHandleCapeLevelColl_DATA_02953C[v0];
     
-    LOBYTE(blocks_ypos) = r0 = posy & 0xF0;
+    LOBYTE(level.ypos()) = r0 = posy & 0xF0;
     if ((posy >> 8) < misc_screens_in_lvl) {
-      HIBYTE(blocks_ypos) = r3 = (posy >> 8);
+      HIBYTE(level.ypos()) = r3 = (posy >> 8);
       uint16 posx; posx = player.cape_hitbox_x() + kHandleCapeLevelColl_DATA_02953E[v0];
-      LOBYTE(blocks_xpos) = r1 = posx;
+      LOBYTE(level.xpos()) = r1 = posx;
       if ((uint8)(posx >> 8) < 2) {
-        HIBYTE(blocks_xpos) = r2 = (posx >> 8);
+        HIBYTE(level.xpos()) = r2 = (posx >> 8);
         r0 |= r1 >> 4;
         uint16 pp; pp = GetLevelLayoutPtr_Vertical(r3 + (r15 ? 14 : 0));
         r5 = pp + PAIR16(r2, r0);
 LABEL_17:
-        blocks_currently_processed_map16_tile_lo = g_ram[r5];
+        level.currently_processed_map16_tile_lo() = g_ram[r5];
         uint8 v8; v8 = g_ram[r5 + 0x10000];
         if (LmHook_ModifyMap16IDForSpecialBlocks(v8)) {
           LOBYTE(misc_current_layer_being_processed) = r15;
-          CheckIfBlockWasHit(blocks_currently_processed_map16_tile_lo, 0);
+          CheckIfBlockWasHit(level.currently_processed_map16_tile_lo(), 0);
         }
       }
     }
   } else {
     uint16 posy; posy = player.cape_hitbox_y() + kHandleCapeLevelColl_DATA_02953C[v0];
-    LOBYTE(blocks_ypos) = r0 = posy & ~0xF;
+    LOBYTE(level.ypos()) = r0 = posy & ~0xF;
     if ((posy >> 8) < 2) {
-      HIBYTE(blocks_ypos) = r2 = (posy >> 8);
+      HIBYTE(level.ypos()) = r2 = (posy >> 8);
       uint16 posx; posx = player.cape_hitbox_x() + kHandleCapeLevelColl_DATA_02953E[v0];
-      LOBYTE(blocks_xpos) = r1 = posx;
+      LOBYTE(level.xpos()) = r1 = posx;
       if ((uint8)(posx >> 8) < misc_screens_in_lvl) {
-        HIBYTE(blocks_xpos) = r3 = posx >> 8;
+        HIBYTE(level.xpos()) = r3 = posx >> 8;
         r0 |= r1 >> 4;
         uint16 pp; pp = GetLevelLayoutPtr_Horizontal(r3 + (r15 ? 16 : 0));
         r5 = pp + PAIR16(r2, r0);
@@ -2857,7 +2859,7 @@ uint8 HandleExtendedSpriteLevelCollision(uint8 k, ExtCollOut *out) {  // 02a56e
       return ext_spr_ypos_lo[k] >= 0xA8;
   }
   r14 = 2 * r14 + (HandleExtendedSpriteLevelColl_02A611(k, 0, out));
-  out->r12 = blocks_currently_processed_map16_tile_lo;
+  out->r12 = level.currently_processed_map16_tile_lo();
   if ((misc_level_layout_flags & 0x80) != 0) {
     ++r15;
     uint16 old_x; old_x = PAIR16(ext_spr_xpos_hi[k], ext_spr_xpos_lo[k]);
@@ -2865,7 +2867,7 @@ uint8 HandleExtendedSpriteLevelCollision(uint8 k, ExtCollOut *out) {  // 02a56e
     AddHiLo(&ext_spr_xpos_hi[k], &ext_spr_xpos_lo[k], misc_second_level_layer_xpos);
     AddHiLo(&ext_spr_ypos_hi[k], &ext_spr_ypos_lo[k], misc_second_level_layer_ypos);
     r14 = 2 * r14 + (HandleExtendedSpriteLevelColl_02A611(k, 1, out));
-    out->r13 = blocks_currently_processed_map16_tile_lo;
+    out->r13 = level.currently_processed_map16_tile_lo();
     SetHiLo(&ext_spr_xpos_hi[k], &ext_spr_xpos_lo[k], old_x);
     SetHiLo(&ext_spr_ypos_hi[k], &ext_spr_ypos_lo[k], old_y);
   }
@@ -2878,24 +2880,24 @@ uint8 HandleExtendedSpriteLevelColl_02A611(uint8 k, uint8 r15, ExtCollOut *out) 
   while (1) {
     if ((misc_level_layout_flags & (uint8)(r15 + 1)) != 0) {
       uint16 t; t = PAIR16(ext_spr_ypos_hi[k], ext_spr_ypos_lo[k]) + 8;
-      LOBYTE(blocks_ypos) = t;
+      LOBYTE(level.ypos()) = t;
       r0 = t & ~0xF;
       if ((t >> 8) >= misc_screens_in_lvl)
         return 0;
       r3 = (t >> 8);
-      HIBYTE(blocks_ypos) = (t >> 8);
+      HIBYTE(level.ypos()) = (t >> 8);
       t = PAIR16(ext_spr_xpos_hi[k], ext_spr_xpos_lo[k]) + 4;
       r1 = t;
-      LOBYTE(blocks_xpos) = t;
+      LOBYTE(level.xpos()) = t;
       if ((t >> 8) >= 2)
         return 0;
-      HIBYTE(blocks_xpos) = r2 = (t >> 8);
+      HIBYTE(level.xpos()) = r2 = (t >> 8);
       r0 |= r1 >> 4;
       uint16 pp; pp = GetLevelLayoutPtr_Vertical(r3 + (r15 ? 14 : 0));
       r5 = pp + PAIR16(r2, r0);
     } else {
       uint16 t; t = PAIR16(ext_spr_ypos_hi[k], ext_spr_ypos_lo[k]) + 8;
-      blocks_ypos = t;
+      level.ypos() = t;
       t &= 0xfff0;
       r0 = t;
       r2 = t >> 8;
@@ -2907,34 +2909,34 @@ uint8 HandleExtendedSpriteLevelColl_02A611(uint8 k, uint8 r15, ExtCollOut *out) 
           return 0;
       }
       uint16 xpos; xpos = PAIR16(ext_spr_xpos_hi[k], ext_spr_xpos_lo[k]) + 4;
-      LOBYTE(blocks_xpos) = r1 = xpos;
+      LOBYTE(level.xpos()) = r1 = xpos;
       if ((xpos >> 8) >= misc_screens_in_lvl)
         return 0;
       r3 = (xpos >> 8);
-      HIBYTE(blocks_xpos) = (xpos >> 8);
+      HIBYTE(level.xpos()) = (xpos >> 8);
       r0 |= r1 >> 4;
       uint16 pp; pp = GetLevelLayoutPtr_Horizontal(r3 + (r15 ? 16 : 0));
       r5 = pp + PAIR16(r2, r0);
     }
     k = spr_current_slotid;
-    blocks_currently_processed_map16_tile_lo = g_ram[r5];
+    level.currently_processed_map16_tile_lo() = g_ram[r5];
     if (!LmHook_ModifyMap16IDForSpecialBlocks(g_ram[r5 + 0x10000]))
       return 0;
-    if (blocks_currently_processed_map16_tile_lo < 0x11)
-      return (blocks_ypos & 0xF) < 6;
-    if (blocks_currently_processed_map16_tile_lo < 0x6E)
+    if (level.currently_processed_map16_tile_lo() < 0x11)
+      return (level.ypos() & 0xF) < 6;
+    if (level.currently_processed_map16_tile_lo() < 0x6E)
       return 1;
-    if (blocks_currently_processed_map16_tile_lo < 0xD8)
+    if (level.currently_processed_map16_tile_lo() < 0xD8)
       break;
-    if ((blocks_ypos & 0xF) >= 6)
+    if ((level.ypos() & 0xF) >= 6)
       return 0;
     AddHiLo(&ext_spr_ypos_hi[k], &ext_spr_ypos_lo[k], -2);
   }
-  out->r10 = blocks_xpos;
-  out->r12 = blocks_ypos;
+  out->r10 = level.xpos();
+  out->r12 = level.ypos();
   uint8 r8_slope_type;
-  uint8 v13; v13 = CheckWhatSlopeSpriteIsOn(blocks_currently_processed_map16_tile_lo, blocks_xpos, blocks_ypos, &r8_slope_type);
-  uint8 v14; v14 = blocks_ypos & 0xf;
+  uint8 v13; v13 = CheckWhatSlopeSpriteIsOn(level.currently_processed_map16_tile_lo(), level.xpos(), level.ypos(), &r8_slope_type);
+  uint8 v14; v14 = level.ypos() & 0xf;
   uint8 rr = GetCurrentSlope(v13);
   if (v14 < 0xC && v14 < rr)
     return 0;
@@ -3059,7 +3061,7 @@ bool LoadOneSprite(const uint8 *p, uint8 k, PointU16 pt) {
   uint8 v15; v15 = p[2];
   if (r4 >= 9)
     v15 += 42;
-  if ((ow_level_tile_settings[73] & 0x80) != 0) {
+  if ((overworld.level_tile_settings()[73] & 0x80) != 0) {
     if (v15 == 4)
       v15 = 7;
     if (v15 == 5)
@@ -3260,7 +3262,7 @@ void InitializeAllSpritesOnLevelLoad() {  // 02abf2
     Sprite(0).table15f6() = v4;
   }
   for (int16 k = 634; k >= 0; --k)
-    *(&blocks_currently_processed_map16_tile_lo + (uint16)k) = 0;
+    *(&level.currently_processed_map16_tile_lo() + (uint16)k) = 0;
   l1_l2_scroll_spr_spriteid[0] = 0;
   l1_l2_scroll_spr_spriteid[1] = 0;
 }
@@ -4033,9 +4035,9 @@ void Spr044_TorpedoTed_SpawnSmokePuffTrail(uint8 k) {  // 02b952
 }
 
 void UnusedGenTileFromSpr(uint8 k, uint8 a) {  // 02b9a4
-  blocks_map16_to_generate = a;
-  blocks_xpos = GetSprXPos(k);
-  blocks_ypos = GetSprYPos(k);
+  level.map16_to_generate() = a;
+  level.xpos() = GetSprXPos(k);
+  level.ypos() = GetSprYPos(k);
   GenerateTile();
 }
 
@@ -4066,9 +4068,9 @@ void CheckBerryTileCollisionWithYoshiTongue(CollInfo *ci) {  // 02b9fa
       r4 |= ci->r0 >> 4;
       uint16 vv = GetLevelLayoutPtr_Horizontal(ci->r8 + (r15 ? 16 : 0));
       uint16 r5; r5 = PAIR16(r13, r4) + vv;
-      blocks_currently_processed_map16_tile_lo = g_ram[r5];
-      if (!g_ram[r5 + 0x10000] && blocks_currently_processed_map16_tile_lo >= 0x45 && blocks_currently_processed_map16_tile_lo < 0x48) {
-        yoshi_berry_being_eaten = blocks_currently_processed_map16_tile_lo - 68;
+      level.currently_processed_map16_tile_lo() = g_ram[r5];
+      if (!g_ram[r5 + 0x10000] && level.currently_processed_map16_tile_lo() >= 0x45 && level.currently_processed_map16_tile_lo() < 0x48) {
+        yoshi_berry_being_eaten = level.currently_processed_map16_tile_lo() - 68;
         uint8 j = 11;
         while (Sprite(j).current_status()) {
           if ((--j & 0x80) != 0)
@@ -4076,15 +4078,15 @@ void CheckBerryTileCollisionWithYoshiTongue(CollInfo *ci) {  // 02b9fa
         }
         Sprite(j).current_status() = 8;
         Sprite(j).spriteid() = 116;
-        blocks_xpos = PAIR16(ci->r8, ci->r0);
-        SetSprXPos(j, blocks_xpos);
-        blocks_ypos = PAIR16(ci->r9, ci->r1);
-        SetSprYPos(j, blocks_ypos);
+        level.xpos() = PAIR16(ci->r8, ci->r0);
+        SetSprXPos(j, level.xpos());
+        level.ypos() = PAIR16(ci->r9, ci->r1);
+        SetSprYPos(j, level.ypos());
         InitializeNormalSpriteRAMTables(j);
         ++Sprite(j).table160e();
         Sprite(j).property_bits1662() = Sprite(j).property_bits1662() & 0xF0 | 0xC;
         Sprite(j).property_bits167a() &= ~0x40;
-        blocks_map16_to_generate = 4;
+        level.map16_to_generate() = 4;
         GenerateTile();
       }
     }
@@ -4572,7 +4574,7 @@ void Spr091_CharginChuck_02C22C(uint8 k) {  // 02c22c
     if ((Sprite(k).table1588() & 3) != 0) {
       if (Sprite(k).yoffscreen_flag() | Sprite(k).xoffscreen_flag() || !Sprite(k).table187b() ||
           (uint8)(Sprite(k).xpos_lo() - mirror_current_layer1_xpos + 20) < 0x1C || (Sprite(k).table1588() & 0x40) != 0 ||
-          blocks_copy_of_currently_processed_map16_tile_lo2 != 46 && blocks_copy_of_currently_processed_map16_tile_lo2 != 30) {
+          level.copy_of_currently_processed_map16_tile_lo2() != 46 && level.copy_of_currently_processed_map16_tile_lo2() != 30) {
         if ((Sprite(k).table1588() & 4) != 0) {
           Sprite(k).yspeed() = -64;
           UpdateNormalSpritePosition_Y(k);
@@ -4603,16 +4605,16 @@ LABEL_23:
       }
       if ((Sprite(k).table1588() & 4) == 0)
         goto LABEL_23;
-      uint16 v5; v5 = blocks_xpos;
-      uint16 v4; v4 = blocks_ypos;
-      SpawnBrickPieces(blocks_ypos);
-      blocks_map16_to_generate = 2;
+      uint16 v5; v5 = level.xpos();
+      uint16 v4; v4 = level.ypos();
+      SpawnBrickPieces(level.ypos());
+      level.map16_to_generate() = 2;
       GenerateTile();
-      LOBYTE(blocks_ypos) = v4 - 16;
-      HIBYTE(blocks_ypos) = HIBYTE(v4) - ((uint8)v4 < 0x10);
-      blocks_xpos = v5;
+      LOBYTE(level.ypos()) = v4 - 16;
+      HIBYTE(level.ypos()) = HIBYTE(v4) - ((uint8)v4 < 0x10);
+      level.xpos() = v5;
       SpawnBrickPieces(HIBYTE(v5));
-      blocks_map16_to_generate = 2;
+      level.map16_to_generate() = 2;
       GenerateTile();
     }
     UpdateNormalSpritePosition_X(k);
@@ -5181,9 +5183,9 @@ void Spr060_FlatPalaceSwitch_Sub(uint8 k) {  // 02cd59
   GetDrawInfoRes drt;
 
   if (Sprite(k).decrementing_table1540() == 94) {
-    blocks_map16_to_generate = 27;
-    blocks_xpos = GetSprXPos(k);
-    blocks_ypos = GetSprYPos(k) - 16;
+    level.map16_to_generate() = 27;
+    level.xpos() = GetSprXPos(k);
+    level.ypos() = GetSprYPos(k) - 16;
     GenerateTile();
   }
   SolidSpriteBlock(k);
@@ -5423,9 +5425,9 @@ void Spr035_Yoshi_02D0E6(uint8 k) {  // 02d0e6
       uint16 pp; pp = GetLevelLayoutPtr_Horizontal(v6 + (r15 ? 16 : 0));
       uint16 r5; r5 = pp + PAIR16(r2, r0);
       uint8 v9; v9 = spr_current_slotid;
-      blocks_currently_processed_map16_tile_lo = g_ram[r5];
-      if (!g_ram[0x10000 + r5] && blocks_currently_processed_map16_tile_lo >= 0x45 && blocks_currently_processed_map16_tile_lo < 0x48) {
-        yoshi_berry_being_eaten = blocks_currently_processed_map16_tile_lo - 68;
+      level.currently_processed_map16_tile_lo() = g_ram[r5];
+      if (!g_ram[0x10000 + r5] && level.currently_processed_map16_tile_lo() >= 0x45 && level.currently_processed_map16_tile_lo() < 0x48) {
+        yoshi_berry_being_eaten = level.currently_processed_map16_tile_lo() - 68;
         timer_yoshi_tongue_is_out = 0;
         Sprite(v9).table1602() = kSpr035_Yoshi_DATA_02D1F1[yoshi_ducking_flag];
         Sprite(v9).decrementing_table1564() = 34;
@@ -5436,9 +5438,9 @@ void Spr035_Yoshi_02D0E6(uint8 k) {  // 02d0e6
 }
 
 void Spr035_Yoshi_ChangeBerryIntoBushTile() {  // 02d1f3
-  blocks_xpos = yoshi_xpos;
-  blocks_ypos = yoshi_ypos;
-  blocks_map16_to_generate = 4;
+  level.xpos() = yoshi_xpos;
+  level.ypos() = yoshi_ypos;
+  level.map16_to_generate() = 4;
   GenerateTile();
 }
 
@@ -5932,7 +5934,7 @@ void Spr09B_HammerBro(uint8 k) {  // 02da5a
   } else if (!flag_sprites_locked) {
     CheckPlayerAndNormalSpriteCollisions(k);
     SubOffscreen_Bank02_Entry2(k);
-    uint8 v1; v1 = ow_players_map[player.current_character()];
+    uint8 v1; v1 = overworld.players_map()[player.current_character()];
     if ((counter_global_frames & 3) != 0)
       ++Sprite(k).table1570();
     int8 v2; v2 = 2 * Sprite(k).table1570();
@@ -6206,8 +6208,8 @@ void Spr02B_SumoLightning(uint8 k) {  // 02deb0
         io_sound_ch3 = 23;
         Sprite(k).decrementing_table1540() = 34;
         if (!(Sprite(k).yoffscreen_flag() | Sprite(k).xoffscreen_flag())) {
-          LOBYTE(blocks_xpos) = GetSprXPos(k);
-          LOBYTE(blocks_ypos) = GetSprYPos(k);
+          LOBYTE(level.xpos()) = GetSprXPos(k);
+          LOBYTE(level.ypos()) = GetSprYPos(k);
           SpawnSmokePuff();
         }
       }
@@ -6448,9 +6450,9 @@ void Spr045_DirectionalCoins(uint8 k) {  // 02e21d
     uint8 r0; r0 = Sprite(k).ypos_lo() & 0xF;
     if (!(r0 | Sprite(k).xpos_lo() & 0xF)) {
       Sprite(k).table00c2() = Sprite(k).table151c();
-      blocks_xpos = GetSprXPos(k);
-      blocks_ypos = GetSprYPos(k);
-      blocks_map16_to_generate = 6;
+      level.xpos() = GetSprXPos(k);
+      level.ypos() = GetSprYPos(k);
+      level.map16_to_generate() = 6;
       GenerateTile();
       return;
     }
@@ -6546,8 +6548,8 @@ void ShatterExplodingBlock(uint8 k) {  // 02e463
   InitializeNormalSpriteRAMTables(k);
   Sprite(k).yspeed() = -48;
   Sprite(k).table157c() = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
-  blocks_xpos = GetSprXPos(k);
-  blocks_ypos = GetSprYPos(k);
+  level.xpos() = GetSprXPos(k);
+  level.ypos() = GetSprYPos(k);
   SpawnBrickPieces(0);
 }
 
@@ -6591,9 +6593,9 @@ uint8 Spr08F_ScalePlatform_02E524(uint8 k, uint8 j) {  // 02e524
   if ((Sprite(k).ypos_lo() & 0xF) == 0 && Sprite(k).yspeed()) {
     if ((Sprite(k).yspeed() & 0x80) != 0)
       ++j;
-    blocks_map16_to_generate = kSpr08F_ScalePlatform_MushrmScaleTiles[j];
-    blocks_xpos = GetSprXPos(k);
-    blocks_ypos = GetSprYPos(k);
+    level.map16_to_generate() = kSpr08F_ScalePlatform_MushrmScaleTiles[j];
+    level.xpos() = GetSprXPos(k);
+    level.ypos() = GetSprYPos(k);
     GenerateTile();
   }
   Spr08F_ScalePlatform_Draw(k);
@@ -6829,13 +6831,13 @@ void Spr049_ShiftingPipe(uint8 k) {  // 02e845
 void Spr049_ShiftingPipe_GrowingPipeGfx(uint8 k, uint8 j) {  // 02e8ba
   misc_scratch7e185e = kSpr049_ShiftingPipe_LeftTileToSpawn[j];
   misc_scratch7e18b6 = kSpr049_ShiftingPipe_RightTileToSpawn[j];
-  blocks_map16_to_generate = misc_scratch7e185e;
-  blocks_xpos = GetSprXPos(k);
-  blocks_ypos = GetSprYPos(k);
+  level.map16_to_generate() = misc_scratch7e185e;
+  level.xpos() = GetSprXPos(k);
+  level.ypos() = GetSprYPos(k);
   GenerateTile();
-  blocks_map16_to_generate = misc_scratch7e18b6;
-  blocks_xpos = GetSprXPos(k) + 16;
-  blocks_ypos = GetSprYPos(k);
+  level.map16_to_generate() = misc_scratch7e18b6;
+  level.xpos() = GetSprXPos(k) + 16;
+  level.ypos() = GetSprYPos(k);
   GenerateTile();
 }
 

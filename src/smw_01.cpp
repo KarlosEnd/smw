@@ -2,9 +2,12 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "player.h"
+#include "entity.h"
 #include "sprite.h"
 #include "variables.h"
 #include "assets/smw_assets.h"
+#include "level.h"
+#include "overworld.h"
 
 void (*kUnk_18137[13])(uint8) = {
     &SprStatus00_EmptySlot,   &SprStatus01_Init,         &SprStatus02_Dead,
@@ -836,6 +839,11 @@ void ProcessNormalSprites_HandleSprite(uint8 k) {  // 018127
 
 void SprStatus00_EmptySlot(uint8 k) {  // 018151
   Sprite(k).load_status_table_index() = -1;
+  // Reset entity slot to legacy when sprite slot becomes empty
+  if (active_entities[k] != &legacy_entities[k]) {
+    delete active_entities[k];
+    active_entities[k] = &legacy_entities[k];
+  }
 }
 
 void SprStatus00_EmptySlot_Return(uint8 k) {  // 018156
@@ -853,6 +861,13 @@ void SprStatus0C_GoalPowerUp(uint8 k) {  // 018157
 
 void SprStatus01_Init(uint8 k) {  // 018172
   Sprite(k).current_status() = 8;
+  // Attempt to create a specialized entity for this sprite type
+  Entity* e = CreateEntityForSpriteId(Sprite(k).spriteid(), k);
+  if (e) {
+    if (active_entities[k] != &legacy_entities[k])
+      delete active_entities[k];
+    active_entities[k] = e;
+  }
   kUnk_1817d[Sprite(k).spriteid()](k);
 }
 
@@ -1180,7 +1195,8 @@ void SprStatus08_Return(uint8 k) {  // 0185c2
 
 void SprStatus08(uint8 k) {  // 0185c3
   sprites_position_disp = 0;
-  kSprStatus08SpriteNormalPtrs[Sprite(k).spriteid()](k);
+  // Dispatch through entity system (virtual call)
+  active_entities[k]->Update();
 }
 
 void Spr06E_DinoRhino(uint8 k) {  // 01875e
@@ -1883,17 +1899,17 @@ LABEL_13:
       goto LABEL_14;
     }
     if (HandleNormalSpriteLevelColl_01944D(k, 0x3C, &pt)) {
-      if (blocks_currently_processed_map16_tile_lo < 0x6E)
+      if (level.currently_processed_map16_tile_lo() < 0x6E)
         goto LABEL_14;
-      int8 v2; v2 = CheckWaterSlope(blocks_currently_processed_map16_tile_lo) & 1;
-      v3 = blocks_currently_processed_map16_tile_lo;
+      int8 v2; v2 = CheckWaterSlope(level.currently_processed_map16_tile_lo()) & 1;
+      v3 = level.currently_processed_map16_tile_lo();
       if (!v2)
         goto LABEL_14;
       if (v2)
         goto LABEL_8;
     }
-    v3 = blocks_currently_processed_map16_tile_lo;
-    if (blocks_currently_processed_map16_tile_lo < 6) {
+    v3 = level.currently_processed_map16_tile_lo();
+    if (level.currently_processed_map16_tile_lo() < 6) {
 LABEL_8:;
       uint8 v4; v4 = v3;
       v1 = Sprite(k).table164a() | 1;
@@ -1928,25 +1944,25 @@ void HandleNormalSpriteLevelColl_01928E(uint8 k, uint8 a) {  // 01928e
 
   sprites_map16_tile_touched_horiz_hi = HandleNormalSpriteLevelColl_019441(k, r15, &pt);
   if (sprites_map16_tile_touched_horiz_hi) {
-    if (blocks_currently_processed_map16_tile_lo >= 0x11 && blocks_currently_processed_map16_tile_lo < 0x6E) {
+    if (level.currently_processed_map16_tile_lo() >= 0x11 && level.currently_processed_map16_tile_lo() < 0x6E) {
       HandleNormalSpriteLevelColl_019425(k, pt.x, pt.y, r15);
-      blocks_copy_of_currently_processed_map16_tile_lo2 = blocks_currently_processed_map16_tile_lo;
+      level.copy_of_currently_processed_map16_tile_lo2() = level.currently_processed_map16_tile_lo();
       if (misc_scratch7e185e)
         Sprite(k).table1588() |= 0x40;
     }
   }
-  sprites_map16_tile_touched_horiz_lo = blocks_currently_processed_map16_tile_lo;
+  sprites_map16_tile_touched_horiz_lo = level.currently_processed_map16_tile_lo();
 }
 
 void HandleNormalSpriteLevelColl_0192C9(uint8 k) {  // 0192c9
   PointU16 pt;
   uint8 r15; r15 = ((Sprite(k).yspeed() & 0x80) != 0) ? 3 : 2;
   sprites_map16_tile_being_touched_vertically_hi = HandleNormalSpriteLevelColl_019441(k, r15, &pt);
-  sprites_map16_tile_touched_vert_lo = blocks_currently_processed_map16_tile_lo;
+  sprites_map16_tile_touched_vert_lo = level.currently_processed_map16_tile_lo();
   if (sprites_map16_tile_being_touched_vertically_hi) {
-    uint8 v2; v2 = blocks_currently_processed_map16_tile_lo;
+    uint8 v2; v2 = level.currently_processed_map16_tile_lo();
     if (r15 == 2) {
-      if (blocks_currently_processed_map16_tile_lo >= 0x59 && blocks_currently_processed_map16_tile_lo < 0x5C &&
+      if (level.currently_processed_map16_tile_lo() >= 0x59 && level.currently_processed_map16_tile_lo() < 0x5C &&
           (misc_level_tileset_setting == 14 || misc_level_tileset_setting == 3) &&
           (Sprite(k).spriteid() == 53 || (v2 = Sprite(k).property_bits167a() & 2) == 0)) {
         Sprite(k).current_status() = 5;
@@ -1954,12 +1970,12 @@ void HandleNormalSpriteLevelColl_0192C9(uint8 k) {  // 0192c9
       } else {
         HandleNormalSpriteLevelColl_01933B(k, v2, pt.x, pt.y, r15);
       }
-    } else if (blocks_currently_processed_map16_tile_lo >= 0x11 &&
-               (blocks_currently_processed_map16_tile_lo < 0x6E ||
-                blocks_currently_processed_map16_tile_lo >= blocks_lowest_number_solid_map16_tile_for_sprites &&
-                    blocks_currently_processed_map16_tile_lo < blocks_highest_number_solid_map16_tile_for_sprites)) {
+    } else if (level.currently_processed_map16_tile_lo() >= 0x11 &&
+               (level.currently_processed_map16_tile_lo() < 0x6E ||
+                level.currently_processed_map16_tile_lo() >= level.lowest_number_solid_map16_tile_for_sprites() &&
+                    level.currently_processed_map16_tile_lo() < level.highest_number_solid_map16_tile_for_sprites())) {
       HandleNormalSpriteLevelColl_019425(k, pt.x, pt.y, r15);
-      blocks_copy_of_currently_processed_map16_tile_lo1 = blocks_currently_processed_map16_tile_lo;
+      level.copy_of_currently_processed_map16_tile_lo1() = level.currently_processed_map16_tile_lo();
       if (misc_scratch7e185e)
         Sprite(k).table1588() |= 0x20;
     }
@@ -2014,7 +2030,7 @@ LABEL_35:
   }
   uint8 v8; v8 = Sprite(k).current_status();
   if (v8 != 2 && v8 != 5 && v8 != 11) {
-    uint8 v9; v9 = blocks_currently_processed_map16_tile_lo;
+    uint8 v9; v9 = level.currently_processed_map16_tile_lo();
     if ((v9 == 12 || v9 == 13) &&
         (counter_global_frames & 3) == 0 && !CheckNormalSpriteLevelColl_Wall(k) &&
         (misc_level_tileset_setting == 2 || misc_level_tileset_setting == 8)) {
@@ -2027,8 +2043,8 @@ LABEL_35:
 }
 
 void HandleNormalSpriteLevelColl_019425(uint8 k, uint16 xpos_r10w, uint16 ypos_r12w, uint8 r15) {  // 019425
-  blocks_xpos = xpos_r10w;
-  blocks_ypos = ypos_r12w;
+  level.xpos() = xpos_r10w;
+  level.ypos() = ypos_r12w;
   Sprite(k).table1588() |= kHandleNormalSpriteLevelColl_DATA_019134[r15];
 }
 
@@ -2053,9 +2069,9 @@ uint8 HandleNormalSpriteLevelColl_01944D(uint8 k, uint8 j, PointU16 *pt_out) {  
 LABEL_9:
     sprites_distance_to_snap_down_to_nearest_tile = 0;
     if (HAS_LM_FEATURE(kLmFeature_EnemyCollTweak)) {
-      blocks_currently_processed_map16_tile_lo = lm_word_7E145E & 4 ? 0x25 : 0;
+      level.currently_processed_map16_tile_lo() = lm_word_7E145E & 4 ? 0x25 : 0;
     } else {
-      blocks_currently_processed_map16_tile_lo = 0;
+      level.currently_processed_map16_tile_lo() = 0;
     }
     return 0;
   }
@@ -2073,7 +2089,7 @@ LABEL_9:
 }
 
 uint8 HandleNormalSpriteLevelColl_019523(uint16 r5) {  // 019523
-  blocks_currently_processed_map16_tile_lo = g_ram[r5];
+  level.currently_processed_map16_tile_lo() = g_ram[r5];
   return LmHook_ModifyMap16IDForSpecialBlocks(g_ram[r5 + 0x10000]);
 }
 
@@ -2130,10 +2146,10 @@ void SprStatus09_Stunned_01956A(uint8 k) {  // 01956a
     if (CheckNormalSpriteLevelColl_Ceiling(k)) {
       Sprite(k).yspeed() = 16;
       if (!CheckNormalSpriteLevelColl_Wall(k)) {
-        blocks_xpos = GetSprXPos(k) + 8;
-        blocks_ypos = GetSprYPos(k) & ~0xf;
+        level.xpos() = GetSprXPos(k) + 8;
+        level.ypos() = GetSprYPos(k) & ~0xf;
         LOBYTE(misc_current_layer_being_processed) = Sprite(k).table1588() >> 5 & 1;
-        CheckIfBlockWasHit(blocks_copy_of_currently_processed_map16_tile_lo1, 0);
+        CheckIfBlockWasHit(level.copy_of_currently_processed_map16_tile_lo1(), 0);
         spr_decrementing_table1fe2[k] = 8;
       }
     }
@@ -2278,7 +2294,7 @@ void StunnedShellGFXRt_01980F(uint8 k, uint8 a) {  // 01980f
   Sprite(k).oamindex() = v2;
   GenericGFXRtDraw1Tile16x16(k);
   Sprite(k).oamindex() = v16;
-  if ((ow_level_tile_settings[73] & 0x80) == 0 && Sprite(k).table1602() == 6) {
+  if ((overworld.level_tile_settings()[73] & 0x80) == 0 && Sprite(k).table1602() == 6) {
     uint8 v3; v3 = Sprite(k).oamindex();
     uint8 v4; v4 = Sprite(k).decrementing_table1558();
     if (v4)
@@ -2409,7 +2425,7 @@ void MakeNormalSpriteReboundOffWall(uint8 k) {  // 01999e
   ChangeNormalSpriteDirection_FlipXSpeedAndDirection(k);
   if (!Sprite(k).xoffscreen_flag() && (uint8)(Sprite(k).xpos_lo() - mirror_current_layer1_xpos + 20) >= 0x1C) {
     LOBYTE(misc_current_layer_being_processed) = (Sprite(k).table1588() >> 6) & 1;
-    CheckIfBlockWasHit(blocks_copy_of_currently_processed_map16_tile_lo2, 0);
+    CheckIfBlockWasHit(level.copy_of_currently_processed_map16_tile_lo2(), 0);
     spr_decrementing_table1fe2[k] = 5;
   }
   if (Sprite(k).spriteid() == 83)
@@ -2423,8 +2439,8 @@ void BreakThrowBlock(uint8 k) {  // 0199dc
 
 void BreakThrowBlock_MontyMoleEntry(uint8 k, uint8 j) {  // 0199e1
   if (!CheckIfNormalSpriteOffScreen(k)) {
-    blocks_xpos = GetSprXPos(k);
-    blocks_ypos = GetSprYPos(k);
+    level.xpos() = GetSprXPos(k);
+    level.ypos() = GetSprYPos(k);
     SpawnBrickPieces(j);
   }
 }
@@ -3798,8 +3814,8 @@ void Spr083_LeftFlyingBlock(uint8 k) {  // 01ad6e
     uint8 v12; v12 = Sprite(k).decrementing_table1558();
     ++Sprite(k).table00c2();
     Sprite(k).decrementing_table163e() = 80;
-    blocks_xpos = GetSprXPos(k);
-    blocks_ypos = GetSprYPos(k);
+    level.xpos() = GetSprXPos(k);
+    level.ypos() = GetSprYPos(k);
     Sprite(k).load_status_table_index() = -1;
     uint8 v7; v7 = Sprite(k).table151c();
     if (!player.current_power_up())
@@ -4709,7 +4725,7 @@ LABEL_25:
     if (Sprite(k).table1632())
       ++v2;
   }
-  if ((ow_level_tile_settings[73] & 0x80) != 0)
+  if ((overworld.level_tile_settings()[73] & 0x80) != 0)
     v2 += 5;
   Sprite(k).table1602() = kSprXXX_NetKoopas_DATA_01B969[v2];
   uint8 v6; v6 = Sprite(k).table15f6();
@@ -4860,9 +4876,9 @@ void Spr020_Magic(uint8 k) {  // 01bc38
       Sprite(k).spriteid() = v2;
       Sprite(k).current_status() = 8;
       InitializeNormalSpriteRAMTables(k);
-      SetSprXPos(k, blocks_xpos & ~0xf);
-      SetSprYPos(k, blocks_ypos & ~0xf);
-      blocks_map16_to_generate = 2;
+      SetSprXPos(k, level.xpos() & ~0xf);
+      SetSprYPos(k, level.ypos() & ~0xf);
+      level.map16_to_generate() = 2;
       GenerateTile();
     }
     Spr020_Magic_01BD98(k);
@@ -5222,9 +5238,9 @@ void Spr079_VineHead(uint8 k) {  // 01c183
         ((HandleNormalSpriteLevelCollision(k), Sprite(k).table1588()) || (Sprite(k).ypos_hi() & 0x80) != 0)) {
       SubOffscreen_Bank01_EraseSprite(k);
     } else if ((Sprite(k).ypos_lo() & 0xF) == 0) {
-      blocks_xpos = GetSprXPos(k);
-      blocks_ypos = GetSprYPos(k);
-      blocks_map16_to_generate = 3;
+      level.xpos() = GetSprXPos(k);
+      level.ypos() = GetSprYPos(k);
+      level.map16_to_generate() = 3;
       GenerateTile();
     }
   }
@@ -6734,16 +6750,16 @@ void SprXXX_LineGuided_State00_AtEndOfTile(uint8 k) {  // 01d7f4
         (r5 = r2w & 0xF0, (Sprite(k).xpos_lo() & 0xF0) != (r2w & 0xF0))) {
       if (SprXXX_LineGuided_01D94D(r0w, r2w))
         goto LABEL_22;
-      if (blocks_currently_processed_map16_tile_lo == 0x94) {
+      if (level.currently_processed_map16_tile_lo() == 0x94) {
         if (flag_on_off_switch)
           goto LABEL_13;
-      } else if (blocks_currently_processed_map16_tile_lo == 0x95 && !flag_on_off_switch) {
+      } else if (level.currently_processed_map16_tile_lo() == 0x95 && !flag_on_off_switch) {
         goto LABEL_13;
       }
-      if (blocks_currently_processed_map16_tile_lo < 0x76 || blocks_currently_processed_map16_tile_lo >= 0x9A)
+      if (level.currently_processed_map16_tile_lo() < 0x76 || level.currently_processed_map16_tile_lo() >= 0x9A)
         goto LABEL_13;
-      uint8 v7; v7 = blocks_currently_processed_map16_tile_lo - 118;
-      if (blocks_currently_processed_map16_tile_lo >= 0x96) {
+      uint8 v7; v7 = level.currently_processed_map16_tile_lo() - 118;
+      if (level.currently_processed_map16_tile_lo() >= 0x96) {
 LABEL_22:
         v7 = Sprite(k).table160e();
       } else {
@@ -6806,7 +6822,7 @@ uint8 SprXXX_LineGuided_01D94D(uint16 r0w, uint16 r2w) {  // 01d94d
   } else {
     r5 = GetLevelLayoutPtr_Horizontal(r2w >> 8) + PAIR16(r0w >> 8, v3);
   }
-  blocks_currently_processed_map16_tile_lo = g_ram[r5];
+  level.currently_processed_map16_tile_lo() = g_ram[r5];
   return kSprXXX_LineGuided_DATA_018000[v4 & 7] & g_ram[r5 + 0x10000];
 }
 
@@ -7226,7 +7242,7 @@ void SprXXX_SmallMontyMole_State00_Invisible(uint8 k) {  // 01e2e0
   if ((uint8)(player.current_xpos() - GetSprXPos(k) + 96) < 0xC0 && !Sprite(k).xoffscreen_flag()) {
     ++Sprite(k).table00c2();
     uint8 v1; v1 = 104;
-    if (ow_players_map[player.current_character()] != 1)
+    if (overworld.players_map()[player.current_character()] != 1)
       v1 = 32;
     Sprite(k).decrementing_table1540() = v1;
   }
@@ -7241,9 +7257,9 @@ void SprXXX_SmallMontyMole_State01_AboutToEmerge(uint8 k) {  // 01e309
       BreakThrowBlock_MontyMoleEntry(k, 0);
     SprXXX_Generic_Init_MakeSpriteFacePlayer(k);
     if (Sprite(k).spriteid() == 78) {
-      blocks_xpos = GetSprXPos(k);
-      blocks_ypos = GetSprYPos(k);
-      blocks_map16_to_generate = 8;
+      level.xpos() = GetSprXPos(k);
+      level.ypos() = GetSprYPos(k);
+      level.map16_to_generate() = 8;
       GenerateTile();
     }
   }
@@ -7361,7 +7377,7 @@ LABEL_56:
         Sprite(k).table1602() = v12;
         goto LABEL_43;
       }
-    } else if (v10 == 48 || v10 == 50 && ow_level_number_lo == 49) {
+    } else if (v10 == 48 || v10 == 50 && overworld.level_number_lo() == 49) {
       uint8 v13; v13 = Sprite(k).decrementing_table1540();
       if (v13) {
         if (v13 == 1)
@@ -7397,7 +7413,7 @@ LABEL_46:;
         ++Sprite(k).table1528();
         Sprite(k).decrementing_table1540() = -96;
       }
-    } else if ((v14 == 48 || v14 == 50 && ow_level_number_lo == 49) && ((Sprite(k).table1570() + 64) & 0x7F) == 0) {
+    } else if ((v14 == 48 || v14 == 50 && overworld.level_number_lo() == 49) && ((Sprite(k).table1570() + 64) & 0x7F) == 0) {
       Sprite(k).decrementing_table1540() = 63;
     }
     goto LABEL_56;
@@ -7557,8 +7573,8 @@ void GenericSmushedSpriteDraw(uint8 k) {  // 01e700
 
 void Spr03E_PSwitch(uint8 k) {  // 01e75b
   if (Sprite(k).decrementing_table1564() == 1) {
-    ow_players_map[0] = Sprite(k).decrementing_table1564();
-    ow_save_buffer[111] = 1;
+    overworld.players_map()[0] = Sprite(k).decrementing_table1564();
+    overworld.save_buffer()[111] = 1;
     Sprite(k).current_status() = 0;
     ++misc_display_message;
   }
@@ -7847,7 +7863,7 @@ void Spr035_Yoshi(uint8 k) {  // 01ebca
       if (v1 == 1) {
         flag_sprites_locked = 0;
         player.freeze_player_flag() = 0;
-        uint8 tt = misc_intro_level_flag | flag_yoshi_saved | (ow_players_map[player.current_character()] - 1);
+        uint8 tt = misc_intro_level_flag | flag_yoshi_saved | (overworld.players_map()[player.current_character()] - 1);
         if (!tt) {
           ++flag_yoshi_saved;
           misc_display_message = 3;

@@ -443,7 +443,7 @@ error_reading:;
   else if (g_rtl_game_info->game_id == kGameID_SMW)
     g_spc_player = SmwSpcPlayer_Create();
 
-  g_spc_player->initialize(g_spc_player);
+  g_spc_player->initialize();
 
   bool enable_audio = true;
   if (enable_audio) {

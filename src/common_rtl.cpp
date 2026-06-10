@@ -717,8 +717,9 @@ static void RtlResetApuQueue_Locked(void) {
 
 void RtlApuUpload(const uint8 *p) {
   RtlApuLock();
-  if (!g_custom_music) {
-    g_spc_player->upload(g_spc_player, p);
+  if (g_use_my_apu_code) {
+    g_spc_player->upload(p);
+  } else {
     RtlResetApuQueue_Locked();
   }
   RtlApuUnlock();
@@ -726,8 +727,10 @@ void RtlApuUpload(const uint8 *p) {
 
 void RtlApuReset() {
   RtlApuLock();
-  g_spc_player->initialize(g_spc_player);
-  apu_reset(g_snes->apu);
+  if (g_use_my_apu_code)
+    g_spc_player->initialize();
+  else
+    apu_reset(g_snes->apu);
   RtlResetApuQueue_Locked();
   RtlApuUnlock();
 }
@@ -743,19 +746,17 @@ void RtlRestoreMusicAfterLoad_Locked(bool is_reset) {
     memcpy(g_spc_player->ram, g_snes->apu->ram, 65536);
     memcpy(g_spc_player->input_ports, g_snes->apu->inPorts, 4);
     memcpy(g_spc_player->dsp->ram, g_snes->apu->dsp->ram, sizeof(Dsp) - offsetof(Dsp, ram));
-    g_spc_player->copy_vars(g_spc_player, false);
+    g_spc_player->copy_vars(false);
   }
   if (is_reset) {
-    g_spc_player->initialize(g_spc_player);
+    g_spc_player->initialize();
   }
   RtlResetApuQueue_Locked();
 }
 
 void RtlSaveMusicStateToRam_Locked(void) {
   if (g_use_my_apu_code) {
-    SpcPlayer *spc_player = g_spc_player;
-
-    g_spc_player->copy_vars(g_spc_player, true);
+    g_spc_player->copy_vars(true);
     memcpy(g_snes->apu->dsp->ram, g_spc_player->dsp->ram, sizeof(Dsp) - offsetof(Dsp, ram));
     memcpy(g_snes->apu->ram, g_spc_player->ram, 65536);
     memcpy(g_snes->apu->inPorts, g_spc_player->input_ports, 4);
@@ -775,7 +776,7 @@ void RtlRenderAudio(int16 *audio_buffer, int samples, int channels) {
       dsp_getSamples(g_snes->apu->dsp, audio_buffer, samples);
     }
   } else {
-    g_spc_player->gen_samples(g_spc_player);
+    g_spc_player->gen_samples();
     dsp_getSamples(g_spc_player->dsp, audio_buffer, samples);
   }
 
