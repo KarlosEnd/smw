@@ -38,6 +38,13 @@ struct LevelLoader_t {
     uint8* layer2_tiles_hi() { return blocks_layer2_tiles_hi; }
     uint8* map16_table_lo() { return blocks_map16_table_lo; }
     uint8* map16_table_hi() { return blocks_map16_table_hi; }
+
+    // ----------------------------------------------------
+    // OOP behavior methods (implemented in oop_facade.cpp)
+    // ----------------------------------------------------
+    void ProcessExtendedObject();
+    void ProcessTilesetObject();
+    void GenerateTile();
 };
 
 extern LevelLoader_t level;

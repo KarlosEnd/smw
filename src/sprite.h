@@ -82,6 +82,15 @@ struct Sprite {
         ypos_lo() = y & 0xFF;
         ypos_hi() = y >> 8;
     }
+
+    void set_xypos(uint16 x, uint16 y) {
+        set_xpos(x);
+        set_ypos(y);
+    }
+
+    void add_xpos(uint16 x);
+    void add_ypos(uint16 y);
+    void add_xypos(uint16 x, uint16 y);
 };
 
 

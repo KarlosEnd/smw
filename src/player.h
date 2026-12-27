@@ -87,6 +87,20 @@ struct Player_t {
     uint8& riding_yoshi_flag() { return (*(uint8*)(g_ram+0x187A)); }
     uint8& relative_yposition_during_screen_shake() { return (*(uint8*)(g_ram+0x188B)); }
     uint8& star_kill_count() { return (*(uint8*)(g_ram+0x18D2)); }
+
+    // ----------------------------------------------------
+    // OOP behavior methods (implemented in oop_facade.cpp)
+    // ----------------------------------------------------
+    void UpdateState();
+    void HandlePhysics();
+    void CheckPitFall();
+    void HandleEndOfLevel();
+    void HandleLRScrolling();
+    void ResetLevelCollision();
+    void Hurt();
+    void Kill();
+    void KillAndDisableButtons();
+    void SetHurtAnimationTimer(uint8 a);
 };
 
 extern Player_t player;

@@ -181,6 +181,7 @@
     <ClCompile Include="smw_rtl.cpp" />
     <ClCompile Include="entity.cpp" />
     <ClCompile Include="entity_sprites.cpp" />
+    <ClCompile Include="oop_facade.cpp" />
     <ClCompile Include="snes\apu.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Disabled</Optimization>
@@ -259,6 +260,7 @@
     <ClInclude Include="counters.h" />
     <ClInclude Include="entity.h" />
     <ClInclude Include="ext_sprite.h" />
+    <ClInclude Include="game.h" />
     <ClInclude Include="game_flags.h" />
     <ClInclude Include="game_modes.h" />
     <ClInclude Include="graphics.h" />

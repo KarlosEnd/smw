@@ -47,6 +47,14 @@ struct Overworld_t {
     uint8* byte_7EE000() { return ow_byte_7EE000; }
     uint8* layer2_event_tiles() { return ow_layer2_event_tiles; }
     uint8* layer2_tiles() { return ow_layer2_tiles; }
+
+    // ----------------------------------------------------
+    // OOP behavior methods (implemented in oop_facade.cpp)
+    // ----------------------------------------------------
+    void UpdateProcess();
+    void SwitchBetweenSubmaps();
+    void ActivateEvents();
+    void ProcessSprite(uint8 k);
 };
 
 extern Overworld_t overworld;

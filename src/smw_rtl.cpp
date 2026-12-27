@@ -66,16 +66,15 @@ bool g_lunar_magic;
 
 
 void AddSprXPos(uint8 k, uint16 x) {
-  AddHiLo(&Sprite(k).xpos_hi(), &Sprite(k).xpos_lo(), x);
+  Sprite(k).add_xpos(x);
 }
 
 void AddSprYPos(uint8 k, uint16 y) {
-  AddHiLo(&Sprite(k).ypos_hi(), &Sprite(k).ypos_lo(), y);
+  Sprite(k).add_ypos(y);
 }
 
 void AddSprXYPos(uint8 k, uint16 x, uint16 y) {
-  AddHiLo(&Sprite(k).xpos_hi(), &Sprite(k).xpos_lo(), x);
-  AddHiLo(&Sprite(k).ypos_hi(), &Sprite(k).ypos_lo(), y);
+  Sprite(k).add_xypos(x, y);
 }
 
 uint16 GetSprXPos(uint8 k) {
@@ -95,8 +94,7 @@ void SetSprYPos(uint8 k, uint16 y) {
 }
 
 void SetSprXYPos(uint8 k, uint16 x, uint16 y) {
-  Sprite(k).set_xpos(x);
-  Sprite(k).set_ypos(y);
+  Sprite(k).set_xypos(x, y);
 }
 
 void SmwSavePlaythroughSnapshot() {
