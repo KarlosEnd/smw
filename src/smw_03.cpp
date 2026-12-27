@@ -5,6 +5,8 @@
 #include "sprite.h"
 #include "ext_sprite.h"
 #include "variables.h"
+#include "bowser_clown_car.h"
+#include "spotlight.h"
 #include "counters.h"
 #include "game_flags.h"
 #include "misc_state.h"
@@ -2411,9 +2413,9 @@ void HandleExtraSprites(uint8 k) {  // 03a118
 }
 
 void Spr0A0_ActivateBowserBattle_Sub(uint8 k) {  // 03a279
-  spra0_bowser_palette_index = kSpr0A0_ActivateBowserBattle_DATA_03A265[(uint8)misc.m7_angle() >> 3];
+  bowser_clown_car.bowser_palette_index() = kSpr0A0_ActivateBowserBattle_DATA_03A265[(uint8)misc.m7_angle() >> 3];
   misc.mode7_tilemap_index() = Sprite(k).table157c() | (Sprite(k).table1570() + 30);
-  spra0_bowser_propeller_anim_frame_counter = (counters.local_frames() >> 1) & 3;
+  bowser_clown_car.bowser_propeller_anim_frame_counter() = (counters.local_frames() >> 1) & 3;
   LOBYTE(mirror.m7_center_xpos()) = -112;
   LOBYTE(mirror.m7_center_ypos()) = -56;
   UpdateMode7SpriteAnimations(k);
@@ -2441,9 +2443,9 @@ void Spr0A0_ActivateBowserBattle_Sub(uint8 k) {  // 03a279
       Sprite(k).decrementing_table1558() = 12;
     Spr0A0_ActivateBowserBattle_03B078(k);
     if (Sprite(k).table151c() != 9) {
-      spra0_bowser_clown_car_face_anim_frame = 0;
+      bowser_clown_car.bowser_clown_car_face_anim_frame() = 0;
       if (Sprite(k).decrementing_table1558())
-        ++spra0_bowser_clown_car_face_anim_frame;
+        ++bowser_clown_car.bowser_clown_car_face_anim_frame();
     }
     if (Spr0A0_ActivateBowserBattle_ReturnsTwice_03A5AD(k))
       return;
@@ -2615,7 +2617,7 @@ uint8 Spr0A0_ActivateBowserBattle_ReturnsTwice_03A661(uint8 k) {  // 03a661
       ++HIBYTE(misc.m7_rotation());
     if (v4 >= 0x40) {
       Sprite(k).table1570() = 12;
-      spra0_bowser_clown_car_face_anim_frame = 2;
+      bowser_clown_car.bowser_clown_car_face_anim_frame() = 2;
     } else {
       Spr0A0_ActivateBowserBattle_03A6AC(k);
     }
@@ -2628,7 +2630,7 @@ void Spr0A0_ActivateBowserBattle_03A6AC(uint8 k) {  // 03a6ac
   if ((counters.global_frames() & 4) != 0)
     v1 = 18;
   Sprite(k).table1570() = v1;
-  spra0_bowser_clown_car_face_anim_frame = 2;
+  bowser_clown_car.bowser_clown_car_face_anim_frame() = 2;
 }
 
 void DespawnNonBossSprites() {  // 03a6c8
@@ -2830,7 +2832,7 @@ void Spr0A0_ActivateBowserBattle_State08_Phase2(uint8 k) {  // 03ab21
 }
 
 void Spr0A0_ActivateBowserBattle_State09_Phase3(uint8 k) {  // 03ab64
-  spra0_bowser_clown_car_face_anim_frame = 3;
+  bowser_clown_car.bowser_clown_car_face_anim_frame() = 3;
   Spr0A0_ActivateBowserBattle_03A4FD(k);
   Spr0A0_ActivateBowserBattle_03A4D2(k);
   Spr0A0_ActivateBowserBattle_03A4ED(k);
@@ -2880,7 +2882,7 @@ void Spr0A0_ActivateBowserBattle_State06_DropPeachAndFlyOff(uint8 k) {  // 03ac0
   Spr0A0_ActivateBowserBattle_03A6AC(k);
   if (Sprite(k).decrementing_table154c() == 1) {
     player.current_state() = 11;
-    ++spra0_bowser_end_of_battle_flag;
+    ++bowser_clown_car.bowser_end_of_battle_flag();
     palettes.background_color() = 0;
     player.current_layer_priority() = 3;
     Spr0A0_ActivateBowserBattle_03AC63(k);
@@ -3346,7 +3348,7 @@ void Spr0A0_ActivateBowserBattle_Draw() {  // 03b43c
 }
 
 void Spr0A0_ActivateBowserBattle_DrawItemBox() {  // 03b44f
-  if (spra0_bowser_end_of_battle_flag)
+  if (bowser_clown_car.bowser_end_of_battle_flag())
     player.current_item_box() = 0;
   if (player.current_item_box()) {
     uint8 v0; v0 = 3;
@@ -3367,9 +3369,9 @@ void Spr0A0_ActivateBowserBattle_DrawItemBox() {  // 03b44f
 void Spr0A0_ActivateBowserBattle_DrawCastleRoof() {  // 03b4ac
   uint8 v0; v0 = -68;
   uint8 r1; r1 = 0;
-  uint8 r15; r15 = spra0_bowser_end_of_battle_flag;
+  uint8 r15; r15 = bowser_clown_car.bowser_end_of_battle_flag();
   int8 v1; v1 = 16;
-  if (spra0_bowser_end_of_battle_flag) {
+  if (bowser_clown_car.bowser_end_of_battle_flag()) {
     v0 = -112;
     v1 = 15;
   }
@@ -3800,62 +3802,62 @@ void Spr0C6_Spotlight(uint8 k) {  // 03c4dc
   palettes.background_color() = PAIR16(kSpr0C6_Spotlight_DATA_03C4DA[v2], kSpr0C6_Spotlight_DATA_03C4D8[v2]);
   if (!game_flags.sprites_locked()) {
     if (!game_flags.skip_spotlight_init()) {
-      sprc6_spotlight_left_bottom_x = 0;
-      sprc6_spotlight_right_bottom_x = -112;
-      sprc6_spotlight_left_top_x = 120;
-      sprc6_spotlight_right_top_x = -121;
+      sprc6.spotlight_left_bottom_x() = 0;
+      sprc6.spotlight_right_bottom_x() = -112;
+      sprc6.spotlight_left_top_x() = 120;
+      sprc6.spotlight_right_top_x() = -121;
       unusedram_7e1486[0] = 1;
-      sprc6_spotlight_dir = 0;
+      sprc6.spotlight_dir() = 0;
       ++game_flags.skip_spotlight_init();
     }
-    sprc6_spotlight_left_bottom_x += kSpr0C6_Spotlight_DATA_03C48F[sprc6_spotlight_dir];
-    sprc6_spotlight_right_bottom_x += kSpr0C6_Spotlight_DATA_03C48F[sprc6_spotlight_dir];
-    if (sprc6_spotlight_right_bottom_x == kSpr0C6_Spotlight_DATA_03C491[sprc6_spotlight_dir])
-      sprc6_spotlight_dir = (sprc6_spotlight_dir + 1) & 1;
+    sprc6.spotlight_left_bottom_x() += kSpr0C6_Spotlight_DATA_03C48F[sprc6.spotlight_dir()];
+    sprc6.spotlight_right_bottom_x() += kSpr0C6_Spotlight_DATA_03C48F[sprc6.spotlight_dir()];
+    if (sprc6.spotlight_right_bottom_x() == kSpr0C6_Spotlight_DATA_03C491[sprc6.spotlight_dir()])
+      sprc6.spotlight_dir() = (sprc6.spotlight_dir() + 1) & 1;
     if ((counters.global_frames() & 3) == 0) {
       uint8 v3; v3 = 0;
-      sprc6_spotlight_left_scanline_x = sprc6_spotlight_left_top_x;
-      uint8 v4; v4 = sprc6_spotlight_left_top_x - sprc6_spotlight_left_bottom_x;
-      if (sprc6_spotlight_left_top_x < sprc6_spotlight_left_bottom_x) {
+      sprc6.spotlight_left_scanline_x() = sprc6.spotlight_left_top_x();
+      uint8 v4; v4 = sprc6.spotlight_left_top_x() - sprc6.spotlight_left_bottom_x();
+      if (sprc6.spotlight_left_top_x() < sprc6.spotlight_left_bottom_x()) {
         v3 = 1;
-        v4 = sprc6_spotlight_left_bottom_x - sprc6_spotlight_left_top_x;
+        v4 = sprc6.spotlight_left_bottom_x() - sprc6.spotlight_left_top_x();
       }
-      sprc6_spotlight_left_side_w = v4;
-      sprc6_spotlight_bottom_left_window_pos_relative_to_top = v3;
-      sprc6_spotlight_shift_left = 0;
+      sprc6.spotlight_left_side_w() = v4;
+      sprc6.spotlight_bottom_left_window_pos_relative_to_top() = v3;
+      sprc6.spotlight_shift_left() = 0;
       uint8 v5; v5 = 0;
-      sprc6_spotlight_right_scanline_x = sprc6_spotlight_right_top_x;
-      uint8 v6; v6 = sprc6_spotlight_right_top_x - sprc6_spotlight_right_bottom_x;
-      if (sprc6_spotlight_right_top_x < sprc6_spotlight_right_bottom_x) {
+      sprc6.spotlight_right_scanline_x() = sprc6.spotlight_right_top_x();
+      uint8 v6; v6 = sprc6.spotlight_right_top_x() - sprc6.spotlight_right_bottom_x();
+      if (sprc6.spotlight_right_top_x() < sprc6.spotlight_right_bottom_x()) {
         v5 = 1;
-        v6 = sprc6_spotlight_right_bottom_x - sprc6_spotlight_right_top_x;
+        v6 = sprc6.spotlight_right_bottom_x() - sprc6.spotlight_right_top_x();
       }
-      sprc6_spotlight_width_right_side_w = v6;
-      sprc6_spotlight_bottom_right_window_pos_relative_to_top = v5;
-      sprc6_spotlight_shift_right = 0;
+      sprc6.spotlight_width_right_side_w() = v6;
+      sprc6.spotlight_bottom_right_window_pos_relative_to_top() = v5;
+      sprc6.spotlight_shift_right() = 0;
       uint8 r15; r15 = Sprite(k).table00c2();
       for (uint16 j = 0; j != 448; j += 2) {
         if (j < 0x5F)
           goto LABEL_31;
-        uint16 t; t = sprc6_spotlight_left_side_w + sprc6_spotlight_shift_left;
-        sprc6_spotlight_shift_left += sprc6_spotlight_left_side_w;
+        uint16 t; t = sprc6.spotlight_left_side_w() + sprc6.spotlight_shift_left();
+        sprc6.spotlight_shift_left() += sprc6.spotlight_left_side_w();
         if (t >= 0xcf) {
-          sprc6_spotlight_shift_left = t - 0xcf;
-          ++sprc6_spotlight_left_scanline_x;
-          if (!sprc6_spotlight_bottom_left_window_pos_relative_to_top)
-            sprc6_spotlight_left_scanline_x -= 2;
+          sprc6.spotlight_shift_left() = t - 0xcf;
+          ++sprc6.spotlight_left_scanline_x();
+          if (!sprc6.spotlight_bottom_left_window_pos_relative_to_top())
+            sprc6.spotlight_left_scanline_x() -= 2;
         }
-        uint16 v11; v11 = sprc6_spotlight_width_right_side_w + sprc6_spotlight_shift_right;
-        sprc6_spotlight_shift_right += sprc6_spotlight_width_right_side_w;
+        uint16 v11; v11 = sprc6.spotlight_width_right_side_w() + sprc6.spotlight_shift_right();
+        sprc6.spotlight_shift_right() += sprc6.spotlight_width_right_side_w();
         if (v11 >= 0xcf) {
-          sprc6_spotlight_shift_right = v11 - 0xcf;
-          ++sprc6_spotlight_right_scanline_x;
-          if (!sprc6_spotlight_bottom_right_window_pos_relative_to_top)
-            sprc6_spotlight_right_scanline_x -= 2;
+          sprc6.spotlight_shift_right() = v11 - 0xcf;
+          ++sprc6.spotlight_right_scanline_x();
+          if (!sprc6.spotlight_bottom_right_window_pos_relative_to_top())
+            sprc6.spotlight_right_scanline_x() -= 2;
         }
         if (r15) {
-          misc.hdmawindow_effect_table()[j] = sprc6_spotlight_left_scanline_x;
-          misc.hdmawindow_effect_table()[j + 1] = sprc6_spotlight_right_scanline_x;
+          misc.hdmawindow_effect_table()[j] = sprc6.spotlight_left_scanline_x();
+          misc.hdmawindow_effect_table()[j + 1] = sprc6.spotlight_right_scanline_x();
         } else LABEL_31: {
           misc.hdmawindow_effect_table()[j] = 1;
           misc.hdmawindow_effect_table()[j + 1] = 0;
@@ -4555,7 +4557,7 @@ void UpdateMode7SpriteAnimations(uint8 k_in) {  // 03dedf
   uint16 v1; v1 = 3;
   uint16 v2; v2 = *(uint16 *)&misc.nmito_use_flag() >> 1;
   if (misc.nmito_use_flag() & 1) {
-    int v3; v3 = (uint16)(2 * (spra0_bowser_propeller_anim_frame_counter & 3)) >> 1;
+    int v3; v3 = (uint16)(2 * (bowser_clown_car.bowser_propeller_anim_frame_counter() & 3)) >> 1;
     *(uint16 *)&misc.mode7_boss_tilemap()[1] = kUpdateMode7SpriteAnimations_DATA_03DEBF[v3];
     *(uint16 *)&misc.mode7_boss_tilemap()[3] = kUpdateMode7SpriteAnimations_DATA_03DEC7[v3];
     *(uint16 *)&misc.mode7_boss_tilemap()[5] = kUpdateMode7SpriteAnimations_DATA_03DECF[v3];
@@ -4598,7 +4600,7 @@ LABEL_6:
     if (r2w == 8)
       v2 = 864;
     if (r2w == 10)
-      v2 = kUpdateMode7SpriteAnimations_DATA_03DED7[(uint16)(2 * (spra0_bowser_clown_car_face_anim_frame & 3)) >> 1];
+      v2 = kUpdateMode7SpriteAnimations_DATA_03DED7[(uint16)(2 * (bowser_clown_car.bowser_clown_car_face_anim_frame() & 3)) >> 1];
     k = r2w - 1;
   } while ((int16)(r2w - 1) >= 0);
 }
@@ -4621,7 +4623,7 @@ void Spr0A0_ActivateBowserBattle_UpdatePaletteAndLightningAnimation() {  // 03df
   uint8 v3; v3 = palettes.lightning_flash_color_index();
   if (palettes.lightning_flash_color_index())
     goto LABEL_7;
-  if (spra0_bowser_end_of_battle_flag) {
+  if (bowser_clown_car.bowser_end_of_battle_flag()) {
     v4 = palettes.background_color();
 LABEL_10:
     *(uint16 *)&palettes.dynamic_palette_colors()[v2] = v4;
@@ -4645,7 +4647,7 @@ LABEL_7:
     }
   }
 LABEL_11:;
-  uint8 v6; v6 = kSpr0A0_ActivateBowserBattle_BowserPaletteTableIndex[spra0_bowser_palette_index];
+  uint8 v6; v6 = kSpr0A0_ActivateBowserBattle_BowserPaletteTableIndex[bowser_clown_car.bowser_palette_index()];
   uint8 r0; r0 = 14;
   do {
     palettes.dynamic_palette_colors()[v2++ + 2] = *((uint8 *)kGlobalPalettes_Bowser + v6++);

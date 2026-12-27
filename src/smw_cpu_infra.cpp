@@ -4,6 +4,7 @@
 #include "entity.h"
 #include "snes/snes.h"
 #include "variables.h"
+#include "lunar_magic.h"
 #include "misc_state.h"
 #include "mirror.h"
 #include "overworld_sprite.h"
@@ -193,7 +194,7 @@ uint32 PatchBugs_SMW1(void) {
         return buffer_tilemap_L1_1 + 0xB0EB - 0xB07A;
     } else if (FixBugHook(LmFunc_UpdateTilemapD_1 + 0xB2B4 - 0xB28B)) {
       static const uint16 kLm10B483[2] = {0, 14};
-      g_cpu->a = kLm10B483[lm_arr1831b[3] >> 1] + ((int16)mirror.current_layer2_ypos() >> 4);
+      g_cpu->a = kLm10B483[lm.arr1831b()[3] >> 1] + ((int16)mirror.current_layer2_ypos() >> 4);
       if (sign16(g_cpu->a))
         return LmFunc_UpdateTilemapD_1 + 0xB33E - 0xB28B;
     }

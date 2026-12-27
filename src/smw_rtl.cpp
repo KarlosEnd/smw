@@ -22,6 +22,13 @@
 #include "counters.h"
 #include "misc_state.h"
 #include "sprite_state.h"
+#include "lunar_magic.h"
+#include "players.h"
+#include "spotlight.h"
+#include "boo_ring.h"
+#include "bowser_clown_car.h"
+#include "switch_block.h"
+#include "pointers.h"
 
 Player_t player;
 LevelLoader_t level;
@@ -39,6 +46,13 @@ GameFlags_t game_flags;
 Counters_t counters;
 MiscState_t misc;
 SpriteState_t sprites;
+LunarMagic_t lm;
+PlayersArray_t players;
+SpotlightState_t sprc6;
+BooRingState_t boo_ring;
+BowserClownCarState_t bowser_clown_car;
+SwitchBlockEvent_t switch_block;
+GamePointers_t pointers;
 
 
 const uint8 *ptr_layer1_data;

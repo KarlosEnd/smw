@@ -7,6 +7,8 @@
 #include "cluster_sprite.h"
 #include "bounce_sprite.h"
 #include "variables.h"
+#include "lunar_magic.h"
+#include "boo_ring.h"
 #include "counters.h"
 #include "game_flags.h"
 #include "misc_state.h"
@@ -2921,7 +2923,7 @@ uint8 HandleExtendedSpriteLevelColl_02A611(uint8 k, uint8 r15, ExtCollOut *out) 
       r0 = t;
       r2 = t >> 8;
       if (g_lunar_magic) {
-        if (t >= lm_level_height)
+        if (t >= lm.level_height())
           return 0;
       } else {
         if ((uint8)(r0 - mirror.current_layer1_ypos()) >= 0xF0)
@@ -3099,7 +3101,7 @@ bool LoadOneSprite(const uint8 *p, uint8 k, PointU16 pt) {
   Sprite(v10).xoffscreen_flag() = 1;
   spr_decrementing_table1fe2[v10] = 4;
   if (g_lunar_magic && r5 == 0x7b) {
-    Sprite(v10).table187b() = lm_var_0054 & 0xd;
+    Sprite(v10).table187b() = lm.var_0054() & 0xd;
   }
   return false;
 }
@@ -3181,7 +3183,7 @@ void Spr0E1_LoadBooCeiling(uint8 k, uint8 a, PointU16 pt, uint8 r2, const uint8 
     break;
   default:
     if (a >= 0xE2) {
-      if (cluster_spr04_boo_ring_index < 2) {
+      if (boo_ring.boo_ring_index() < 2) {
         uint8 v7; v7 = 1;
         if (a != 0xE2)
           v7 = -1;
@@ -3190,26 +3192,26 @@ void Spr0E1_LoadBooCeiling(uint8 k, uint8 a, PointU16 pt, uint8 r2, const uint8 
         for (uint8 n = 19; (n & 0x80) == 0; --n) {
           if (!ClusterSprite(n).spriteid()) {
             ClusterSprite(n).spriteid() = 4;
-            ClusterSprite(n).table0f86() = cluster_spr04_boo_ring_index;
+            ClusterSprite(n).table0f86() = boo_ring.boo_ring_index();
             ClusterSprite(n).table0f72() = r14;
             uint8 v9; v9 = r15;
             ClusterSprite(n).table0f4a() = r15;
             r15 = 0;
             if (v9) {
-              uint8 v11; v11 = cluster_spr04_boo_ring_index;
+              uint8 v11; v11 = boo_ring.boo_ring_index();
               uint8 v18; v18 = *edata;
-              *(&cluster_spr04_boo_ring1_center_ypos_lo + v11) = v18 & 0xF0;
-              *(&cluster_spr04_boo_ring1_center_ypos_hi + v11) = v18 & 1;
-              *(&cluster_spr04_boo_ring1_center_xpos_lo + v11) = pt.x;
-              *(&cluster_spr04_boo_ring1_center_xpos_hi + v11) = pt.x >> 8;
-              *(&cluster_spr04_boo_ring1_offscreen_flag + v11) = 0;
-              *(&cluster_spr04_boo_ring_unused_ring1_level_list_index + v11) = r2;
+              *(&boo_ring.boo_ring1_center_ypos_lo() + v11) = v18 & 0xF0;
+              *(&boo_ring.boo_ring1_center_ypos_hi() + v11) = v18 & 1;
+              *(&boo_ring.boo_ring1_center_xpos_lo() + v11) = pt.x;
+              *(&boo_ring.boo_ring1_center_xpos_hi() + v11) = pt.x >> 8;
+              *(&boo_ring.boo_ring1_offscreen_flag() + v11) = 0;
+              *(&boo_ring.boo_ring_unused_ring1_level_list_index() + v11) = r2;
             }
             if ((--r14 & 0x80) != 0)
               break;
           }
         }
-        ++cluster_spr04_boo_ring_index;
+        ++boo_ring.boo_ring_index();
       }
     } else {
       for (uint8 ii = 19; (ii & 0x80) == 0; --ii) {
@@ -3222,7 +3224,7 @@ void Spr0E1_LoadBooCeiling(uint8 k, uint8 a, PointU16 pt, uint8 r2, const uint8 
         uint8 v6; v6 = (misc.random_byte2() & 0x3F) + 8;
         SetHiLo(&ClusterSprite(ii).ypos_hi(), &ClusterSprite(ii).ypos_lo(), mirror.current_layer1_ypos() + v6);
       }
-      ++cluster_spr04_boo_ring_index;
+      ++boo_ring.boo_ring_index();
     }
     break;
   }
@@ -4080,7 +4082,7 @@ void CheckBerryTileCollisionWithYoshiTongue(CollInfo *ci) {  // 02b9fa
   uint8 r15; r15 = 0;
   uint8 r4; r4 = ci->r1 & 0xF0;
   uint16 r9r1 = PAIR16(ci->r9, ci->r1);
-  if (r9r1 < (g_lunar_magic ? lm_level_height : 0x200)) {
+  if (r9r1 < (g_lunar_magic ? lm.level_height() : 0x200)) {
     uint8 r13; r13 = ci->r9;
     HIBYTE(yoshi.ypos()) = ci->r9;
     if (ci->r8 < misc.screens_in_lvl()) {
@@ -5429,7 +5431,7 @@ void Spr035_Yoshi_02D0E6(uint8 k) {  // 02d0e6
   LOBYTE(yoshi.ypos()) = t;
   t &= 0xfff0;
   uint8 r0; r0 = t;
-  if (t < (g_lunar_magic ? lm_level_height : 0x200)) {
+  if (t < (g_lunar_magic ? lm.level_height() : 0x200)) {
     uint8 r2; r2 = t >> 8;
     HIBYTE(yoshi.ypos()) = t >> 8;
     uint8 v2; v2 = Sprite(k).table157c();
@@ -7767,19 +7769,19 @@ void ClusterSpr07_ReappearingBoo(uint8 k) {  // 02f83d
   if (!k) {
     --sprites.disappearing_boo_frame_counter();
     if (!v1) {
-      ++cluster_spr04_boo_ring_index;
+      ++boo_ring.boo_ring_index();
       sprites.disappearing_boo_frame_counter() = -1;
     }
   }
   if (!v1) {
     if (timers.disappearing_sprite()) {
       ClusterSprite(k).spriteid() = 0;
-      cluster_spr04_boo_ring_index = 0;
+      boo_ring.boo_ring_index() = 0;
       return;
     }
     uint8 r0; r0 = ClusterSprite(k).table1e66();
     uint8 r1; r1 = ClusterSprite(k).table1e52();
-    if ((cluster_spr04_boo_ring_index & 1) == 0) {
+    if ((boo_ring.boo_ring_index() & 1) == 0) {
       r0 = ClusterSprite(k).table1e8e();
       r1 = ClusterSprite(k).table1e7a();
     }
@@ -7898,23 +7900,23 @@ void ClusterSpr05_CandleFlame(uint8 k) {  // 02fa16
 
 void ClusterSpr04_BooRing(uint8 k) {  // 02fa98
   uint8 v1; v1 = ClusterSprite(k).table0f86();
-  if (*(&cluster_spr04_boo_ring1_offscreen_flag + v1)) {
+  if (*(&boo_ring.boo_ring1_offscreen_flag() + v1)) {
     ClusterSprite(k).spriteid() = 0;
   } else {
     if (!game_flags.sprites_locked()) {
       int8 v2; v2 = ClusterSprite(k).table0f4a();
       if (v2) {
-        SetHiLo((&cluster_spr04_boo_ring1_angle_hi + v1), (&cluster_spr04_boo_ring1_angle_lo + v1),
-          PAIR16(*(&cluster_spr04_boo_ring1_angle_hi + v1), *(&cluster_spr04_boo_ring1_angle_lo + v1)) + (int8)v2 & 0x1ff);
-        uint16 r0w = PAIR16(*(&cluster_spr04_boo_ring1_center_xpos_hi + v1), *(&cluster_spr04_boo_ring1_center_xpos_lo + v1));
+        SetHiLo((&boo_ring.boo_ring1_angle_hi() + v1), (&boo_ring.boo_ring1_angle_lo() + v1),
+          PAIR16(*(&boo_ring.boo_ring1_angle_hi() + v1), *(&boo_ring.boo_ring1_angle_lo() + v1)) + (int8)v2 & 0x1ff);
+        uint16 r0w = PAIR16(*(&boo_ring.boo_ring1_center_xpos_hi() + v1), *(&boo_ring.boo_ring1_center_xpos_lo() + v1));
         if ((uint16)(r0w - mirror.current_layer1_xpos() + 128) >= 0x200) {
-          *(&cluster_spr04_boo_ring1_offscreen_flag + v1) = 1;
-          sprites.load_status()[*(&cluster_spr04_boo_ring_unused_ring1_level_list_index + v1)] = 0;
-          --cluster_spr04_boo_ring_index;
+          *(&boo_ring.boo_ring1_offscreen_flag() + v1) = 1;
+          sprites.load_status()[*(&boo_ring.boo_ring_unused_ring1_level_list_index() + v1)] = 0;
+          --boo_ring.boo_ring_index();
         }
       }
     }
-    uint16 r0w = PAIR16(*(&cluster_spr04_boo_ring1_angle_hi + v1), *(&cluster_spr04_boo_ring1_angle_lo + v1)) +
+    uint16 r0w = PAIR16(*(&boo_ring.boo_ring1_angle_hi() + v1), *(&boo_ring.boo_ring1_angle_lo() + v1)) +
         kClusterSpr04_BooRing_DATA_02FA84[ClusterSprite(k).table0f72()] & 0x1ff;
     uint16 r2w = (r0w + 128) & 0x1FF;
     uint16 r4w = kCircleCoordinates[(uint8)r0w];
@@ -7935,9 +7937,9 @@ void ClusterSpr04_BooRing(uint8 k) {  // 02fa98
     uint8 yy = ((r2w >> 8) & 1) ? -v8 : v8;
     uint8 v11; v11 = ClusterSprite(k).table0f86();
     SetHiLo(&ClusterSprite(k).xpos_hi(), &ClusterSprite(k).xpos_lo(),
-        PAIR16(*(&cluster_spr04_boo_ring1_center_xpos_hi + v11), *(&cluster_spr04_boo_ring1_center_xpos_lo + v11)) + (int8)r4w);
+        PAIR16(*(&boo_ring.boo_ring1_center_xpos_hi() + v11), *(&boo_ring.boo_ring1_center_xpos_lo() + v11)) + (int8)r4w);
     SetHiLo(&ClusterSprite(k).ypos_hi(), &ClusterSprite(k).ypos_lo(),
-        PAIR16(*(&cluster_spr04_boo_ring1_center_ypos_hi + v11), *(&cluster_spr04_boo_ring1_center_ypos_lo + v11)) + (int8)yy);
+        PAIR16(*(&boo_ring.boo_ring1_center_ypos_hi() + v11), *(&boo_ring.boo_ring1_center_ypos_lo() + v11)) + (int8)yy);
     ClusterSpr03_BooCeiling_02FC8D(k);
     ClusterSpr04_BooRing_02FBB0(k);
   }

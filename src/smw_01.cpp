@@ -7,6 +7,7 @@
 #include "ext_sprite.h"
 #include "cluster_sprite.h"
 #include "variables.h"
+#include "lunar_magic.h"
 #include "counters.h"
 #include "game_flags.h"
 #include "misc_state.h"
@@ -2084,7 +2085,7 @@ uint8 HandleNormalSpriteLevelColl_01944D(uint8 k, uint8 j, PointU16 *pt_out) {  
 LABEL_9:
     sprites.distance_to_snap_down_to_nearest_tile() = 0;
     if (HAS_LM_FEATURE(kLmFeature_EnemyCollTweak)) {
-      level.currently_processed_map16_tile_lo() = lm_word_7E145E & 4 ? 0x25 : 0;
+      level.currently_processed_map16_tile_lo() = lm.word_7E145E() & 4 ? 0x25 : 0;
     } else {
       level.currently_processed_map16_tile_lo() = 0;
     }
@@ -2092,7 +2093,7 @@ LABEL_9:
   }
   uint16 r12w = GetSprYPos(k) + kHandleNormalSpriteLevelColl_SpriteObjClippingY[j];
   pt_out->y = r12w;
-  if (r12w >= (g_lunar_magic ? lm_level_height : 0x1B0))
+  if (r12w >= (g_lunar_magic ? lm.level_height() : 0x1B0))
     goto LABEL_9;
   pt_out->x = GetSprXPos(k) + kHandleNormalSpriteLevelColl_SpriteObjClippingX[j];
   int xx; xx = pt_out->x >> 8;

@@ -2,6 +2,7 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "variables.h"
+#include "lunar_magic.h"
 #include "game_flags.h"
 #include "misc_state.h"
 #include "level.h"
@@ -1058,7 +1059,7 @@ uint8 HandleHorizontalSubScreenCrossingForCurrentObject(uint8 j, uint8 a) {  // 
 uint8 HandleHorizontalSubScreenCrossingForCurrentObject_Entry2(uint8 j) {  // 0da95d
   uint8 result = j + 1;
   if ((result & 0xF) == 0) {
-    ptr_lo_map16_data += (g_lunar_magic ? lm_level_height : 0x1b0);
+    ptr_lo_map16_data += (g_lunar_magic ? lm.level_height() : 0x1b0);
     ++level.screen_to_place_next_object();
     result = level.sub_scr_pos() & 0xF0;
   }
@@ -1107,13 +1108,13 @@ uint8 GoDownRightAndUpdateLevelDataPointerInObjects() {  // 0da9b4
 }
 
 void GoBackOneScreenAndUpdateLevelDataPointerInObjects() {  // 0da9d6
-  ptr_lo_map16_data -= (g_lunar_magic ? lm_level_height : 0x1b0);
+  ptr_lo_map16_data -= (g_lunar_magic ? lm.level_height() : 0x1b0);
   ptr_lo_map16_data_bak = ptr_lo_map16_data;
   --level.screen_to_place_next_object();
 }
 
 void GoForwardOneScreenAndUpdateLevelDataPointerInObjects() {  // 0da9ef
-  ptr_lo_map16_data += (g_lunar_magic ? lm_level_height : 0x1b0);
+  ptr_lo_map16_data += (g_lunar_magic ? lm.level_height() : 0x1b0);
   ptr_lo_map16_data_bak = ptr_lo_map16_data;
   ++level.screen_to_place_next_object();
 }

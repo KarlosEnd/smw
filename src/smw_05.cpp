@@ -4,6 +4,9 @@
 #include "player.h"
 #include "sprite.h"
 #include "variables.h"
+#include "lunar_magic.h"
+#include "players.h"
+#include "pointers.h"
 #include "counters.h"
 #include "game_flags.h"
 #include "misc_state.h"
@@ -336,7 +339,7 @@ void LoadSublevel() {  // 05801e
     level.layer2_tiles_lo()[i + 512] = 37;
   }
   level.screen_to_place_current_object() = 0;
-  lm_varB = ptr_layer2_is_bg;
+  lm.varB() = ptr_layer2_is_bg;
   if (ptr_layer2_is_bg & 2) {
     if (!(ptr_layer2_is_bg & 4)) {
       uint8 v1; v1 = ptr_layer2_is_bg >> 4;
@@ -384,7 +387,7 @@ void InitializeLevelLayer1And2Tilemaps() {  // 05809e
       uint16 R0_W = 7;
       uint16 v1; v1 = kCalculateRowOrColumnOfTilemapToUpdate_PipeMap16Ptrs[(camera.layer1_row_column_to_update_right_down() >> 4) & 3];
       do {
-        pointer_map16_tiles[v0 >> 1] = v1;
+        pointers.map16_tiles()[v0 >> 1] = v1;
         v0 += 2;
         v1 += 8;
       } while ((--R0_W & 0x8000) == 0);
@@ -424,7 +427,7 @@ void BufferBGTilemap(uint8 *r13) {  // 058126
   } while (p[R3] != 0xFF || p[R3 + 1] != 0xFF);
   uint16 R0_W = 0x9100;  // kMap16Data_Backgrounds
   for (uint16 i = 0; i != 0x400; i += 2) {
-    pointer_map16_tiles[i >> 1] = R0_W;
+    pointers.map16_tiles()[i >> 1] = R0_W;
     R0_W += 8;
   }
 }
@@ -448,10 +451,10 @@ void InitializeMap16Pointers() {  // 0581fb
       bool v2; v2 = __CFSHL__(r12, 1);
       r12 *= 2;
       if (v2) {
-        pointer_map16_tiles[v1 >> 1] = R2_W;
+        pointers.map16_tiles()[v1 >> 1] = R2_W;
         R2_W += 8;
       } else {
-        pointer_map16_tiles[v1 >> 1] = R0_W;
+        pointers.map16_tiles()[v1 >> 1] = R0_W;
         R0_W += 8;
       }
       v1 += 2;
@@ -467,13 +470,13 @@ void InitializeMap16Pointers() {  // 0581fb
     uint16 v3; v3 = 904;
     R0_W = 0x8a70;
     for (int16 i = 3; i >= 0; --i) {
-      pointer_map16_tiles[v3 >> 1] = R0_W;
+      pointers.map16_tiles()[v3 >> 1] = R0_W;
       R0_W = R0_W + 8;
       v3 += 2;
     }
     uint16 v6; v6 = 984;
     for (int16 j = 3; j >= 0; --j) {
-      pointer_map16_tiles[v6 >> 1] = R0_W;
+      pointers.map16_tiles()[v6 >> 1] = R0_W;
       R0_W = R0_W + 8;
       v6 += 2;
     }
@@ -610,7 +613,7 @@ void LoadLevelHeader() {  // 0584e3
   if (!counters.sublevels_entered()) {
     counters.timer_hundreds() = kLoadLevelHeader_TimerTable[r0 >> 6];
     if (HAS_LM_FEATURE(kLmFeature_TimerTweaks))
-      lm_timer_var = counters.timer_hundreds();
+      lm.timer_var() = counters.timer_hundreds();
     counters.timer_tens() = 0;
     counters.timer_ones() = 0;
   }
@@ -729,7 +732,7 @@ void CalculateRowOrColumnOfTilemapToUpdate() {  // 05877e
       uint16 R0_W = 7;
       uint16 v2; v2 = kCalculateRowOrColumnOfTilemapToUpdate_PipeMap16Ptrs[v0 >> 1];
       do {
-        pointer_map16_tiles[v1 >> 1] = v2;
+        pointers.map16_tiles()[v1 >> 1] = v2;
         v1 += 2;
         v2 += 8;
       } while ((--R0_W & 0x8000) == 0);
@@ -2157,7 +2160,7 @@ void Layer2SpecialScrolling02_Layer2Smash_05C95B(uint8 k, uint8 j) {  // 05c95b
 }
 
 void ProcessLevelEndRoutines() {  // 05cc07
-  kProcessLevelEndRoutines_Ptrs05CC0E[pointer_current_overworld_process]();
+  kProcessLevelEndRoutines_Ptrs05CC0E[pointers.current_overworld_process()]();
 }
 
 void ShowCourseClearText() {  // 05cc66
@@ -2214,7 +2217,7 @@ void ShowCourseClearText() {  // 05cc66
       break;
     *(uint16 *)&stripe_image_upload_data[j + 64] = 0x38fc;
   }
-  ++pointer_current_overworld_process;
+  ++pointers.current_overworld_process();
   timers.display_bonus_stars() = 40;
   LOBYTE(stripe_image_upload) = stripe_image_upload + 75;
 }
@@ -2241,7 +2244,7 @@ void DisplayCourseClearTextBonusStars() {  // 05cd76
   }
   if ((--timers.wait_before_score_tally() & 0x80) != 0) {
     timers.display_bonus_stars() = counters.bonus_stars_earned();
-    ++pointer_current_overworld_process;
+    ++pointers.current_overworld_process();
     io.sound_ch3() = 17;
   }
 }
@@ -2302,7 +2305,7 @@ void GiveTimeBonusAndBonusStars() {  // 05ceca
   }
   if (!counters.level_end_score_tally() && !counters.bonus_stars_earned()) {
     timers.wait_before_score_tally() = 48;
-    ++*(uint16 *)&pointer_current_overworld_process;
+    ++*(uint16 *)&pointers.current_overworld_process();
     io.sound_ch3() = 18;
   }
   uint8 v4; v4 = 30;
@@ -2455,7 +2458,7 @@ bool LoadLevel() {  // 05d796
     game_flags.layer1_vert_scroll_level_setting() = 1;
   }
   // disable the write to var13CD if LM
-  if (counters.sublevels_entered() || ((g_lunar_magic || (lm_var13CD = r2 >> 4)), game_flags.got_midpoint() = 0,
+  if (counters.sublevels_entered() || ((g_lunar_magic || (lm.var13CD() = r2 >> 4)), game_flags.got_midpoint() = 0,
                                     overworld.current_event_number() = kLoadLevel_DATA_05D608[overworld.level_number_lo()],
                                     (overworld.level_tile_settings()[overworld.level_number_lo()] & 0x40) == 0)) {
     r1 &= 0x1F;
@@ -2571,7 +2574,7 @@ void LoadLevel_05DBAC() {  // 05dbac
 void LoadOverworldLifeCounter() {  // 05dbf2
   for (uint8 i = 8; (i & 0x80) == 0; --i)
     stripe_image_upload_data[i] = kLoadOverworldLifeCounter_DATA_05DBC9[i];
-  PairU16 pair = HexToDec(players_lives[player.current_character() != 0] + 1);
+  PairU16 pair = HexToDec(players.lives()[player.current_character() != 0] + 1);
   int8 v2; v2 = pair.first;
   uint8 v3; v3 = pair.second;
   if ((uint8)v3) {

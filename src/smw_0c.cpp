@@ -4,6 +4,7 @@
 #include "player.h"
 #include "sprite.h"
 #include "variables.h"
+#include "pointers.h"
 #include "counters.h"
 #include "game_flags.h"
 #include "misc_state.h"
@@ -247,7 +248,7 @@ void BufferCreditsBackgrounds_0C944C(uint16 r13w, const uint8 *src) {  // 0c944c
   } while (src[R3] != 0xFF || src[R3 + 1] != 0xFF);
   uint16 r0w = 0x9100;  // kMap16Data_Backgrounds
   for (uint16 i = 0; i != 0x400; i += 2) {
-    pointer_map16_tiles[i >> 1] = r0w;
+    pointers.map16_tiles()[i >> 1] = r0w;
     r0w += 8;
   }
 }
@@ -262,7 +263,7 @@ void BufferCreditsBackgrounds_0C94C0(uint16 mask) {  // 0c94c0
   while (1) {
     do {
       uint16 r2w = p_lo[r4w] | p_hi[r4w] << 8;
-      const uint16 *rp = GetMap16RomAddr(13, pointer_map16_tiles[r2w]);
+      const uint16 *rp = GetMap16RomAddr(13, pointers.map16_tiles()[r2w]);
       uint16 v2; v2 = (4 * r0w) & 0x3F | (2 * ((4 * r0w) & 0xFFC0));
       *(uint16 *)&overworld.layer2_tiles()[v2] = mask & rp[0];
       *(uint16 *)&overworld.layer2_tiles()[v2 + 64] = mask & rp[1];

@@ -2,6 +2,8 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "variables.h"
+#include "lunar_magic.h"
+#include "pointers.h"
 #include "counters.h"
 #include "game_flags.h"
 #include "misc_state.h"
@@ -23,9 +25,9 @@ void LmHook_InitExanimForLevel(void) {
   if (!HAS_LM_FEATURE(kLmFeature_Exanim))
     return;
 
-  lm_var19 = 0xff;
-  lm_varA = 0;
-  lm_one_shot_triggers = 0;
+  lm.var19() = 0xff;
+  lm.varA() = 0;
+  lm.one_shot_triggers() = 0;
   ex_anim_info_0.hdr_size = 0;
   ex_anim_info_1.hdr_size = 0;
   ex_anim_info_2.hdr_size = 0;
@@ -35,49 +37,49 @@ void LmHook_InitExanimForLevel(void) {
   ex_anim_info_6.hdr_size = 0;
   ex_anim_info_7.hdr_size = 0;
 
-  WORD(lm_var3) = 0xffff;
+  WORD(lm.var3()) = 0xffff;
   for (int i = 0; i < 32; i++)
-    lm_exanim_frame_ctr[i] = 0xffff;
+    lm.exanim_frame_ctr()[i] = 0xffff;
 
   if (lunar_magic_FE) {
-    lm_varA |= kLmLevelData3FE00[lunar_magic_FE - 1];
+    lm.varA() |= kLmLevelData3FE00[lunar_magic_FE - 1];
   } else {
-    lm_varA |= 0x10;
+    lm.varA() |= 0x10;
   }
 
-  lm_ptr16.addr = 0;
-  lm_ptr16.bank = 0;
-  lm_varE = 0;
-  lm_varA |= 0x10;
+  lm.ptr16().addr = 0;
+  lm.ptr16().bank = 0;
+  lm.varE() = 0;
+  lm.varA() |= 0x10;
 
   LongPtr pp;
 
   if (lunar_magic_FE && lunar_magic_FE * 3 <= (int)kLmLvlExAnim_SIZE &&
       (pp = *(LongPtr *)(kLmLvlExAnim + (lunar_magic_FE - 1) * 3)).addr != 0) {
 
-    lm_ptr0.bank = pp.bank;
+    lm.ptr0().bank = pp.bank;
     const uint8 *p = kLmExanimBlob(Load24(pp)), *p_org = p;
 
-    lm_custom_triggers = lm_custom_triggers & WORD(p[2]) | WORD(p[4]);
+    lm.custom_triggers() = lm.custom_triggers() & WORD(p[2]) | WORD(p[4]);
     uint16 m = WORD(p[6]);
     p += 8;
 
     for (int i = 0; i < 16; i++, m >>= 1) {
       if (m & 1)
-        lm_exanim_manual_triggers[i] = *p++;
+        lm.exanim_manual_triggers()[i] = *p++;
     }
-    lm_ptr0.addr = pp.addr + (p - p_org);
+    lm.ptr0().addr = pp.addr + (p - p_org);
     if (!p_org[0])
       goto else_2;
 
-    lm_varC = p_org[0] * 2;
-    lm_ptr10.addr = 0;
+    lm.varC() = p_org[0] * 2;
+    lm.ptr10().addr = 0;
   } else {
 else_2:
-    lm_ptr0.addr = 0;
-    lm_ptr0.bank = 0;
-    lm_varC = 0;
-    lm_varA |= 0x20;
+    lm.ptr0().addr = 0;
+    lm.ptr0().bank = 0;
+    lm.varC() = 0;
+    lm.varA() |= 0x20;
   }
   graphics.tile_anim_vramaddress1() = 0;
   graphics.tile_anim_vramaddress2() = 0;
@@ -90,13 +92,13 @@ void LmHook_BeginLoadingLevelDataB(void) {
   if (lunar_magic_FE) {
     uint16 t = kLmLvlInfo[(lunar_magic_FE - 1) * 16];
     uint32 addr = LM_FEATURES->kLmLvlInfo_addr;
-    lm_level_info.addr = addr + (lunar_magic_FE - 1) * 32;
-    lm_level_info.bank = addr >> 16;
-    lm_var9 = 0x41 + (t >> 15);
-    if (lm_varB & 0x1)
+    lm.level_info().addr = addr + (lunar_magic_FE - 1) * 32;
+    lm.level_info().bank = addr >> 16;
+    lm.var9() = 0x41 + (t >> 15);
+    if (lm.varB() & 0x1)
       LmFunc15_DecompressSlot(1);
   } else {
-    lm_var9 = 0xff;
+    lm.var9() = 0xff;
   }
 }
 
@@ -121,18 +123,18 @@ void LmHook_UploadGraphicsFiles(void) {
   LmFunc_UpdateBG12NBA();
 
   // more things here
-  if (lm_var9 == 0x42) {
+  if (lm.var9() == 0x42) {
     LmFunc15_DecompressSlot(0);
   } else {
     if (lunar_magic_FB)
       LmGraphicsDecompress(lunar_magic_FB - 1);
   }
   lunar_magic_FB = 0;
-  lm_var9 = 0;
+  lm.var9() = 0;
 }
 
 static uint16 *GetLvlInfo() {
-  return &kLmLvlInfo[(lm_level_info.addr - (uint16)LM_FEATURES->kLmLvlInfo_addr) >> 1];
+  return &kLmLvlInfo[(lm.level_info().addr - (uint16)LM_FEATURES->kLmLvlInfo_addr) >> 1];
 }
 
 uint8 LmFunc15_DecompressSlotB(uint8 a) {
@@ -141,7 +143,7 @@ uint8 LmFunc15_DecompressSlotB(uint8 a) {
 }
 
 uint8 LmFunc15_DecompressSlot(uint8 a) {
-  if (lm_var9 != 0x42)
+  if (lm.var9() != 0x42)
     return 0;
   return LmFunc15_DecompressSlotB(a);
 }
@@ -179,7 +181,7 @@ const uint8 *LmHook_UploadGFXFile(uint8 a, uint8 index) {
     LmGraphicsDecompress(a);
   } else if (index < 8) {
     // bg
-    if (lm_var9 == 0x42) {
+    if (lm.var9() == 0x42) {
       LmFunc15_DecompressSlot(index);
       lunar_magic_FC = 0;
     } else if (!(t = lunar_magic_FC)) {
@@ -192,7 +194,7 @@ const uint8 *LmHook_UploadGFXFile(uint8 a, uint8 index) {
   } else {
     // sprite
     assert(index < 12);
-    if (lm_var9 == 0x42) {
+    if (lm.var9() == 0x42) {
       LmFunc15_DecompressSlot(index);
       lunar_magic_FD = 0;
     } else if (!(t = lunar_magic_FD)) {
@@ -255,13 +257,13 @@ void LmHook_LoadSpritesOnLevelLoad(void) {
   max_y_offset_from_screen_to_spawn = kMaxOffsFromScreenToSpawn[extra_flags_for_sprites & 3] + 0x10;
   WORD(smart_spawn_horiz_collision) = 0xffff;
 
-  lm_ptrs_to_sprites_per_screen[0] = ptr_sprite_list_data.addr;
+  lm.ptrs_to_sprites_per_screen()[0] = ptr_sprite_list_data.addr;
   uint16 r4 = ptr_sprite_list_data.addr - 2;
   uint16 r8 = 0;
   uint8 r6 = 0;
   int r0 = 0;
 
-  lm_screen_sprite_data[0] = 0;
+  lm.screen_sprite_data()[0] = 0;
   const uint8 *p_org = kLvlSprBlob(Load24(ptr_sprite_list_data));
   const uint8 *p = p_org + 1;
 outer_loop:;
@@ -297,26 +299,26 @@ read_next:
   if (r2_screen == r0)
     goto read_next;
 
-  t0 = lm_ptrs_to_sprites_per_screen[r0];
-  t1 = lm_screen_sprite_data[r0];
+  t0 = lm.ptrs_to_sprites_per_screen()[r0];
+  t1 = lm.screen_sprite_data()[r0];
   do {
     r0++;
-    lm_ptrs_to_sprites_per_screen[r0] = t0;
-    lm_screen_sprite_data[r0] = t1;
+    lm.ptrs_to_sprites_per_screen()[r0] = t0;
+    lm.screen_sprite_data()[r0] = t1;
   } while (r0 < r2_screen);
 
-  lm_ptrs_to_sprites_per_screen[r0] = (r10 - p_org) + r4 + 1;
-  lm_screen_sprite_data[r0] = r6 | r7 << 8;
+  lm.ptrs_to_sprites_per_screen()[r0] = (r10 - p_org) + r4 + 1;
+  lm.screen_sprite_data()[r0] = r6 | r7 << 8;
 
   goto outer_loop;
 
 found_end:
-  t0 = lm_ptrs_to_sprites_per_screen[r0];
-  t1 = lm_screen_sprite_data[r0];
+  t0 = lm.ptrs_to_sprites_per_screen()[r0];
+  t1 = lm.screen_sprite_data()[r0];
   while (r0 < 0x1f) {
     r0++;
-    lm_ptrs_to_sprites_per_screen[r0] = t0;
-    lm_screen_sprite_data[r0] = t1;
+    lm.ptrs_to_sprites_per_screen()[r0] = t0;
+    lm.screen_sprite_data()[r0] = t1;
   }
 }
 
@@ -336,53 +338,53 @@ void Lm_ParseLevelSpriteList(uint8 k, const uint8 *p, PointU16 pt) {  // 02a82e
         return;
     }
 
-    lm_var_0054 = p[0];
+    lm.var_0054() = p[0];
     uint8 r0 = p[1];
 
     uint8 screen = (8 * p[0]) & 0x10 | p[1] & 0xF;
 
-    if (sign8(screen - HIBYTE(lm_var_0050))) {
+    if (sign8(screen - HIBYTE(lm.var_0050()))) {
       r0 &= ~0xf;
-    } else if ((uint8)(screen - HIBYTE(lm_var_0050)) != 0) {
-      if (lm_var_0045 & 0x80 || screen > HIBYTE(lm_var_004E))
+    } else if ((uint8)(screen - HIBYTE(lm.var_0050())) != 0) {
+      if (lm.var_0045() & 0x80 || screen > HIBYTE(lm.var_004E()))
         return;
-      if (lm_var_0045 & 0x20)
+      if (lm.var_0045() & 0x20)
         return;
       r0 &= ~0xf;
       goto label2;
     } else {
       r0 &= 0xf0;
-      if (r0 != BYTE(lm_var_0050))
+      if (r0 != BYTE(lm.var_0050()))
         goto label1;
       xx = r0 | screen << 8;
-      if (lm_var_0045 & 0x80)
+      if (lm.var_0045() & 0x80)
         goto found_sprite;
-      if (lm_var_0045 & 0x40)
+      if (lm.var_0045() & 0x40)
         goto label1;
-      uint16 t0 = (lm_var_0054 & 1 | HIBYTE(pt.y)) << 8 | lm_var_0054 & 0xf0;
-      if (sign16(t0 - lm_var_0052) || !sign16(t0 - lm_var_0046))
+      uint16 t0 = (lm.var_0054() & 1 | HIBYTE(pt.y)) << 8 | lm.var_0054() & 0xf0;
+      if (sign16(t0 - lm.var_0052()) || !sign16(t0 - lm.var_0046()))
         goto read_next_sprite;
       goto found_sprite;
     }
   label1:
-    if (lm_var_0045 & 0x82)
+    if (lm.var_0045() & 0x82)
       goto read_next_sprite;
   label2:
 
-    if (HIBYTE(pt.y) == HIBYTE(lm_var_0048)) {
-      if ((lm_var_0054 & 0xf1) != LOBYTE(lm_var_0048) && (
-          (lm_var_0054 & 0xf1) != LOBYTE(lm_var_004A) || HIBYTE(pt.y) != HIBYTE(lm_var_004A)))
+    if (HIBYTE(pt.y) == HIBYTE(lm.var_0048())) {
+      if ((lm.var_0054() & 0xf1) != LOBYTE(lm.var_0048()) && (
+          (lm.var_0054() & 0xf1) != LOBYTE(lm.var_004A()) || HIBYTE(pt.y) != HIBYTE(lm.var_004A())))
         goto read_next_sprite;
     } else {
       // else_2
-      if (HIBYTE(pt.y) != HIBYTE(lm_var_004A))
+      if (HIBYTE(pt.y) != HIBYTE(lm.var_004A()))
         goto read_next_sprite;
-      if ((lm_var_0054 & 0xf1) != LOBYTE(lm_var_004A))
+      if ((lm.var_0054() & 0xf1) != LOBYTE(lm.var_004A()))
         goto read_next_sprite;
     }
 
     xx = r0 | screen << 8;
-    if (sign16(xx - lm_var_004C) || !sign16(xx - lm_var_004E))
+    if (sign16(xx - lm.var_004C()) || !sign16(xx - lm.var_004E()))
       goto read_next_sprite;
 
 found_sprite:
@@ -398,47 +400,47 @@ found_sprite:
 void LmHook_BE8A(uint16 x_base) {
   int k = extra_flags_for_sprites & 3;
 
-  lm_var_0050 = x_base;
-  lm_var_0046 = mirror.current_layer1_ypos() & ~0xf;
-  lm_var_0052 = lm_var_0046 + kMinOffsFromScreenToSpawn[k];
-  lm_var_0048 = lm_var_0052;
-  lm_var_0046 += kMaxOffsFromScreenToSpawn[k];
-  lm_var_004A = lm_var_0046 - 0x10;
-  lm_var_004C = (mirror.current_layer1_xpos() & ~0xf) - 0x30;
-  lm_var_004E = lm_var_004C + 0x150;
+  lm.var_0050() = x_base;
+  lm.var_0046() = mirror.current_layer1_ypos() & ~0xf;
+  lm.var_0052() = lm.var_0046() + kMinOffsFromScreenToSpawn[k];
+  lm.var_0048() = lm.var_0052();
+  lm.var_0046() += kMaxOffsFromScreenToSpawn[k];
+  lm.var_004A() = lm.var_0046() - 0x10;
+  lm.var_004C() = (mirror.current_layer1_xpos() & ~0xf) - 0x30;
+  lm.var_004E() = lm.var_004C() + 0x150;
 
-  uint8 a = HIBYTE(lm_var_0048) & 1;
-  HIBYTE(lm_var_0048) &= ~a;
-  LOBYTE(lm_var_0048) |= a;
+  uint8 a = HIBYTE(lm.var_0048()) & 1;
+  HIBYTE(lm.var_0048()) &= ~a;
+  LOBYTE(lm.var_0048()) |= a;
 
-  a = HIBYTE(lm_var_004A) & 1;
-  HIBYTE(lm_var_004A) &= ~a;
-  LOBYTE(lm_var_004A) |= a;
+  a = HIBYTE(lm.var_004A()) & 1;
+  HIBYTE(lm.var_004A()) &= ~a;
+  LOBYTE(lm.var_004A()) |= a;
 
   k = misc.level_layout_flags() & 1;
 
-  lm_var_0045 = 0xa0;
-  (&lm_var_0045)[k * 2] = 0;
+  lm.var_0045() = 0xa0;
+  (&lm.var_0045())[k * 2] = 0;
 
   uint8 t;
   if (extra_flags_for_sprites & 0x80) {
     t = smart_spawn_horiz_collision;
-    smart_spawn_horiz_collision = BYTE(lm_var_0050);
-    if (BYTE(lm_var_0050) == t)
-      lm_var_0045 |= 0x40;
+    smart_spawn_horiz_collision = BYTE(lm.var_0050());
+    if (BYTE(lm.var_0050()) == t)
+      lm.var_0045() |= 0x40;
 
     t = smart_spawn_vert_collision;
-    smart_spawn_vert_collision = BYTE(lm_var_0048);
-    if (BYTE(lm_var_0048) == t)
-      lm_var_0045 |= 0x20;
+    smart_spawn_vert_collision = BYTE(lm.var_0048());
+    if (BYTE(lm.var_0048()) == t)
+      lm.var_0045() |= 0x20;
 
-    t = lm_var_0045 & 0x60;
+    t = lm.var_0045() & 0x60;
     if (t == 0x60)
       return;
     if (t != 0x20)
       goto else_1;
 
-    t = HIBYTE(lm_var_0050);
+    t = HIBYTE(lm.var_0050());
     if (t & 0x80) {
       t = 0;
     } else {
@@ -454,11 +456,11 @@ else_1:
 
   LongPtr backup = ptr_sprite_list_data;
 
-  ptr_sprite_list_data.addr = lm_ptrs_to_sprites_per_screen[t];
+  ptr_sprite_list_data.addr = lm.ptrs_to_sprites_per_screen()[t];
 
   // The low byte is used to modify the sprite's Y position,
   // while the high byte indicates the number of the sprite within the level.
-  uint16 tt = lm_screen_sprite_data[t];
+  uint16 tt = lm.screen_sprite_data()[t];
 
   Lm_ParseLevelSpriteList(tt >> 8, kLvlSprBlob(Load24(ptr_sprite_list_data)) + 1, PointU16{.x = 0, .y = (uint16)(tt << 8)});
 
@@ -470,7 +472,7 @@ uint16 LmFunc_InitScreenTables(int k, int a) {
     L1_Screen_Lo[k / 3].addr = a;
     L1_Screen_Hi[k / 3].addr = a;
     k += 3;
-    a += lm_level_height;
+    a += lm.level_height();
   } while (a < 0x10000 && k < 0x60);
   return k;
 }
@@ -482,8 +484,8 @@ void LmHook_LoadLevelInfo(void) {
   HIBYTE(mirror.current_layer2_ypos()) = 0;
   extra_flags_and_horiz_level_mode = 0;
 
-  lm_level_height = 0x1b0;
-  lm_level_height_minus_16 = lm_level_height - 0x10;
+  lm.level_height() = 0x1b0;
+  lm.level_height_minus_16() = lm.level_height() - 0x10;
 
   LmFunc_InitScreenTables(0, 0xc800);
 }
@@ -492,8 +494,8 @@ void LmHook_BufferCreditsBackgrounds(void) {
   if (!HAS_LM_FEATURE(kLmFeature_LoadLevel))
     return;
 
-  lm_level_height = 0x1b0;
-  lm_level_height_minus_16 = lm_level_height - 0x10;
+  lm.level_height() = 0x1b0;
+  lm.level_height_minus_16() = lm.level_height() - 0x10;
   LmFunc_InitScreenTables(0, 0xc800);
   extra_flags_and_horiz_level_mode = 0;
 }
@@ -515,10 +517,10 @@ void LmHook_LoadLevel(uint16 j) {
   }
 
   if (misc.level_layout_flags() & 1) {
-    lm_level_height = 0x1b0;
-    lm_level_height_minus_16 = lm_level_height - 0x10;
+    lm.level_height() = 0x1b0;
+    lm.level_height_minus_16() = lm.level_height() - 0x10;
     LmFunc_InitScreenTables(0, 0xc800);
-    lm_level_height = 0x100;
+    lm.level_height() = 0x100;
     return;
   }
 
@@ -527,8 +529,8 @@ void LmHook_LoadLevel(uint16 j) {
     a ^= 0x84;
   extra_flags_for_sprites = a;
   extra_flags_and_horiz_level_mode |= kLm10B8BC[j];
-  lm_level_height = kLmLevelHeights[extra_flags_and_horiz_level_mode & 0x1f];
-  lm_level_height_minus_16 = lm_level_height - 0x10;
+  lm.level_height() = kLmLevelHeights[extra_flags_and_horiz_level_mode & 0x1f];
+  lm.level_height_minus_16() = lm.level_height() - 0x10;
   uint16 k = LmFunc_InitScreenTables(0, 0xc800);
 
   // ??
@@ -549,13 +551,13 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
 
   uint16 r6;
   if (!(misc.level_layout_flags() & 1)) {
-    r6 = lm_level_height - 0xf0 + (extra_flags_and_horiz_level_mode & 0x40 ? 15 : 0);
+    r6 = lm.level_height() - 0xf0 + (extra_flags_and_horiz_level_mode & 0x40 ? 15 : 0);
   } else {
     r6 = (uint8)(camera.last_screen_vert() - 1) << 8;
   }
   mirror.current_layer2_xpos() = 0;
 
-  uint8 k = lm_var13CD;
+  uint8 k = lm.var13CD();
   if (!sign8(k))
     return;
 
@@ -590,7 +592,7 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
         k += 1;
       if (kk) {
         mirror.current_layer2_ypos() = k << kShifts[kk - 1];
-        a = (lm_level_height >> 4);
+        a = (lm.level_height() >> 4);
         if (!(extra_flags_and_horiz_level_mode & 0x40))
           a--;
       endif_8:
@@ -653,16 +655,16 @@ void LmHook_UploadLevelAnimations(void) {
   LmFunc_UploadOneLevelAnimation(&ex_anim_info_1);
   LmFunc_UploadOneLevelAnimation(&ex_anim_info_2);
   LmFunc_UploadOneLevelAnimation(&ex_anim_info_3);
-  if (!sign8(lm_varA)) {
+  if (!sign8(lm.varA())) {
     RtlUpdatePalette(&kGlobalPalettes_Flashing[(counters.local_frames() & 0x1c) >> 2], 0x64, 1);
   }
-  lm_var4 = lm_var19 >> 3;
+  lm.var4() = lm.var19() >> 3;
 }
 
 bool LmHook_GameMode11_LoadSublevel(void) {
   camera.last_screen_horiz() = (ptr_layer1_data[0] & 0x1f) + 1;
-  uint8 a = lm_var13CD;
-  lm_var13CD = 0;
+  uint8 a = lm.var13CD();
+  lm.var13CD() = 0;
   if (a & 0x40) {
     player_facing_direction = 0;
   }
@@ -690,7 +692,7 @@ uint8 LmHook_HandleHorizontalSubScreenCrossingForCurrentObject_Entry2(void) {
   if (misc.level_layout_flags() & 1) {
     ptr_lo_map16_data += 256;
   } else {
-    ptr_lo_map16_data += lm_level_height;
+    ptr_lo_map16_data += lm.level_height();
     level.screen_to_place_next_object()++;
   }
   return level.sub_scr_pos() & 0xF0;
@@ -713,10 +715,10 @@ uint8 LmHook_HandleVerticalSubScreenCrossingForCurrentObject(void) {
 
 void LmHook_UploadLevelLayer1And2Tilemaps(void) {
   if (misc.game_mode() == static_cast<uint8>(GameMode::ShowNintendoPresents)) {
-    lm_vram_upload_enable_0 = 0;
-    lm_vram_upload_enable_6 = 0;
-    lm_vram_upload_enable_12 = 0;
-    lm_vram_upload_enable_16 = 0;
+    lm.vram_upload_enable_0() = 0;
+    lm.vram_upload_enable_6() = 0;
+    lm.vram_upload_enable_12() = 0;
+    lm.vram_upload_enable_16() = 0;
     return;
   }
 
@@ -725,56 +727,56 @@ void LmHook_UploadLevelLayer1And2Tilemaps(void) {
     return;
   }
 
-  if (lm_vram_upload_enable_0) {
-    SmwCopyToVram(lm_vram_dma_dst0, g_ram + lm_vram_dma_src0, lm_vram_dma_size0);
-    SmwCopyToVram(lm_vram_dma_dst1, g_ram + lm_vram_dma_src1, lm_vram_dma_size1);
-    SmwCopyToVram(lm_vram_dma_dst2, g_ram + lm_vram_dma_src2, lm_vram_dma_size2);
-    SmwCopyToVram(lm_vram_dma_dst3, g_ram + lm_vram_dma_src3, lm_vram_dma_size3);
-    if (lm_vram_dma_size0 != 0x40) {
-      SmwCopyToVram(lm_vram_dma_dst4, g_ram + lm_vram_dma_src4, lm_vram_dma_size4);
-      SmwCopyToVram(lm_vram_dma_dst5, g_ram + lm_vram_dma_src5, lm_vram_dma_size5);
+  if (lm.vram_upload_enable_0()) {
+    SmwCopyToVram(lm.vram_dma_dst0(), g_ram + lm.vram_dma_src0(), lm.vram_dma_size0());
+    SmwCopyToVram(lm.vram_dma_dst1(), g_ram + lm.vram_dma_src1(), lm.vram_dma_size1());
+    SmwCopyToVram(lm.vram_dma_dst2(), g_ram + lm.vram_dma_src2(), lm.vram_dma_size2());
+    SmwCopyToVram(lm.vram_dma_dst3(), g_ram + lm.vram_dma_src3(), lm.vram_dma_size3());
+    if (lm.vram_dma_size0() != 0x40) {
+      SmwCopyToVram(lm.vram_dma_dst4(), g_ram + lm.vram_dma_src4(), lm.vram_dma_size4());
+      SmwCopyToVram(lm.vram_dma_dst5(), g_ram + lm.vram_dma_src5(), lm.vram_dma_size5());
     }
-    lm_vram_upload_enable_0 = 0;
+    lm.vram_upload_enable_0() = 0;
   }
 
-  if (lm_vram_upload_enable_6) {
-    SmwCopyToVram(lm_vram_dma_dst6, g_ram + lm_vram_dma_src6, lm_vram_dma_size6);
-    SmwCopyToVram(lm_vram_dma_dst7, g_ram + lm_vram_dma_src7, lm_vram_dma_size7);
-    SmwCopyToVram(lm_vram_dma_dst8, g_ram + lm_vram_dma_src8, lm_vram_dma_size8);
-    SmwCopyToVram(lm_vram_dma_dst9, g_ram + lm_vram_dma_src9, lm_vram_dma_size9);
-    if (lm_vram_dma_size6 != 0x40) {
-      SmwCopyToVram(lm_vram_dma_dst10, g_ram + lm_vram_dma_src10, lm_vram_dma_size10);
-      SmwCopyToVram(lm_vram_dma_dst11, g_ram + lm_vram_dma_src11, lm_vram_dma_size11);
+  if (lm.vram_upload_enable_6()) {
+    SmwCopyToVram(lm.vram_dma_dst6(), g_ram + lm.vram_dma_src6(), lm.vram_dma_size6());
+    SmwCopyToVram(lm.vram_dma_dst7(), g_ram + lm.vram_dma_src7(), lm.vram_dma_size7());
+    SmwCopyToVram(lm.vram_dma_dst8(), g_ram + lm.vram_dma_src8(), lm.vram_dma_size8());
+    SmwCopyToVram(lm.vram_dma_dst9(), g_ram + lm.vram_dma_src9(), lm.vram_dma_size9());
+    if (lm.vram_dma_size6() != 0x40) {
+      SmwCopyToVram(lm.vram_dma_dst10(), g_ram + lm.vram_dma_src10(), lm.vram_dma_size10());
+      SmwCopyToVram(lm.vram_dma_dst11(), g_ram + lm.vram_dma_src11(), lm.vram_dma_size11());
     }
-    lm_vram_upload_enable_6 = 0;
+    lm.vram_upload_enable_6() = 0;
   }
 
-  if (lm_vram_upload_enable_12) {
-    SmwCopyToVramPitch32(lm_vram_dma_dst12, g_ram + 0x10000 + lm_vram_dma_src12, lm_vram_dma_size12);
-    SmwCopyToVramPitch32(lm_vram_dma_dst13, g_ram + 0x10000 + lm_vram_dma_src13, lm_vram_dma_size13);
-    if (lm_vram_dma_size12 != 0x40) {
-      SmwCopyToVramPitch32(lm_vram_dma_dst14, g_ram + 0x10000 + lm_vram_dma_src14, lm_vram_dma_size14);
-      SmwCopyToVramPitch32(lm_vram_dma_dst15, g_ram + 0x10000 + lm_vram_dma_src15, lm_vram_dma_size15);
+  if (lm.vram_upload_enable_12()) {
+    SmwCopyToVramPitch32(lm.vram_dma_dst12(), g_ram + 0x10000 + lm.vram_dma_src12(), lm.vram_dma_size12());
+    SmwCopyToVramPitch32(lm.vram_dma_dst13(), g_ram + 0x10000 + lm.vram_dma_src13(), lm.vram_dma_size13());
+    if (lm.vram_dma_size12() != 0x40) {
+      SmwCopyToVramPitch32(lm.vram_dma_dst14(), g_ram + 0x10000 + lm.vram_dma_src14(), lm.vram_dma_size14());
+      SmwCopyToVramPitch32(lm.vram_dma_dst15(), g_ram + 0x10000 + lm.vram_dma_src15(), lm.vram_dma_size15());
     }
-    lm_vram_upload_enable_12 = 0;
+    lm.vram_upload_enable_12() = 0;
   }
 
-  if (lm_vram_upload_enable_16) {
-    SmwCopyToVramPitch32(lm_vram_dma_dst16, g_ram + 0x10000 + lm_vram_dma_src16, lm_vram_dma_size16);
-    SmwCopyToVramPitch32(lm_vram_dma_dst17, g_ram + 0x10000 + lm_vram_dma_src17, lm_vram_dma_size17);
-    if (lm_vram_dma_size16 != 0x40) {
-      SmwCopyToVramPitch32(lm_vram_dma_dst18, g_ram + 0x10000 + lm_vram_dma_src18, lm_vram_dma_size18);
-      SmwCopyToVramPitch32(lm_vram_dma_dst19, g_ram + 0x10000 + lm_vram_dma_src19, lm_vram_dma_size19);
+  if (lm.vram_upload_enable_16()) {
+    SmwCopyToVramPitch32(lm.vram_dma_dst16(), g_ram + 0x10000 + lm.vram_dma_src16(), lm.vram_dma_size16());
+    SmwCopyToVramPitch32(lm.vram_dma_dst17(), g_ram + 0x10000 + lm.vram_dma_src17(), lm.vram_dma_size17());
+    if (lm.vram_dma_size16() != 0x40) {
+      SmwCopyToVramPitch32(lm.vram_dma_dst18(), g_ram + 0x10000 + lm.vram_dma_src18(), lm.vram_dma_size18());
+      SmwCopyToVramPitch32(lm.vram_dma_dst19(), g_ram + 0x10000 + lm.vram_dma_src19(), lm.vram_dma_size19());
     }
-    lm_vram_upload_enable_16 = 0;
+    lm.vram_upload_enable_16() = 0;
   }
 }
 
 void LmHook_InitializeLevelLayer1And2Tilemaps(void) {
   for (int i = 0; i < 8; i++)
-    lm_arr1830b[i] = -1;
+    lm.arr1830b()[i] = -1;
   for (int i = 0; i < 4; i++)
-    lm_arr1831b[i] = 2;
+    lm.arr1831b()[i] = 2;
 }
 
 void EmptyFunc(void) {}
@@ -782,7 +784,7 @@ void EmptyFunc(void) {}
 void Lm_SetupPipeTiles(uint16 a) {
   uint16 t = kCalculateRowOrColumnOfTilemapToUpdate_PipeMap16Ptrs[a & 3];
   for (int i = 0; i < 8; i++)
-    pointer_map16_tiles[307 + i] = t + i * 8;
+    pointers.map16_tiles()[307 + i] = t + i * 8;
 }
 
 const uint16 *GetMap16RomAddr(uint8 bank, uint16 addr) {
@@ -806,7 +808,7 @@ const uint16 *Lm_GetMap16RomAddr(uint16 addr) {
   assert(addr < 0x8000);
 
   if (addr < 0x200)
-    return GetMap16RomAddr(misc.level_tileset_setting() < 16 ? 13 : 5, pointer_map16_tiles[addr]);
+    return GetMap16RomAddr(misc.level_tileset_setting() < 16 ? 13 : 5, pointers.map16_tiles()[addr]);
   if (addr < 0x300 && kMap16_TS_SIZE != 0) {
     // tileset specific map16
     int v2 = (4 * addr) & 0x3ff | ((misc.level_tileset_setting() & 0xf) << 10);
@@ -836,7 +838,7 @@ void Lm_CopyTilesToL1UploadBuffer(const uint8 *plo, const uint8 *phi, uint16 j, 
     dp[65] = tp[3];
     if ((++j & 0xF) == 0) {
       Lm_SetupPipeTiles(++r6);
-      j += lm_level_height_minus_16;
+      j += lm.level_height_minus_16();
     }
   }
 }
@@ -851,12 +853,12 @@ void Lm_CopyToVramBufD_6(const uint8 *plo, const uint8 *phi, uint16 j, const uin
     dp[65] = tp[3];
     j++;
     if (i == 15)
-      j += lm_var18327 - 0x10;
+      j += lm.var18327() - 0x10;
   }
 }
 
 void LmFunc_CopyTilemapA_12(const uint8 *plo, const uint8 *phi, uint16 j) {
-  uint16 *dp = &lm_L2_colbuf[0];
+  uint16 *dp = &lm.L2_colbuf()[0];
   for (int i = 0; i < 16; i++, dp += 2) {
     const uint16 *tp = Lm_GetMap16RomAddr((plo[j] | phi[j] << 8));
     dp[0] = tp[0];
@@ -877,13 +879,13 @@ void LmFunc_108CB0(const uint8 *plo, const uint8 *phi, uint16 j, uint16 r6, uint
     dp[65] = r3 | tp[3];
     if ((++j & 0xF) == 0) {
       Lm_SetupPipeTiles(++r6);
-      j += lm_level_height_minus_16;
+      j += lm.level_height_minus_16();
     }
   }
 }
 
 void LmFunc_CopyTilemapC_12(const uint8 *plo, const uint8 *phi, uint16 j, uint16 r3) {
-  uint16 *dp = &lm_tilebuf3[0];
+  uint16 *dp = &lm.tilebuf3()[0];
   for (int i = 0; i < 16; i++, dp += 2) {
     const uint16 *tp = Lm_GetMap16RomAddr((plo[j] | phi[j] << 8));
     dp[0] = r3 | tp[0];
@@ -933,7 +935,7 @@ void Lm_BufferTilemap_L1_0(void) {
   if (sign16(t0))
     return;  // lm fix
 
-  lm_vram_upload_enable_0 = (t0 << 6) & 0x3ff | 0x3000;
+  lm.vram_upload_enable_0() = (t0 << 6) & 0x3ff | 0x3000;
 
   uint16 t1;
   if (!sign16(mirror.current_layer1_xpos())) {
@@ -949,7 +951,7 @@ void Lm_BufferTilemap_L1_0(void) {
   const uint8 *phi = g_ram + r10[t1 >> 4] + 0x10000;
 
   uint16 r8 = t1 & 0xf;
-  lm_vram_upload_enable_0 |= (t1 & 0xf) * 2 | (t1 & 0x10 ? 0x400 : 0);
+  lm.vram_upload_enable_0() |= (t1 & 0xf) * 2 | (t1 & 0x10 ? 0x400 : 0);
 
   Lm_CopyTilesToL1UploadBuffer(plo, phi, t0 * 16 | r8, t1 >> 4);
   Lm_SetupLmVramDma_0();
@@ -964,7 +966,7 @@ void Lm_BufferTilemap_L1_1(void) {
   if (sign16(t0))  // lm fix
     return;
 
-  lm_vram_upload_enable_0 = (t0 << 6) & 0x3ff | 0x3000;
+  lm.vram_upload_enable_0() = (t0 << 6) & 0x3ff | 0x3000;
   Lm_SetupPipeTiles(t0 >> 4);
 
   const uint8 *plo = g_ram + r10[(t0 & 0x1f0) >> 4];
@@ -975,7 +977,7 @@ void Lm_BufferTilemap_L1_1(void) {
 }
 
 uint16 *LmHook_CustomBgMap16(void) {
-  uint16 v0 = (lm_varB & 4) != 0 ? (lm_varB & 0xF0) >> 4 : 0;
+  uint16 v0 = (lm.varB() & 4) != 0 ? (lm.varB() & 0xF0) >> 4 : 0;
   return (uint16*)kLmCustomMap16Bg(v0).ptr;
 }
 
@@ -984,16 +986,16 @@ void LmHook_BufferScrollingTiles_L2_Background(void) {
     return;
   const uint8 *phi = level.layer2_tiles_hi(), *plo = level.layer2_tiles_lo();
   const uint16 *r10 = LmHook_CustomBgMap16();
-  lm_var18327 = (lm_varB & 4) != 0 ? 0x200 : 0x1b0;
+  lm.var18327() = (lm.varB() & 4) != 0 ? 0x200 : 0x1b0;
   int v0 = 32;
   uint16 v1 = (level.screen_to_place_current_object() & 0xF) << 6;
   do {
-    lm_arr_7FBC00[v1 >> 1] = WORD(level.layer2_tiles_lo()[v1]);
-    lm_arr_7FC300[v1 >> 1] = WORD(level.layer2_tiles_hi()[v1]);
+    lm.arr_7FBC00()[v1 >> 1] = WORD(level.layer2_tiles_lo()[v1]);
+    lm.arr_7FC300()[v1 >> 1] = WORD(level.layer2_tiles_hi()[v1]);
     v1 += 2;
   } while (--v0);
   uint16 r8 = (mirror.current_layer2_ypos() - 16 + 16 * (level.screen_to_place_current_object() & 0xF)) & 0x1F0;
-  lm_vram_upload_enable_6 = (4 * r8) & 0x3FF | 0x3800;
+  lm.vram_upload_enable_6() = (4 * r8) & 0x3FF | 0x3800;
   Lm_CopyToVramBufD_6(plo, phi, r8, r10);
   Lm_SetupLmVramDma_6();
 }
@@ -1010,7 +1012,7 @@ void LmHook_BufferScrollingTiles_L2_1(void) {
   if (sign16(t0))
     return;  // lm fix
 
-  lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
+  lm.vram_upload_enable_6() = (t0 << 6) & 0x3ff | 0x3800;
 
   uint16 t1;
   if ((mirror.current_layer2_xpos() & 0x8000u) != 0 || (t1 = (mirror.current_layer2_xpos() >> 4) - 2, (t1 & 0x8000u) != 0))
@@ -1022,7 +1024,7 @@ void LmHook_BufferScrollingTiles_L2_1(void) {
   const uint8 *phi = g_ram + r10[t1 >> 4] + 0x10000;
 
   uint16 r8 = t1 & 0xf;
-  lm_vram_upload_enable_6 |= (t1 & 0xf) * 2 | (t1 & 0x10 ? 0xC00 : 0x800);
+  lm.vram_upload_enable_6() |= (t1 & 0xf) * 2 | (t1 & 0x10 ? 0xC00 : 0x800);
 
   LmFunc_108CB0(plo, phi, t0 * 16 | r8, t1 >> 4, r3);
   Lm_SetupLmVramDma_6();
@@ -1036,7 +1038,7 @@ void LmHook_BufferScrollingTiles_L2_7(void) {
   uint16 r3 = (misc.level_tileset_setting() == 3 ? 0x1000 : 0);
 
   uint16 t0 = (mirror.current_layer2_ypos() >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
-  lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
+  lm.vram_upload_enable_6() = (t0 << 6) & 0x3ff | 0x3800;
 
   const uint8 *plo = g_ram + r10[(t0 & 0x1f0) >> 4];
   const uint8 *phi = g_ram + r10[(t0 & 0x1f0) >> 4] + 0x10000;
@@ -1051,8 +1053,8 @@ static const uint16 kLm10B487[2] = {0xFFFF, 0x11};
 void LmFunc_UpdateTilemapA_0(void) {
   const uint16 *r10 = GetLayerLayoutPtr(0, misc.level_mode_setting());
 
-  uint16 v2 = kLm10B487[lm_arr1831b[0] >> 1] + (mirror.current_layer1_xpos() >> 4);
-  lm_vram_upload_enable_12 = (2 * v2) & 0x1F | 0x3000 | (v2 & 0x10 ? 0x400 : 0);
+  uint16 v2 = kLm10B487[lm.arr1831b()[0] >> 1] + (mirror.current_layer1_xpos() >> 4);
+  lm.vram_upload_enable_12() = (2 * v2) & 0x1F | 0x3000 | (v2 & 0x10 ? 0x400 : 0);
   Lm_SetupPipeTiles(v2 >> 4);
   uint16 t1 = (v2 >> 4) & 0x1F;
 
@@ -1060,7 +1062,7 @@ void LmFunc_UpdateTilemapA_0(void) {
   const uint8 *phi = g_ram + r10[t1] + 0x10000;
 
   uint16 r8 = mirror.current_layer1_ypos() & 0x3FF0;
-  lm_vram_upload_enable_12 |= (4 * r8) & 0x3C0;
+  lm.vram_upload_enable_12() |= (4 * r8) & 0x3C0;
   LmFunc_CopyTilemapA_12(plo, phi, r8 | v2 & 0xF);
   Lm_SetupLmVramDma_12();
 }
@@ -1068,8 +1070,8 @@ void LmFunc_UpdateTilemapA_0(void) {
 void LmFunc_UpdateTilemapB_0(void) {
   const uint16 *r10 = GetLayerLayoutPtr(0, misc.level_mode_setting());
   uint16 v0;
-  uint16 v4 = kLm10B483[lm_arr1831b[1] >> 1] + (mirror.current_layer1_ypos() >> 4);
-  lm_vram_upload_enable_0 = (v4 << 6) & 0x3FF | 0x3000;
+  uint16 v4 = kLm10B483[lm.arr1831b()[1] >> 1] + (mirror.current_layer1_ypos() >> 4);
+  lm.vram_upload_enable_0() = (v4 << 6) & 0x3FF | 0x3000;
   if ( (mirror.current_layer1_xpos() & 0x8000) != 0 || (v0 = (mirror.current_layer1_xpos() >> 4) - 2, (int16)v0 < 0) )
     v0 = 0;
   Lm_SetupPipeTiles(v0 >> 4);
@@ -1078,15 +1080,15 @@ void LmFunc_UpdateTilemapB_0(void) {
   const uint8 *plo = g_ram + r10[t1];
   const uint8 *phi = g_ram + r10[t1] + 0x10000;
 
-  lm_vram_upload_enable_0 |= 2 * (v0 & 0xF) | ((v0 & 0x10) == 0 ? 0 : 0x400);
+  lm.vram_upload_enable_0() |= 2 * (v0 & 0xF) | ((v0 & 0x10) == 0 ? 0 : 0x400);
   Lm_CopyTilesToL1UploadBuffer(plo, phi, v0 & 0xF | 16 * v4, v0 >> 4);
   Lm_SetupLmVramDma_0();
 }
 
 void LmFunc_UpdateTilemapB_7(void) {
   const uint16 *r10 = GetLayerLayoutPtr(0, misc.level_mode_setting());
-  uint16 v0 = kLm10B483[lm_arr1831b[1] >> 1] + (mirror.current_layer1_ypos() >> 4);
-  lm_vram_upload_enable_0 = (v0 << 6) & 0x3FF | 0x3000;
+  uint16 v0 = kLm10B483[lm.arr1831b()[1] >> 1] + (mirror.current_layer1_ypos() >> 4);
+  lm.vram_upload_enable_0() = (v0 << 6) & 0x3FF | 0x3000;
   Lm_SetupPipeTiles(v0 >> 4);
   uint16 t1 = (v0 & 0x1f0) >> 4;
   const uint8 *plo = g_ram + r10[t1];
@@ -1098,8 +1100,8 @@ void LmFunc_UpdateTilemapB_7(void) {
 void LmFunc_UpdateTilemapC_0(void) {
   const uint16 *r10 = GetLayerLayoutPtr(1, misc.level_mode_setting());
   uint16 r3 = (misc.level_tileset_setting() == 3 ? 0x1000 : 0);
-  uint16 v2 = kLm10B487[lm_arr1831b[2] >> 1] + (mirror.current_layer2_xpos() >> 4);
-  lm_vram_upload_enable_16 = (2 * v2) & 0x1F | 0x3800 | (v2 & 0x10 ? 0x400 : 0);
+  uint16 v2 = kLm10B487[lm.arr1831b()[2] >> 1] + (mirror.current_layer2_xpos() >> 4);
+  lm.vram_upload_enable_16() = (2 * v2) & 0x1F | 0x3800 | (v2 & 0x10 ? 0x400 : 0);
   Lm_SetupPipeTiles(v2 >> 4);
   uint16 t1 = (v2 >> 4) & 0xF; // lm bugfix, L2 doesn't have 32 screens
 
@@ -1107,7 +1109,7 @@ void LmFunc_UpdateTilemapC_0(void) {
   const uint8 *phi = g_ram + r10[t1] + 0x10000;
 
   uint16 r8 = mirror.current_layer2_ypos() & 0x3FF0;
-  lm_vram_upload_enable_16 |= (4 * r8) & 0x3C0;
+  lm.vram_upload_enable_16() |= (4 * r8) & 0x3C0;
   LmFunc_CopyTilemapC_12(plo, phi, r8 | v2 & 0xF, r3);
   Lm_SetupLmVramDma_16();
 }
@@ -1115,8 +1117,8 @@ void LmFunc_UpdateTilemapC_0(void) {
 void LmFunc_UpdateTilemapD_0(void) {
   const uint8 *phi = g_ram + 0x1c300, *plo = g_ram + 0x1bc00;
   const uint16 *r10 = LmHook_CustomBgMap16();
-  uint16 r8 = ((mirror.current_layer2_ypos() & 0xFFF0) + 16 * kLm10B483[lm_arr1831b[3] >> 1]) & 0x1F0;
-  lm_vram_upload_enable_6 = (4 * r8) & 0x3FF | 0x3800;
+  uint16 r8 = ((mirror.current_layer2_ypos() & 0xFFF0) + 16 * kLm10B483[lm.arr1831b()[3] >> 1]) & 0x1F0;
+  lm.vram_upload_enable_6() = (4 * r8) & 0x3FF | 0x3800;
   Lm_CopyToVramBufD_6(plo, phi, r8, r10);
   Lm_SetupLmVramDma_6();
 }
@@ -1126,11 +1128,11 @@ void LmFunc_UpdateTilemapD_1(void) {
 
   uint16 r3 = (misc.level_tileset_setting() == 3 ? 0x1000 : 0);
 
-  uint16 t0 = kLm10B483[lm_arr1831b[3] >> 1] + ((int16)mirror.current_layer2_ypos() >> 4);
+  uint16 t0 = kLm10B483[lm.arr1831b()[3] >> 1] + ((int16)mirror.current_layer2_ypos() >> 4);
   if (sign16(t0))
     return;  // lm fix
 
-  lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
+  lm.vram_upload_enable_6() = (t0 << 6) & 0x3ff | 0x3800;
 
   uint16 t1;
   if ((mirror.current_layer2_xpos() & 0x8000u) != 0 || (t1 = (mirror.current_layer2_xpos() >> 4) - 2, (t1 & 0x8000u) != 0))
@@ -1139,7 +1141,7 @@ void LmFunc_UpdateTilemapD_1(void) {
   const uint8 *plo = g_ram + r10[t1 >> 4];
   const uint8 *phi = g_ram + r10[t1 >> 4] + 0x10000;
 
-  lm_vram_upload_enable_6 |= (t1 & 0xf) * 2 | (t1 & 0x10 ? 0xC00 : 0x800);
+  lm.vram_upload_enable_6() |= (t1 & 0xf) * 2 | (t1 & 0x10 ? 0xC00 : 0x800);
   LmFunc_108CB0(plo, phi, t0 * 16 | t1 & 0xf, t1 >> 4, r3);
   Lm_SetupLmVramDma_6();
 }
@@ -1147,8 +1149,8 @@ void LmFunc_UpdateTilemapD_1(void) {
 void LmFunc_UpdateTilemapD_2(void) {
   const uint16 *r10 = GetLayerLayoutPtr(1, misc.level_mode_setting());
   uint16 r3 = (misc.level_tileset_setting() == 3 ? 0x1000 : 0);
-  uint16 t0 = kLm10B483[lm_arr1831b[3] >> 1] + (mirror.current_layer2_ypos() >> 4);
-  lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
+  uint16 t0 = kLm10B483[lm.arr1831b()[3] >> 1] + (mirror.current_layer2_ypos() >> 4);
+  lm.vram_upload_enable_6() = (t0 << 6) & 0x3ff | 0x3800;
   const uint8 *plo = g_ram + r10[(t0 & 0x1f0) >> 4];
   const uint8 *phi = g_ram + r10[(t0 & 0x1f0) >> 4] + 0x10000;
   LmFunc_109C29(plo, phi, (t0 & 0xf) * 16, r3);
@@ -1394,113 +1396,113 @@ void LmFunc_UpdateTilemapD() {
 
 
 void LmHook_CheckIfLevelTilemapsNeedScrollUpdate(void) {
-  uint8 t = lm_arr1831b[0] >> 1;
-  if ((mirror.current_layer1_xpos() & 0xFFF0) != lm_arr1830b[t]) {
-    lm_arr1830b[t] = mirror.current_layer1_xpos() & 0xFFF0;
-    lm_arr1830b[t ^ 1] = -1;
+  uint8 t = lm.arr1831b()[0] >> 1;
+  if ((mirror.current_layer1_xpos() & 0xFFF0) != lm.arr1830b()[t]) {
+    lm.arr1830b()[t] = mirror.current_layer1_xpos() & 0xFFF0;
+    lm.arr1830b()[t ^ 1] = -1;
     LmFunc_UpdateTilemapA();
   }
-  t = lm_arr1831b[1] >> 1;
-  if ((mirror.current_layer1_ypos() & 0xFFF0) != lm_arr1830b[t + 2]) {
-    lm_arr1830b[t + 2] = mirror.current_layer1_ypos() & 0xFFF0;
-    lm_arr1830b[(t ^ 1) + 2] = -1;
+  t = lm.arr1831b()[1] >> 1;
+  if ((mirror.current_layer1_ypos() & 0xFFF0) != lm.arr1830b()[t + 2]) {
+    lm.arr1830b()[t + 2] = mirror.current_layer1_ypos() & 0xFFF0;
+    lm.arr1830b()[(t ^ 1) + 2] = -1;
     LmFunc_UpdateTilemapB();
   }
-  t = lm_arr1831b[2] >> 1;
-  if ((mirror.current_layer2_xpos() & 0xFFF0) != lm_arr1830b[t + 4]) {
-    lm_arr1830b[t + 4] = mirror.current_layer2_xpos() & 0xFFF0;
-    lm_arr1830b[(t ^ 1) + 4] = -1;
+  t = lm.arr1831b()[2] >> 1;
+  if ((mirror.current_layer2_xpos() & 0xFFF0) != lm.arr1830b()[t + 4]) {
+    lm.arr1830b()[t + 4] = mirror.current_layer2_xpos() & 0xFFF0;
+    lm.arr1830b()[(t ^ 1) + 4] = -1;
     LmFunc_UpdateTilemapC();
   }
-  t = lm_arr1831b[3] >> 1;
-  if ((mirror.current_layer2_ypos() & 0xFFF0) != lm_arr1830b[t + 6]) {
-    lm_arr1830b[t + 6] = mirror.current_layer2_ypos() & 0xFFF0;
-    lm_arr1830b[(t ^ 1) + 6] = -1;
+  t = lm.arr1831b()[3] >> 1;
+  if ((mirror.current_layer2_ypos() & 0xFFF0) != lm.arr1830b()[t + 6]) {
+    lm.arr1830b()[t + 6] = mirror.current_layer2_ypos() & 0xFFF0;
+    lm.arr1830b()[(t ^ 1) + 6] = -1;
     LmFunc_UpdateTilemapD();
   }
 }
 
 void Lm_SetupLmVramDma_0(void) {
-  lm_vram_dma_dst0 = lm_vram_upload_enable_0;
-  uint16 r0 = 4 * (((lm_vram_upload_enable_0 >> 1) & 0xF ^ 0xF) + 1);
-  lm_vram_dma_src0 = 7142;
-  lm_vram_dma_size0 = r0;
-  lm_vram_dma_dst1 = (lm_vram_upload_enable_0 ^ 0x400) & 0xFFC0;
-  lm_vram_dma_src1 = r0 + 0x1be6;
-  lm_vram_dma_size1 = 64;
-  lm_vram_dma_dst2 = lm_vram_upload_enable_0 | 0x20;
-  lm_vram_dma_src2 = 7270;
-  lm_vram_dma_size2 = lm_vram_dma_size0;
-  lm_vram_dma_dst3 = (lm_vram_upload_enable_0 ^ 0x400) & 0xFFC0 | 0x20;
-  lm_vram_dma_src3 = r0 + 0x1c66;
-  lm_vram_dma_size3 = 64;
-  if (lm_vram_dma_size0 != 64) {
-    lm_vram_dma_dst4 = lm_vram_upload_enable_0 & 0xFFC0;
-    lm_vram_dma_src4 = r0 + 0x1be6 + 0x40;
-    lm_vram_dma_size4 = 64 - r0;
-    lm_vram_dma_dst5 = lm_vram_upload_enable_0 & 0xFFC0 | 0x20;
-    lm_vram_dma_src5 = r0 + 0x1c66 + 0x40;
-    lm_vram_dma_size5 = 64 - r0;
+  lm.vram_dma_dst0() = lm.vram_upload_enable_0();
+  uint16 r0 = 4 * (((lm.vram_upload_enable_0() >> 1) & 0xF ^ 0xF) + 1);
+  lm.vram_dma_src0() = 7142;
+  lm.vram_dma_size0() = r0;
+  lm.vram_dma_dst1() = (lm.vram_upload_enable_0() ^ 0x400) & 0xFFC0;
+  lm.vram_dma_src1() = r0 + 0x1be6;
+  lm.vram_dma_size1() = 64;
+  lm.vram_dma_dst2() = lm.vram_upload_enable_0() | 0x20;
+  lm.vram_dma_src2() = 7270;
+  lm.vram_dma_size2() = lm.vram_dma_size0();
+  lm.vram_dma_dst3() = (lm.vram_upload_enable_0() ^ 0x400) & 0xFFC0 | 0x20;
+  lm.vram_dma_src3() = r0 + 0x1c66;
+  lm.vram_dma_size3() = 64;
+  if (lm.vram_dma_size0() != 64) {
+    lm.vram_dma_dst4() = lm.vram_upload_enable_0() & 0xFFC0;
+    lm.vram_dma_src4() = r0 + 0x1be6 + 0x40;
+    lm.vram_dma_size4() = 64 - r0;
+    lm.vram_dma_dst5() = lm.vram_upload_enable_0() & 0xFFC0 | 0x20;
+    lm.vram_dma_src5() = r0 + 0x1c66 + 0x40;
+    lm.vram_dma_size5() = 64 - r0;
   }
 }
 
 void Lm_SetupLmVramDma_6(void) {
-  lm_vram_dma_dst6 = lm_vram_upload_enable_6;
-  uint16 r0 = 4 * (((lm_vram_upload_enable_6 >> 1) & 0xF ^ 0xF) + 1);
-  lm_vram_dma_src6 = 0x1CE8;
-  lm_vram_dma_size6 = r0;
-  lm_vram_dma_dst7 = (lm_vram_upload_enable_6 ^ 0x400) & 0xFFC0;
-  lm_vram_dma_src7 = r0 + 0x1CE8;
-  lm_vram_dma_size7 = 64;
-  lm_vram_dma_dst8 = lm_vram_upload_enable_6 | 0x20;
-  lm_vram_dma_src8 = 7528;
-  lm_vram_dma_size8 = lm_vram_dma_size6;
-  lm_vram_dma_dst9 = (lm_vram_upload_enable_6 ^ 0x400) & 0xFFC0 | 0x20;
-  lm_vram_dma_src9 = r0 + 0x1D68;
-  lm_vram_dma_size9 = 64;
-  if (lm_vram_dma_size6 != 64) {
-    lm_vram_dma_dst10 = lm_vram_upload_enable_6 & 0xFFC0;
-    lm_vram_dma_src10 = r0 + 0x1D28;
-    lm_vram_dma_size10 = 64 - r0;
-    lm_vram_dma_dst11 = lm_vram_upload_enable_6 & 0xFFC0 | 0x20;
-    lm_vram_dma_src11 = r0 + 0x1DA8;
-    lm_vram_dma_size11 = 64 - r0;
+  lm.vram_dma_dst6() = lm.vram_upload_enable_6();
+  uint16 r0 = 4 * (((lm.vram_upload_enable_6() >> 1) & 0xF ^ 0xF) + 1);
+  lm.vram_dma_src6() = 0x1CE8;
+  lm.vram_dma_size6() = r0;
+  lm.vram_dma_dst7() = (lm.vram_upload_enable_6() ^ 0x400) & 0xFFC0;
+  lm.vram_dma_src7() = r0 + 0x1CE8;
+  lm.vram_dma_size7() = 64;
+  lm.vram_dma_dst8() = lm.vram_upload_enable_6() | 0x20;
+  lm.vram_dma_src8() = 7528;
+  lm.vram_dma_size8() = lm.vram_dma_size6();
+  lm.vram_dma_dst9() = (lm.vram_upload_enable_6() ^ 0x400) & 0xFFC0 | 0x20;
+  lm.vram_dma_src9() = r0 + 0x1D68;
+  lm.vram_dma_size9() = 64;
+  if (lm.vram_dma_size6() != 64) {
+    lm.vram_dma_dst10() = lm.vram_upload_enable_6() & 0xFFC0;
+    lm.vram_dma_src10() = r0 + 0x1D28;
+    lm.vram_dma_size10() = 64 - r0;
+    lm.vram_dma_dst11() = lm.vram_upload_enable_6() & 0xFFC0 | 0x20;
+    lm.vram_dma_src11() = r0 + 0x1DA8;
+    lm.vram_dma_size11() = 64 - r0;
   }
 }
 
 void Lm_SetupLmVramDma_12(void) {
-  lm_vram_dma_dst12 = lm_vram_upload_enable_12;
-  uint16 r0 = 4 * (((lm_vram_upload_enable_12 >> 6) & 0xF ^ 0xF) + 1);
-  lm_vram_dma_src12 = 0x820B;
-  lm_vram_dma_size12 = 4 * (((lm_vram_upload_enable_12 >> 6) & 0xF ^ 0xF) + 1);
-  lm_vram_dma_dst13 = lm_vram_upload_enable_12 + 1;
-  lm_vram_dma_src13 = 0x824B;
-  lm_vram_dma_size13 = lm_vram_dma_size12;
-  if (lm_vram_dma_size12 != 64) {
-    lm_vram_dma_dst14 = lm_vram_upload_enable_12 & 0xFC1F;
-    lm_vram_dma_src14 = r0 + 0x820B;
-    lm_vram_dma_size14 = 64 - r0;
-    lm_vram_dma_dst15 = (lm_vram_upload_enable_12 & 0xFC1F) + 1;
-    lm_vram_dma_src15 = r0 + 0x824B;
-    lm_vram_dma_size15 = 64 - r0;
+  lm.vram_dma_dst12() = lm.vram_upload_enable_12();
+  uint16 r0 = 4 * (((lm.vram_upload_enable_12() >> 6) & 0xF ^ 0xF) + 1);
+  lm.vram_dma_src12() = 0x820B;
+  lm.vram_dma_size12() = 4 * (((lm.vram_upload_enable_12() >> 6) & 0xF ^ 0xF) + 1);
+  lm.vram_dma_dst13() = lm.vram_upload_enable_12() + 1;
+  lm.vram_dma_src13() = 0x824B;
+  lm.vram_dma_size13() = lm.vram_dma_size12();
+  if (lm.vram_dma_size12() != 64) {
+    lm.vram_dma_dst14() = lm.vram_upload_enable_12() & 0xFC1F;
+    lm.vram_dma_src14() = r0 + 0x820B;
+    lm.vram_dma_size14() = 64 - r0;
+    lm.vram_dma_dst15() = (lm.vram_upload_enable_12() & 0xFC1F) + 1;
+    lm.vram_dma_src15() = r0 + 0x824B;
+    lm.vram_dma_size15() = 64 - r0;
   }
 }
 
 void Lm_SetupLmVramDma_16(void) {
-  lm_vram_dma_dst16 = lm_vram_upload_enable_16;
-  uint16 r0 = 4 * (((lm_vram_upload_enable_16 >> 6) & 0xF ^ 0xF) + 1);
-  lm_vram_dma_src16 = 0x828B;
-  lm_vram_dma_size16 = 4 * (((lm_vram_upload_enable_16 >> 6) & 0xF ^ 0xF) + 1);
-  lm_vram_dma_dst17 = lm_vram_upload_enable_16 + 1;
-  lm_vram_dma_src17 = 0x82CB;
-  lm_vram_dma_size17 = lm_vram_dma_size16;
-  if (lm_vram_dma_size16 != 64) {
-    lm_vram_dma_dst18 = lm_vram_upload_enable_16 & 0xFC1F;
-    lm_vram_dma_src18 = r0 + 0x828B;
-    lm_vram_dma_size18 = 64 - r0;
-    lm_vram_dma_dst19 = (lm_vram_upload_enable_16 & 0xFC1F) + 1;
-    lm_vram_dma_src19 = r0 + 0x82CB;
-    lm_vram_dma_size19 = 64 - r0;
+  lm.vram_dma_dst16() = lm.vram_upload_enable_16();
+  uint16 r0 = 4 * (((lm.vram_upload_enable_16() >> 6) & 0xF ^ 0xF) + 1);
+  lm.vram_dma_src16() = 0x828B;
+  lm.vram_dma_size16() = 4 * (((lm.vram_upload_enable_16() >> 6) & 0xF ^ 0xF) + 1);
+  lm.vram_dma_dst17() = lm.vram_upload_enable_16() + 1;
+  lm.vram_dma_src17() = 0x82CB;
+  lm.vram_dma_size17() = lm.vram_dma_size16();
+  if (lm.vram_dma_size16() != 64) {
+    lm.vram_dma_dst18() = lm.vram_upload_enable_16() & 0xFC1F;
+    lm.vram_dma_src18() = r0 + 0x828B;
+    lm.vram_dma_size18() = 64 - r0;
+    lm.vram_dma_dst19() = (lm.vram_upload_enable_16() & 0xFC1F) + 1;
+    lm.vram_dma_src19() = r0 + 0x82CB;
+    lm.vram_dma_size19() = 64 - r0;
   }
 }
 
@@ -1510,7 +1512,7 @@ void LmHook_LevelTileAnimations(void) {
     HandleLevelTileAnimations();
     return;
   }
-  if (counters.local_frames() == lm_var3) {
+  if (counters.local_frames() == lm.var3()) {
     ex_anim_info_0.hdr_size = 0;
     ex_anim_info_1.hdr_size = 0;
     ex_anim_info_2.hdr_size = 0;
@@ -1525,14 +1527,14 @@ void LmHook_LevelTileAnimations(void) {
     return;
   }
 
-  lm_var3 = counters.local_frames();
-  uint8 v1 = lm_varA;
-  if ((lm_varA & 0x40) == 0) {
+  lm.var3() = counters.local_frames();
+  uint8 v1 = lm.varA();
+  if ((lm.varA() & 0x40) == 0) {
     HandleLevelTileAnimations();
-    v1 = lm_varA;
+    v1 = lm.varA();
   }
-  if ((lm_varA & 0x30) != 48) {
-    ++lm_var19;
+  if ((lm.varA() & 0x30) != 48) {
+    ++lm.var19();
     ex_anim_info_0.hdr_size = 0;
     ex_anim_info_1.hdr_size = 0;
     ex_anim_info_2.hdr_size = 0;
@@ -1541,10 +1543,10 @@ void LmHook_LevelTileAnimations(void) {
     ex_anim_info_5.hdr_size = 0;
     ex_anim_info_6.hdr_size = 0;
     ex_anim_info_7.hdr_size = 0;
-    if ((lm_varA & 0x10) == 0) {
+    if ((lm.varA() & 0x10) == 0) {
       uint16 v3 = 2 * (counters.local_frames() & 7);
-      if (v3 < lm_varE) {
-        LongPtr r0 = lm_ptr16;
+      if (v3 < lm.varE()) {
+        LongPtr r0 = lm.ptr16();
         uint16 v0 = 4;
         do {
           uint16 v5 = *(uint16 *)(kLmExanimBlob(Load24(r0)) + v3);
@@ -1554,13 +1556,13 @@ void LmHook_LevelTileAnimations(void) {
           }
           v3 += 16;
           ++v0;
-        } while (v3 < lm_varE);
+        } while (v3 < lm.varE());
       }
     }
-    if ((lm_varA & 0x20) == 0) {
+    if ((lm.varA() & 0x20) == 0) {
       uint16 v6 = 2 * (counters.local_frames() & 7);
-      if (v6 < lm_varC) {
-        LongPtr r0 = lm_ptr0;
+      if (v6 < lm.varC()) {
+        LongPtr r0 = lm.ptr0();
         uint16 v0 = 0;
         uint16 r10 = 0;
         do {
@@ -1571,7 +1573,7 @@ void LmHook_LevelTileAnimations(void) {
           }
           v6 += 16;
           ++v0;
-        } while (v6 < lm_varC);
+        } while (v6 < lm.varC());
       }
     }
   }
@@ -1601,24 +1603,24 @@ int CheckExanimTrigger(ParseTileAnimCtx *ctx, uint8 a) {
   case 0xf: assert(0); return 1;
   case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17:
   case 0x18: case 0x19: case 0x1a: case 0x1b: case 0x1c: case 0x1d: case 0x1e: case 0x1f:
-    t = lm_exanim_manual_triggers[a - 0x10];
+    t = lm.exanim_manual_triggers()[a - 0x10];
     if (t == *ctx->r8)
       return -1;
     *ctx->r8 = t - 1;
     return 1;
   case 0x20: case 0x21: case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27:
   case 0x28: case 0x29: case 0x2a: case 0x2b: case 0x2c: case 0x2d: case 0x2e: case 0x2f:
-    return (lm_custom_triggers >> (a - 0x20)) & 1;
+    return (lm.custom_triggers() >> (a - 0x20)) & 1;
   case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37:
   case 0x38: case 0x39: case 0x3a: case 0x3b: case 0x3c: case 0x3d: case 0x3e: case 0x3f:
   case 0x40: case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47:
   case 0x48: case 0x49: case 0x4a: case 0x4b: case 0x4c: case 0x4d: case 0x4e: case 0x4f:
-    if (!(lm_one_shot_triggers & 1 << (a - 0x30)))
+    if (!(lm.one_shot_triggers() & 1 << (a - 0x30)))
       return -1;
     if (*ctx->r8 < *ctx->p || *ctx->r8 == 0xff)
       return 0;
     *ctx->r8 = 0xff;
-    lm_one_shot_triggers |= 1 << (a - 0x30);
+    lm.one_shot_triggers() |= 1 << (a - 0x30);
     return -1;
   default: return 0;
   }
@@ -1642,7 +1644,7 @@ void ParseTileAnimFunc_1(ParseTileAnimCtx *ctx, uint8 cmd, ExAnimationInfo *exin
     exinfo->src.addr = WORD(ctx->p[(a + 1) * 2]);
   } else {
     exinfo->dst = dest & 0x7fff;
-    exinfo->src = (&lm_ptr10)[ctx->r10];
+    exinfo->src = (&lm.ptr10())[ctx->r10];
     exinfo->src.addr += WORD(ctx->p[(a + 1) * 2]);
   }
 }
@@ -1676,7 +1678,7 @@ void ParseTileAnimFunc_13(ParseTileAnimCtx *ctx, uint8 cmd, ExAnimationInfo *exi
       exinfo->src.bank = 0x7e;
       exinfo->src.addr = WORD(ctx->p[t]);
     } else {
-      exinfo->src = (&lm_ptr10)[ctx->r10];
+      exinfo->src = (&lm.ptr10())[ctx->r10];
       exinfo->src.addr += WORD(ctx->p[t]);
     }
   }
@@ -1775,10 +1777,10 @@ void LmHook_SetStandardPPUSettings(void) {
 }
 
 void LmHook_HandleStandardLevelCameraScroll() {
-  lm_var8325 = mirror.current_layer2_ypos();
-  lm_var8323 = mirror.current_layer2_xpos();
-  lm_var8321 = mirror.current_layer1_ypos();
-  lm_var831f = mirror.current_layer1_xpos();
+  lm.var8325() = mirror.current_layer2_ypos();
+  lm.var8323() = mirror.current_layer2_xpos();
+  lm.var8321() = mirror.current_layer1_ypos();
+  lm.var831f() = mirror.current_layer1_xpos();
 }
 
 void LmHook_HandleStandardLevelCameraScrollB(void) {
@@ -1794,14 +1796,14 @@ void LmHook_HandleStandardLevelCameraScrollC(void) {
   for (int i = 3; i >= 0; --i ) {
     uint16 v2 = (&mirror.current_layer1_xpos())[i];
     get_PointU16(misc.layer1_pos(), i * 2)->x = v2;
-    if ( v2 != lm_arr1831f[i] ) {
-      lm_arr1831b[i] = (int16)(v2 - lm_arr1831f[i]) < 0 ? 0 : 2;
+    if ( v2 != lm.arr1831f()[i] ) {
+      lm.arr1831b()[i] = (int16)(v2 - lm.arr1831f()[i]) < 0 ? 0 : 2;
     }
   }
 }
 
 uint16 LmHook_HandleStandardLevelCameraScrollD(void) {
-  uint16 a = lm_level_height + (extra_flags_and_horiz_level_mode & 0x40 ? 15 : 0) - 0xf0;
+  uint16 a = lm.level_height() + (extra_flags_and_horiz_level_mode & 0x40 ? 15 : 0) - 0xf0;
   if (sign16(a))
     a = 0;
   return a;
@@ -1856,14 +1858,14 @@ void LmHook_GameMode0C_LoadOverworld(uint16 k) {
   uint32 addr = LM_FEATURES->kLmLvlInfo_addr_other;
   if (addr == 0)
     return;
-  lm_level_info.addr = addr + k * 32;
-  lm_level_info.bank = addr >> 16;
-  lm_var9 = 0x42;
-  lm_varB = 0;
+  lm.level_info().addr = addr + k * 32;
+  lm.level_info().bank = addr >> 16;
+  lm.var9() = 0x42;
+  lm.varB() = 0;
 }
 
 bool LmHook_WantEraseSprite(uint16 k, uint16 y) {
-  if (!sign16(y - lm_level_height))
+  if (!sign16(y - lm.level_height()))
     return true;
   y -= mirror.current_layer1_ypos();
   if (sign16(y - max_y_offset_from_screen_to_spawn) && !sign16(y - min_y_offset_from_screen_to_spawn))
@@ -1902,7 +1904,7 @@ void LmHook_ExpandLvlHdr(uint16 j) {
     return;
 
   uint8 R4_ = kLm6FC00[j];
-  lm_var13CD = kLm6FE00[j];
+  lm.var13CD() = kLm6FE00[j];
   uint8 v2 = kLm5DE00[j];
   misc.level_header_entrance_settings() |= v2 & 0xC0;
   if ((v2 & 0x20) != 0) {
@@ -1997,7 +1999,7 @@ void LmFunc_DF1C3(uint8 k, uint8 a) {
       if ((level.size_or_type() & 0x80u) != 0) {
         uint8 f = *ptr_layer1_data++;
 
-        if (lm_state_array[f >> 3 & 0xf] & (1 << (f & 7))) {
+        if (lm.state_array()[f >> 3 & 0xf] & (1 << (f & 7))) {
           if (f & 0x80) {
             r0 += 0x100;
             r4 += 0x100;
@@ -2077,14 +2079,14 @@ bool LmHook_CustomTitleScreenDemo(void) {
   uint8 v2;
 
   if ( !misc.title_screen_movement_data_index() ) {
-    lm_title_screen_var = 0;
+    lm.title_screen_var() = 0;
     misc.title_screen_movement_data_index() = 1;
   }
-  v0 = lm_title_screen_var;
+  v0 = lm.title_screen_var();
   if ( !--timers.title_screen_input_timer() ) {
-    timers.title_screen_input_timer() = kLmTitleScreenMoves[lm_title_screen_var + 2];
-    v0 = lm_title_screen_var + 3;
-    lm_title_screen_var += 3;
+    timers.title_screen_input_timer() = kLmTitleScreenMoves[lm.title_screen_var() + 2];
+    v0 = lm.title_screen_var() + 3;
+    lm.title_screen_var() += 3;
   }
   v1 = kLmTitleScreenMoves[v0 - 3];
   if ( v1 != 255 ) {
@@ -2221,10 +2223,10 @@ int LmHook_LoadLevelInfo_E(uint16 k, uint16 lvl, uint8 r0, uint8 r1) {
   uint8 r2 = kLmLevelData5DC85[k];
   uint8 r4 = r2 & 0x7F;
   uint8 g = kLmLevelData5DC8A[k];
-  lm_var13CD = g & 0xC0;
+  lm.var13CD() = g & 0xC0;
   misc.level_header_entrance_settings() |= 2 * (g & 0x20);
   r4 |= kLm6FC00[lvl] & 0x80;
-  lm_var13CD = kLm6FE00[lvl] & 0x3F | g & 0xC0;
+  lm.var13CD() = kLm6FE00[lvl] & 0x3F | g & 0xC0;
   if ((f & 0x40) != 0) {
     player_xpos = 8 * (f & 0x30) | (r1 >> 1) & 0x70;
     LOBYTE(player_ypos) = 16 * r0;
@@ -2399,18 +2401,18 @@ static const uint16 kLmUploadGfx_Tab1[4] = { 0x2000, 0x1000, 0x800,     0};
 static const uint16 kLmUploadGfx_Tab2[4] = { 0x50A0, 0x5000, 0x5080, 0x5800};
 
 void LmFunc_UploadGraphics_StepA(void) {
-  if (lm_var9 != 0x42 && lm_var9 != 0x41) {
-    lm_word_7E145E = 0;
-    lm_var1a = 0;
-    lm_var1b = 0;
-    lm_var1c = 0;
+  if (lm.var9() != 0x42 && lm.var9() != 0x41) {
+    lm.word_7E145E() = 0;
+    lm.var1a() = 0;
+    lm.var1b() = 0;
+    lm.var1c() = 0;
     return;
   }
   const uint8 *t8a = (const uint8 *)GetLvlInfo();
-  lm_var1a = t8a[0x17] >> 4;
-  lm_var1c = LmFunc_ReadLevelInfoByte(t8a + 0x15);
-  lm_var1b = LmFunc_ReadLevelInfoByte(t8a + 7);
-  lm_word_7E145E = LmFunc_ReadLevelInfoByte(t8a + 0x1f) << 8 | LmFunc_ReadLevelInfoByte(t8a + 0x1b);
+  lm.var1a() = t8a[0x17] >> 4;
+  lm.var1c() = LmFunc_ReadLevelInfoByte(t8a + 0x15);
+  lm.var1b() = LmFunc_ReadLevelInfoByte(t8a + 7);
+  lm.word_7E145E() = LmFunc_ReadLevelInfoByte(t8a + 0x1f) << 8 | LmFunc_ReadLevelInfoByte(t8a + 0x1b);
   if (t8a[1] & 0x20) {
     uint16 v2 = WORD(t8a[2]);
     if ((v2 & 0xfff) != 0x7f) {
@@ -2427,7 +2429,7 @@ void LmFunc_UploadGraphics_StepA(void) {
         SmwCopyFromVram(0x4000, graphics.graphic_decompression_buffer() + 0x1000, 0x1000);
       }
     }
-    lm_var1a |= 0x80;
+    lm.var1a() |= 0x80;
   }
 }
 
@@ -2480,10 +2482,10 @@ void LmFunc_10D7FA(uint16 k, uint16 r1_value, uint16 *r1, uint16 *r4, uint16 r7,
         r4[j >> 1] = r9;
       j += 2;
     } while (--kcur);
-    bool v2 = __CFADD__(lm_level_height, t);
-    t += lm_level_height;
+    bool v2 = __CFADD__(lm.level_height(), t);
+    t += lm.level_height();
     j = t;
-    if ((t + r1_value) >= 0x10000 || (t + r1_value + lm_level_height) > 0x10000)
+    if ((t + r1_value) >= 0x10000 || (t + r1_value + lm.level_height()) > 0x10000)
       return;
   }
 }
@@ -2495,7 +2497,7 @@ void LmHook_InitializeLevelLayer3_GenerateInteractiveTideWater(void) {
     0x203, 0x204, 0x205, 0x206, 0x207, 0x208, 0x209, 0x20A,
   };
   uint16 *r1, *r4;
-  uint8 r11 = lm_var1b & 0xF;
+  uint8 r11 = lm.var1b() & 0xF;
   
   r1 = (uint16 *)(g_ram + 0xc800);
   r4 = (uint16 *)(g_ram + 0x1c800);
@@ -2512,8 +2514,8 @@ void LmHook_InitializeLevelLayer3_GenerateInteractiveTideWater(void) {
   } else if (HAS_LM_FEATURE(kLmFeature_LoadLevel)) {
     r1 = (uint16 *)(g_ram + L2_Screen_Lo[0].addr);
     r4 = (uint16 *)(g_ram + L2_Screen_Hi[0].addr + 0x10000);
-    if (lm_level_height >= 0x110) {
-      LmFunc_10D7FA((lm_level_height - 0x100) >> 1, L2_Screen_Lo[0].addr, r1, r4, r7, r9);
+    if (lm.level_height() >= 0x110) {
+      LmFunc_10D7FA((lm.level_height() - 0x100) >> 1, L2_Screen_Lo[0].addr, r1, r4, r7, r9);
       uint16 v2 = LmFunc_10D796(r11, &r7, &r9);
       if (v2)
         LmFunc_10D7FA(v2, L2_Screen_Lo[0].addr, r1, r4, r7, r9);

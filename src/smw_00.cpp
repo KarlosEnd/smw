@@ -5,6 +5,9 @@
 #include "sprite.h"
 #include "ext_sprite.h"
 #include "variables.h"
+#include "lunar_magic.h"
+#include "players.h"
+#include "pointers.h"
 #include "counters.h"
 #include "game_flags.h"
 #include "misc_state.h"
@@ -434,7 +437,7 @@ LABEL_25:
     waiting_for_vblank = 1;
     UpdatePaletteFromIndexedTable();
     if (misc.nmito_use_flag() & ~1) {
-      if (pointer_current_overworld_process == 10 && (uint8)(overworld.submap_switch_process() - 2) < 4) {
+      if (pointers.current_overworld_process() == 10 && (uint8)(overworld.submap_switch_process() - 2) < 4) {
         UploadOverworldLayer1And2Tilemaps(overworld.submap_switch_process() - 2);
 LABEL_23:
         PollJoypadInputs();
@@ -1318,7 +1321,7 @@ void GameMode11_LoadSublevel_0096D5() {  // 0096d5
   if (!counters.sublevels_entered() && game_flags.show_player_start())
     LoadOverworldLayer1AndEvents();
   game_flags.disable_layer3_scroll() = 0;
-  pointer_current_overworld_process = 0;
+  pointers.current_overworld_process() = 0;
   timers.wait_before_score_tally() = 80;
   if (LoadLevel())
     return;
@@ -1373,7 +1376,7 @@ void GameMode17_ShowDeathMessage() {  // 009759
   } else if (!--timers.time_to_display_death_message()) {
     if ((player.current_life_count() & 0x80) != 0) {
       yoshi.carry_over_levels_flag() = 0;
-      if (((players_lives[1] | players_lives[0]) & 0x80) != 0) {
+      if (((players.lives()[1] | players.lives()[0]) & 0x80) != 0) {
         for (uint8 i = 12; (i & 0x80) == 0; --i) {
           game_flags.collected5_yoshi_coins()[i] = 0;
           g_ram[6 + i] = 0;
@@ -1754,7 +1757,7 @@ void SaveGame() {  // 009bc9
 }
 
 void CloseOwPrompt() {  // 009c13
-  ++pointer_display_overworld_prompt;
+  ++pointers.display_overworld_prompt();
   ++game_flags.message_window_size_change_direction();
   GameMode08_FileSelect_SetStripeImage(0x1B);
 }
@@ -1963,19 +1966,19 @@ void GameMode0A_PlayerSelect() {  // 009dfa
 
 void GameMode0A_PlayerSelect_Entry2() {  // 009e17
   io.music_ch1() = 0x80;
-  players_lives[1] = -1;
+  players.lives()[1] = -1;
   uint8 v0; v0 = game_flags.two_player_game();
   do
-    players_lives[v0--] = 4;
+    players.lives()[v0--] = 4;
   while ((v0 & 0x80) == 0);
   player.current_life_count() = 4;
   player.current_coin_count() = 0;
   yoshi.carry_over_levels_flag() = 0;
   player.current_power_up() = 0;
   game_flags.show_continue_and_end() = 0;
-  *(uint16 *)players_coins = 0;
-  *(uint16 *)players_power_up = 0;
-  *(uint16 *)players_has_yoshi = 0;
+  *(uint16 *)players.coins() = 0;
+  *(uint16 *)players.power_up() = 0;
+  *(uint16 *)players.has_yoshi() = 0;
   *(uint16 *)&player.current_item_box() = 0;
   *(uint16 *)&player.mario_bonus_stars() = 0;
   *(uint16 *)&player.mario_score_lo() = 0;
@@ -2163,15 +2166,15 @@ void GameMode0C_LoadOverworld() {  // 00a087
   misc.music_register_backup() = 0;
   uint8 v0; v0 = player.current_character();
   if ((player.current_life_count() & 0x80) != 0)
-    ++pointer_display_overworld_prompt;
-  players_lives[player.current_character()] = player.current_life_count();
-  players_power_up[v0] = player.current_power_up();
-  players_coins[v0] = player.current_coin_count();
+    ++pointers.display_overworld_prompt();
+  players.lives()[player.current_character()] = player.current_life_count();
+  players.power_up()[v0] = player.current_power_up();
+  players.coins()[v0] = player.current_coin_count();
   uint8 v1; v1 = yoshi.carry_over_levels_flag();
   if (yoshi.carry_over_levels_flag())
     v1 = yoshi.current_yoshi_color();
-  players_has_yoshi[v0] = v1;
-  players_item_box[v0] = player.current_item_box();
+  players.has_yoshi()[v0] = v1;
+  players.item_box()[v0] = player.current_item_box();
   mirror.color_math_initial_settings() = 3;
   uint8 v2; v2 = 48;
   uint8 v3; v3 = 21;
@@ -2213,7 +2216,7 @@ void GameMode0C_LoadOverworld() {  // 00a087
   mirror.oamaddress_lo() = 0xf0;
   CompressOamEntExt();
   LoadStripeImage();
-  pointer_current_overworld_process = 0;
+  pointers.current_overworld_process() = 0;
   SetKeepGameModeActiveTimer_OneFrame();
   misc.nmito_use_flag() = 2;
   for (uint16 i = 446; (i & 0x8000) == 0; i -= 2) {
@@ -2322,7 +2325,7 @@ void UpdateCurrentPlayerPositionRAM() {  // 00a2f3
 }
 
 const uint16 *GetPlayerPalette() {
-  return kPlayerPalettes + ((pointer_player_palette - 0xb2c8) >> 1);
+  return kPlayerPalettes + ((pointers.player_palette() - 0xb2c8) >> 1);
 }
 
 void UploadPlayerGFX() {  // 00a300
@@ -2409,7 +2412,7 @@ void UpdatePaletteFromIndexedTable() {  // 00a488
 
 void UploadOverworldExAnimationData() {  // 00a4e3
   SmwCopyToVram(0x750, g_ram + 0xaf6, 0x160);
-  if (pointer_current_overworld_process != 10) {
+  if (pointers.current_overworld_process() != 10) {
     UploadLevelAnimations_YellowFlash(0x6D);
     UploadLevelAnimations_RedFlash(0x7D, 16);
   }
@@ -2499,7 +2502,7 @@ LABEL_6:
   while (v1);
   uint8 v2; v2 = 55;
   do
-    *(&pointer_current_overworld_process + v2--) = 0;
+    *(&pointers.current_overworld_process() + v2--) = 0;
   while (v2);
   unusedram_got_invincible_star_from_goal *= 2;
   timers.display_player_kicking_pose() = 0;
@@ -2514,7 +2517,7 @@ LABEL_6:
     } else {
       player.in_air_flag() = 0;
       if (g_lunar_magic) {
-        lm_var13CD = 0;
+        lm.var13CD() = 0;
         game_flags.got_midpoint() = 0;
         lunar_magic_FE = 0;
       }
@@ -2697,7 +2700,7 @@ void UploadGraphicsFiles() {  // 00a9da
       arr[3 - i] = kUploadGraphicsFiles_FGAndBGGFXList[4 * misc.level_tileset_setting() + i];
 
     static const uint8 kBgVramAddrs[6] = { 0x28,0x20,0x18,0x10,   8,   0 };
-    if (lunar_magic_upload_hack && lm_var9 == 0x42) {
+    if (lunar_magic_upload_hack && lm.var9() == 0x42) {
       for(int i = 5; i >= 0; i--)
         UploadGraphicsFiles_UploadGFXFile(kBgVramAddrs[i] << 8, (i < 2) ? 0xff : arr[i - 2], i + 2);
     } else {
@@ -4286,7 +4289,7 @@ void PlayerState09_Death() {  // 00d0b6
     if (!game_flags.prevent_yoshi_carry_over())
       yoshi.carry_over_levels_flag() = 0;
     if ((--player.current_life_count() & 0x80) == 0) {
-      if (HAS_LM_FEATURE(kLmFeature_TimerTweaks) && lm_timer_var != 0 || 
+      if (HAS_LM_FEATURE(kLmFeature_TimerTweaks) && lm.timer_var() != 0 || 
           counters.timer_ones() | counters.timer_tens() | counters.timer_hundreds()) {
         misc.game_mode() = static_cast<uint8>(GameMode::FadeOutToOverworld);
         return;
@@ -5027,7 +5030,7 @@ LABEL_14:
     v4 = player.current_character() | (2 * player.current_power_up());
   }
 LABEL_18:
-  pointer_player_palette = kPlayerGFXRt_PalettePointers[v4];
+  pointers.player_palette() = kPlayerGFXRt_PalettePointers[v4];
   uint8 v5; v5 = player.current_pose();
   int8 v6; v6 = player.wall_walk_status() <= 5;
   if (player.wall_walk_status() > 5) {
@@ -5944,7 +5947,7 @@ void RunPlayerBlockCode_00F2C9(uint8 j, uint8 a) {  // 00f2c9
     level.map16_to_generate() = 2;
     GenerateTile();
     SpawnGlitterEffectForCoin();
-    if (g_lunar_magic || lm_var13CD)
+    if (g_lunar_magic || lm.var13CD())
       PlayerState00_SetMidpointFlag();
     if (!player.current_power_up())
       player.current_power_up() = 1;
@@ -6105,7 +6108,7 @@ uint16 GetLevelLayoutPtr_Horizontal(int i) {
 
 PairU16 GetPlayerLevelCollisionMap16ID_Entry2(uint8 k) {  // 00f465
   uint16 r0w;
-  uint16 level_height = g_lunar_magic ? lm_level_height : 0x1b0;
+  uint16 level_height = g_lunar_magic ? lm.level_height() : 0x1b0;
 
   misc.color_of_palace_switch_pressed2() = 0;
   if ((temp8e & 0x80) != 0) {
