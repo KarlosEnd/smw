@@ -41,6 +41,9 @@ public:
     // Parse a mod.json string into out. Returns true if JSON parsed minimally.
     static bool ParseManifestJson(const std::string& json, ModManifest& out);
 
+    // Returns true if the given path exists and is a directory.
+    static bool DirectoryExists(const std::string& path);
+
     // Discover and load all enabled mods under mods_root.
     static size_t LoadAll(const std::string& mods_root = "mods");
 

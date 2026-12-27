@@ -100,6 +100,11 @@ bool ModLoader::ParseManifestJson(const std::string& json, ModManifest& out) {
     return true;
 }
 
+bool ModLoader::DirectoryExists(const std::string& path) {
+    std::error_code ec;
+    return fs::exists(path, ec) && fs::is_directory(path, ec);
+}
+
 size_t ModLoader::LoadAll(const std::string& mods_root) {
     g_loaded_mods.clear();
 

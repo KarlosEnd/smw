@@ -145,6 +145,9 @@
     <Link>
       <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <PostBuildEvent>
+      <Command>if exist "$(SolutionDir)mods" xcopy /E /I /Y /D "$(SolutionDir)mods" "$(OutDir)mods"</Command>
+    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\smb1\smb1_00.cpp" />

@@ -484,7 +484,20 @@ error_reading:;
   }
   HybridRenderBackend::Instance().Initialize("mods", false);
   LuaScriptEngine::Instance().Initialize();
-  ModLoader::LoadAll("mods");
+  {
+    const char *mods_dir = "mods";
+    char exe_mods_buf[4096];
+    char *base_path = SDL_GetBasePath();
+    if (base_path) {
+      snprintf(exe_mods_buf, sizeof(exe_mods_buf), "%smods", base_path);
+      SDL_free(base_path);
+      if (ModLoader::DirectoryExists(exe_mods_buf)) {
+        mods_dir = exe_mods_buf;
+      }
+    }
+    printf("[ModLoader] Using mods directory: %s\n", mods_dir);
+    ModLoader::LoadAll(mods_dir);
+  }
 
   PpuBeginDrawing(g_snes->ppu, g_pixels, 256 * 4, 0);
   PpuBeginDrawing(g_my_ppu, g_my_pixels, 256 * 4, 0);
