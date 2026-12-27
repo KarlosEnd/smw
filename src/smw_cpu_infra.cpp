@@ -2,6 +2,7 @@
 #include "smw_rtl.h"
 #include "sprite.h"
 #include "entity.h"
+#include "render_manager.h"
 #include "snes/snes.h"
 #include "variables.h"
 #include "lunar_magic.h"
@@ -351,6 +352,6 @@ const RtlGameInfo kSmwGameInfo = {
   &SmwCpuInitialize,
   &SmwRunOneFrameOfGame,
   &SmwRunOneFrameOfGame_Emulated,
-  &SmwDrawPpuFrame,
+  &RenderManager::DrawFrame,
   &SmwFixSnapshotForCompare,
 };

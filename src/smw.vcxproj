@@ -160,6 +160,7 @@
     <ClCompile Include="..\smbll\smbll_0b.cpp" />
     <ClCompile Include="..\smbll\smbll_cpu_infra.cpp" />
     <ClCompile Include="..\third_party\gl_core\gl_core_3_1.cpp" />
+    <ClCompile Include="audio_manager.cpp" />
     <ClCompile Include="common_cpu_infra.cpp" />
     <ClCompile Include="common_rtl.cpp" />
     <ClCompile Include="config.cpp" />
@@ -184,6 +185,8 @@
     <ClCompile Include="event_system.cpp" />
     <ClCompile Include="oop_facade.cpp" />
     <ClCompile Include="render_manager.cpp" />
+    <ClCompile Include="save_manager.cpp" />
+    <ClCompile Include="sprite_registry.cpp" />
     <ClCompile Include="snes\apu.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Disabled</Optimization>
@@ -252,6 +255,7 @@
     <ClInclude Include="types.h" />
     <ClInclude Include="util.h" />
     <ClInclude Include="variables.h" />
+    <ClInclude Include="audio_manager.h" />
     <ClInclude Include="block_coin_sprite.h" />
     <ClInclude Include="boo_ring.h" />
     <ClInclude Include="bounce_sprite.h" />
@@ -281,12 +285,14 @@
     <ClInclude Include="players.h" />
     <ClInclude Include="pointers.h" />
     <ClInclude Include="render_manager.h" />
+    <ClInclude Include="save_manager.h" />
     <ClInclude Include="score_sprite.h" />
     <ClInclude Include="scroll_sprites.h" />
     <ClInclude Include="shooter_sprite.h" />
     <ClInclude Include="smoke_sprite.h" />
     <ClInclude Include="spotlight.h" />
     <ClInclude Include="sprite.h" />
+    <ClInclude Include="sprite_registry.h" />
     <ClInclude Include="sprite_state.h" />
     <ClInclude Include="switch_block.h" />
     <ClInclude Include="timers.h" />

@@ -1,6 +1,7 @@
 #include "common_rtl.h"
 #include "entity.h"
 #include "event_system.h"
+#include "sprite_registry.h"
 #include "funcs.h"
 
 // One entity pointer per sprite slot.
@@ -94,6 +95,8 @@ void KeyEntity::Init()   { Spr080_Key_Init(slot); }
 void KeyEntity::Update() { Spr080_Key(slot); }
 
 Entity* CreateEntityForSpriteId(uint8 sprite_id, uint8 slot) {
+    if (Entity* custom = SpriteRegistry::Create(sprite_id, slot))
+        return custom;
     switch (sprite_id) {
     case 0x00:
     case 0x01:

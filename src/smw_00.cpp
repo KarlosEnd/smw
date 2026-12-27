@@ -3813,6 +3813,7 @@ void PlayerState00_00C96B() {  // 00c96b
 void PlayerState00_LevelFinished(uint8 j, uint8 a) {  // 00c9fe
   g_did_finish_level_hook = true;
   misc.exit_level_action() = a;
+  EventSystem::EmitLevelComplete(a);
   if (misc.currently_active_boss_end_cutscene()) {
     uint8 v2; v2 = 8;
     if (overworld.level_number_lo() == kLevelsThatTriggerCutscenes[8])
@@ -4496,9 +4497,11 @@ void HandlePlayerPhysics() {  // 00d5f2
       uint8 v1; v1 = (v0 >> 2) & 0xFE;
       if ((io.controller_press2() & 0x80) == 0 || player.carrying_something_flag2()) {
         io.sound_ch2() = 1;
+        EventSystem::EmitPlayerJump(false);
       } else {
         player.spin_jump_flag() = player.carrying_something_flag2() + 1;
         io.sound_ch3() = 4;
+        EventSystem::EmitPlayerJump(true);
         player.spinjump_fireball_timer() = kHandlePlayerPhysics_DATA_00D5F0[player.facing_direction()];
         if (player.riding_yoshi_flag())
           goto LABEL_25;
@@ -4938,6 +4941,7 @@ LABEL_15:
     player.in_air_flag() = 11;
     player.yspeed() = kHandlePlayerPhysics_JumpFromVineYSpeed[player.swimming_flag()];
     io.sound_ch2() = 1;
+    EventSystem::EmitPlayerJump(false);
 LABEL_29:
     player.climbing_flag() = 0;
     return;

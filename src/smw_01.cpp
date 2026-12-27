@@ -3,6 +3,7 @@
 #include "smw_rtl.h"
 #include "player.h"
 #include "entity.h"
+#include "event_system.h"
 #include "sprite.h"
 #include "ext_sprite.h"
 #include "cluster_sprite.h"
@@ -3498,6 +3499,7 @@ void CheckPlayerToNormalSpriteColl_01A8D8(uint8 k) {  // 01a8d8
   io.sound_ch1() = 2;
   BoostMarioSpeed();
   SpawnContactEffectFromAbove(k);
+  EventSystem::EmitEnemyStomp(k, Sprite(k).spriteid());
 }
 
 void CheckPlayerToNormalSpriteColl_01AA0B(uint8 k) {  // 01aa0b
@@ -5475,6 +5477,7 @@ void SprXXX_PowerUps_01C538(uint8 k, uint8 a) {  // 01c538
   case 0x05: SprXXX_PowerUps_GiveMario1Up(k); break;
   default: break;
   }
+  EventSystem::EmitItemCollected(k, a);
 }
 
 void SprXXX_PowerUps_Return01C560() {  // 01c560

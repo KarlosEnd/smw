@@ -12,20 +12,30 @@ struct EventSystem {
     using VoidCallback = std::function<void()>;
     using SpriteCallback = std::function<void(uint8 slot, uint8 sprite_id)>;
     using DamageCallback = std::function<void(uint8 powerup_before)>;
+    using JumpCallback = std::function<void(bool is_spin_jump)>;
+    using LevelCompleteCallback = std::function<void(uint8 exit_action)>;
 
     static void SubscribeFrameUpdate(VoidCallback cb);
     static void SubscribeLevelLoad(VoidCallback cb);
+    static void SubscribeLevelComplete(LevelCompleteCallback cb);
+    static void SubscribePlayerJump(JumpCallback cb);
     static void SubscribePlayerHurt(DamageCallback cb);
     static void SubscribePlayerDeath(VoidCallback cb);
     static void SubscribeSpriteInit(SpriteCallback cb);
     static void SubscribeSpriteClear(SpriteCallback cb);
+    static void SubscribeEnemyStomp(SpriteCallback cb);
+    static void SubscribeItemCollected(SpriteCallback cb);
 
     static void ClearAll();
 
     static void EmitFrameUpdate();
     static void EmitLevelLoad();
+    static void EmitLevelComplete(uint8 exit_action);
+    static void EmitPlayerJump(bool is_spin_jump);
     static void EmitPlayerHurt(uint8 powerup_before);
     static void EmitPlayerDeath();
     static void EmitSpriteInit(uint8 slot, uint8 sprite_id);
     static void EmitSpriteClear(uint8 slot, uint8 sprite_id);
+    static void EmitEnemyStomp(uint8 slot, uint8 sprite_id);
+    static void EmitItemCollected(uint8 slot, uint8 sprite_id);
 };
