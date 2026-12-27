@@ -856,10 +856,7 @@ void ProcessNormalSprites_HandleSprite(uint8 k) {  // 018127
 void SprStatus00_EmptySlot(uint8 k) {  // 018151
   Sprite(k).load_status_table_index() = -1;
   // Reset entity slot to legacy when sprite slot becomes empty
-  if (active_entities[k] != &legacy_entities[k]) {
-    delete active_entities[k];
-    active_entities[k] = &legacy_entities[k];
-  }
+  ResetEntitySlot(k);
 }
 
 void SprStatus00_EmptySlot_Return(uint8 k) {  // 018156
@@ -877,14 +874,9 @@ void SprStatus0C_GoalPowerUp(uint8 k) {  // 018157
 
 void SprStatus01_Init(uint8 k) {  // 018172
   Sprite(k).current_status() = 8;
-  // Attempt to create a specialized entity for this sprite type
-  Entity* e = CreateEntityForSpriteId(Sprite(k).spriteid(), k);
-  if (e) {
-    if (active_entities[k] != &legacy_entities[k])
-      delete active_entities[k];
-    active_entities[k] = e;
-  }
-  kUnk_1817d[Sprite(k).spriteid()](k);
+  // Always reassign slot so a reused slot never keeps a stale Entity subclass
+  AssignEntityForSlot(k, Sprite(k).spriteid());
+  active_entities[k]->Init();
 }
 
 void Spr0C0_SinkingLavaPlatform_Init(uint8 k) {  // 01830f
@@ -1211,6 +1203,11 @@ void SprStatus08_Return(uint8 k) {  // 0185c2
 
 void SprStatus08(uint8 k) {  // 0185c3
   sprites.position_disp() = 0;
+  // Handle dynamic sprite ID mutation (e.g. ParaGoomba -> Goomba, Koopa -> Naked Koopa)
+  uint8 id = Sprite(k).spriteid();
+  if (active_entities[k] != &legacy_entities[k] && active_entities[k]->sprite_id != id) {
+    AssignEntityForSlot(k, id);
+  }
   // Dispatch through entity system (virtual call)
   active_entities[k]->Update();
 }
