@@ -2,6 +2,10 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "variables.h"
+#include "graphics.h"
+#include "io.h"
+#include "mirror.h"
+#include "palettes.h"
 #include "camera.h"
 #include "assets/smw_assets.h"
 #include "snes/ppu.h"
@@ -69,9 +73,9 @@ else_2:
     lm_varC = 0;
     lm_varA |= 0x20;
   }
-  graphics_tile_anim_vramaddress1 = 0;
-  graphics_tile_anim_vramaddress2 = 0;
-  graphics_tile_anim_vramaddress3 = 0;
+  graphics.tile_anim_vramaddress1() = 0;
+  graphics.tile_anim_vramaddress2() = 0;
+  graphics.tile_anim_vramaddress3() = 0;
 }
 
 void LmHook_BeginLoadingLevelDataB(void) {
@@ -101,8 +105,8 @@ void LmFunc1_CustomPalettes(int a) {
   MemBlk pal = kLmPalettes(a);
   if (pal.size) {
     const uint16 *pp = (const uint16*)pal.ptr;
-    palettes_background_color = pp[0];
-    memcpy(palettes_palette_mirror, pp + 1, 512);
+    palettes.background_color() = pp[0];
+    memcpy(palettes.palette_mirror(), pp + 1, 512);
   }
 }
 
@@ -389,12 +393,12 @@ void LmHook_BE8A(uint16 x_base) {
   int k = extra_flags_for_sprites & 3;
 
   lm_var_0050 = x_base;
-  lm_var_0046 = mirror_current_layer1_ypos & ~0xf;
+  lm_var_0046 = mirror.current_layer1_ypos() & ~0xf;
   lm_var_0052 = lm_var_0046 + kMinOffsFromScreenToSpawn[k];
   lm_var_0048 = lm_var_0052;
   lm_var_0046 += kMaxOffsFromScreenToSpawn[k];
   lm_var_004A = lm_var_0046 - 0x10;
-  lm_var_004C = (mirror_current_layer1_xpos & ~0xf) - 0x30;
+  lm_var_004C = (mirror.current_layer1_xpos() & ~0xf) - 0x30;
   lm_var_004E = lm_var_004C + 0x150;
 
   uint8 a = HIBYTE(lm_var_0048) & 1;
@@ -437,7 +441,7 @@ void LmHook_BE8A(uint16 x_base) {
     }
   } else {
 else_1:
-    t = ((k ? HIBYTE(mirror_current_layer1_ypos) : HIBYTE(mirror_current_layer1_xpos)) - 1) & 0x7f;
+    t = ((k ? HIBYTE(mirror.current_layer1_ypos()) : HIBYTE(mirror.current_layer1_xpos())) - 1) & 0x7f;
     if (t & 0x40)
       t = 0;
   }
@@ -468,8 +472,8 @@ uint16 LmFunc_InitScreenTables(int k, int a) {
 void LmHook_LoadLevelInfo(void) {
   if (!HAS_LM_FEATURE(kLmFeature_LoadLevel))
     return;
-  HIBYTE(mirror_current_layer1_ypos) = 0;
-  HIBYTE(mirror_current_layer2_ypos) = 0;
+  HIBYTE(mirror.current_layer1_ypos()) = 0;
+  HIBYTE(mirror.current_layer2_ypos()) = 0;
   extra_flags_and_horiz_level_mode = 0;
 
   lm_level_height = 0x1b0;
@@ -543,28 +547,28 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
   } else {
     r6 = (uint8)(camera.last_screen_vert() - 1) << 8;
   }
-  mirror_current_layer2_xpos = 0;
+  mirror.current_layer2_xpos() = 0;
 
   uint8 k = lm_var13CD;
   if (!sign8(k))
     return;
 
   flag_layer1_vert_scroll_level_setting = 0;
-  BYTE(mirror_current_layer1_ypos) = 0;
+  BYTE(mirror.current_layer1_ypos()) = 0;
   if (player_riding_yoshi_flag && (ptr_layer1_data[4] & 0x30) != 0x30) {
-    BYTE(mirror_current_layer1_ypos) = ptr_layer1_data[4] & 0x30;
+    BYTE(mirror.current_layer1_ypos()) = ptr_layer1_data[4] & 0x30;
   }
 
   uint16 t = (R2 & 0xf) << 4;
   if (r4 & 0x40 && (t |= 0xff00) != 0xff90) {
-    mirror_current_layer1_ypos = 0;
+    mirror.current_layer1_ypos() = 0;
   }
   if (extra_flags_and_horiz_level_mode & 0x40)
     t--;
   t += player_ypos;
-  if (sign16(t) || BYTE(mirror_current_layer1_ypos) && !(BYTE(mirror_current_layer1_ypos) == 0x20 && t == r6) && sign16(t -= 8))
+  if (sign16(t) || BYTE(mirror.current_layer1_ypos()) && !(BYTE(mirror.current_layer1_ypos()) == 0x20 && t == r6) && sign16(t -= 8))
     t = 0;
-  mirror_current_layer1_ypos = t;
+  mirror.current_layer1_ypos() = t;
 
   uint16 kk = flag_layer2_vert_scroll_level_setting;
 
@@ -579,29 +583,29 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
       if (extra_flags_and_horiz_level_mode & 0x40)
         k += 1;
       if (kk) {
-        mirror_current_layer2_ypos = k << kShifts[kk - 1];
+        mirror.current_layer2_ypos() = k << kShifts[kk - 1];
         a = (lm_level_height >> 4);
         if (!(extra_flags_and_horiz_level_mode & 0x40))
           a--;
       endif_8:
         a -= 0xe;
-        if (a < mirror_current_layer2_ypos) {
-          camera.layer2_ypos_relative_to_layer1() = ((uint16)((mirror_current_layer2_ypos - a) * 16) >> kShifts[kk - 1]);
+        if (a < mirror.current_layer2_ypos()) {
+          camera.layer2_ypos_relative_to_layer1() = ((uint16)((mirror.current_layer2_ypos() - a) * 16) >> kShifts[kk - 1]);
         } else {
-          camera.layer2_ypos_relative_to_layer1() = -(((uint16)((a - mirror_current_layer2_ypos) * 16) >> kShifts[kk - 1]));
+          camera.layer2_ypos_relative_to_layer1() = -(((uint16)((a - mirror.current_layer2_ypos()) * 16) >> kShifts[kk - 1]));
         }
-        mirror_current_layer2_ypos = (mirror_current_layer1_ypos >> kShifts[kk - 1]) + camera.layer2_ypos_relative_to_layer1();
+        mirror.current_layer2_ypos() = (mirror.current_layer1_ypos() >> kShifts[kk - 1]) + camera.layer2_ypos_relative_to_layer1();
       } else {
-        mirror_current_layer2_ypos = k * 16;
+        mirror.current_layer2_ypos() = k * 16;
       }
     } else {
       k -= 0xe;
       if (kk) {
-        mirror_current_layer2_ypos = k << kShifts[kk - 1];
+        mirror.current_layer2_ypos() = k << kShifts[kk - 1];
         a = camera.last_screen_vert() * 16 - 2;
         goto endif_8;
       } else {
-        mirror_current_layer2_ypos = k * 16;
+        mirror.current_layer2_ypos() = k * 16;
       }
     }
   } else {
@@ -611,12 +615,12 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
       if (k == 0xff00)
         k = 0;
       else
-        k += mirror_current_layer1_ypos;
+        k += mirror.current_layer1_ypos();
     } else {
-      k = (k & 0xf0) + mirror_current_layer1_ypos;
+      k = (k & 0xf0) + mirror.current_layer1_ypos();
     }
-    mirror_current_layer2_ypos = k;
-    camera.layer2_ypos_relative_to_layer1() = -(mirror_current_layer1_ypos >> kShifts[kk - 1]) + mirror_current_layer2_ypos;
+    mirror.current_layer2_ypos() = k;
+    camera.layer2_ypos_relative_to_layer1() = -(mirror.current_layer1_ypos() >> kShifts[kk - 1]) + mirror.current_layer2_ypos();
   }
 }
 
@@ -919,15 +923,15 @@ void Lm_BufferTilemap_L1_0(void) {
 
   const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
 
-  uint16 t0 = (mirror_current_layer1_ypos >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
+  uint16 t0 = (mirror.current_layer1_ypos() >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   if (sign16(t0))
     return;  // lm fix
 
   lm_vram_upload_enable_0 = (t0 << 6) & 0x3ff | 0x3000;
 
   uint16 t1;
-  if (!sign16(mirror_current_layer1_xpos)) {
-    t1 = (mirror_current_layer1_xpos >> 4) - 2;
+  if (!sign16(mirror.current_layer1_xpos())) {
+    t1 = (mirror.current_layer1_xpos() >> 4) - 2;
     t1 = sign16(t1) ? 0 : t1;
   } else {
     t1 = 0;
@@ -950,7 +954,7 @@ void Lm_BufferTilemap_L1_1(void) {
     return;
 
   const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
-  uint16 t0 = (mirror_current_layer1_ypos >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
+  uint16 t0 = (mirror.current_layer1_ypos() >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   if (sign16(t0))  // lm fix
     return;
 
@@ -982,7 +986,7 @@ void LmHook_BufferScrollingTiles_L2_Background(void) {
     lm_arr_7FC300[v1 >> 1] = WORD(level.layer2_tiles_hi()[v1]);
     v1 += 2;
   } while (--v0);
-  uint16 r8 = (mirror_current_layer2_ypos - 16 + 16 * (level.screen_to_place_current_object() & 0xF)) & 0x1F0;
+  uint16 r8 = (mirror.current_layer2_ypos() - 16 + 16 * (level.screen_to_place_current_object() & 0xF)) & 0x1F0;
   lm_vram_upload_enable_6 = (4 * r8) & 0x3FF | 0x3800;
   Lm_CopyToVramBufD_6(plo, phi, r8, r10);
   Lm_SetupLmVramDma_6();
@@ -996,14 +1000,14 @@ void LmHook_BufferScrollingTiles_L2_1(void) {
 
   uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
 
-  uint16 t0 = (mirror_current_layer2_ypos >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
+  uint16 t0 = (mirror.current_layer2_ypos() >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   if (sign16(t0))
     return;  // lm fix
 
   lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
 
   uint16 t1;
-  if ((mirror_current_layer2_xpos & 0x8000u) != 0 || (t1 = (mirror_current_layer2_xpos >> 4) - 2, (t1 & 0x8000u) != 0))
+  if ((mirror.current_layer2_xpos() & 0x8000u) != 0 || (t1 = (mirror.current_layer2_xpos() >> 4) - 2, (t1 & 0x8000u) != 0))
     t1 = 0;
 
   Lm_SetupPipeTiles(t1 >> 4);
@@ -1025,7 +1029,7 @@ void LmHook_BufferScrollingTiles_L2_7(void) {
   const uint16 *r10 = GetLayerLayoutPtr(1, misc_level_mode_setting);
   uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
 
-  uint16 t0 = (mirror_current_layer2_ypos >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
+  uint16 t0 = (mirror.current_layer2_ypos() >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
 
   const uint8 *plo = g_ram + r10[(t0 & 0x1f0) >> 4];
@@ -1041,7 +1045,7 @@ static const uint16 kLm10B487[2] = {0xFFFF, 0x11};
 void LmFunc_UpdateTilemapA_0(void) {
   const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
 
-  uint16 v2 = kLm10B487[lm_arr1831b[0] >> 1] + (mirror_current_layer1_xpos >> 4);
+  uint16 v2 = kLm10B487[lm_arr1831b[0] >> 1] + (mirror.current_layer1_xpos() >> 4);
   lm_vram_upload_enable_12 = (2 * v2) & 0x1F | 0x3000 | (v2 & 0x10 ? 0x400 : 0);
   Lm_SetupPipeTiles(v2 >> 4);
   uint16 t1 = (v2 >> 4) & 0x1F;
@@ -1049,7 +1053,7 @@ void LmFunc_UpdateTilemapA_0(void) {
   const uint8 *plo = g_ram + r10[t1];
   const uint8 *phi = g_ram + r10[t1] + 0x10000;
 
-  uint16 r8 = mirror_current_layer1_ypos & 0x3FF0;
+  uint16 r8 = mirror.current_layer1_ypos() & 0x3FF0;
   lm_vram_upload_enable_12 |= (4 * r8) & 0x3C0;
   LmFunc_CopyTilemapA_12(plo, phi, r8 | v2 & 0xF);
   Lm_SetupLmVramDma_12();
@@ -1058,9 +1062,9 @@ void LmFunc_UpdateTilemapA_0(void) {
 void LmFunc_UpdateTilemapB_0(void) {
   const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
   uint16 v0;
-  uint16 v4 = kLm10B483[lm_arr1831b[1] >> 1] + (mirror_current_layer1_ypos >> 4);
+  uint16 v4 = kLm10B483[lm_arr1831b[1] >> 1] + (mirror.current_layer1_ypos() >> 4);
   lm_vram_upload_enable_0 = (v4 << 6) & 0x3FF | 0x3000;
-  if ( (mirror_current_layer1_xpos & 0x8000) != 0 || (v0 = (mirror_current_layer1_xpos >> 4) - 2, (int16)v0 < 0) )
+  if ( (mirror.current_layer1_xpos() & 0x8000) != 0 || (v0 = (mirror.current_layer1_xpos() >> 4) - 2, (int16)v0 < 0) )
     v0 = 0;
   Lm_SetupPipeTiles(v0 >> 4);
   uint16 t1 = v0 >> 4;
@@ -1075,7 +1079,7 @@ void LmFunc_UpdateTilemapB_0(void) {
 
 void LmFunc_UpdateTilemapB_7(void) {
   const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
-  uint16 v0 = kLm10B483[lm_arr1831b[1] >> 1] + (mirror_current_layer1_ypos >> 4);
+  uint16 v0 = kLm10B483[lm_arr1831b[1] >> 1] + (mirror.current_layer1_ypos() >> 4);
   lm_vram_upload_enable_0 = (v0 << 6) & 0x3FF | 0x3000;
   Lm_SetupPipeTiles(v0 >> 4);
   uint16 t1 = (v0 & 0x1f0) >> 4;
@@ -1088,7 +1092,7 @@ void LmFunc_UpdateTilemapB_7(void) {
 void LmFunc_UpdateTilemapC_0(void) {
   const uint16 *r10 = GetLayerLayoutPtr(1, misc_level_mode_setting);
   uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
-  uint16 v2 = kLm10B487[lm_arr1831b[2] >> 1] + (mirror_current_layer2_xpos >> 4);
+  uint16 v2 = kLm10B487[lm_arr1831b[2] >> 1] + (mirror.current_layer2_xpos() >> 4);
   lm_vram_upload_enable_16 = (2 * v2) & 0x1F | 0x3800 | (v2 & 0x10 ? 0x400 : 0);
   Lm_SetupPipeTiles(v2 >> 4);
   uint16 t1 = (v2 >> 4) & 0xF; // lm bugfix, L2 doesn't have 32 screens
@@ -1096,7 +1100,7 @@ void LmFunc_UpdateTilemapC_0(void) {
   const uint8 *plo = g_ram + r10[t1];
   const uint8 *phi = g_ram + r10[t1] + 0x10000;
 
-  uint16 r8 = mirror_current_layer2_ypos & 0x3FF0;
+  uint16 r8 = mirror.current_layer2_ypos() & 0x3FF0;
   lm_vram_upload_enable_16 |= (4 * r8) & 0x3C0;
   LmFunc_CopyTilemapC_12(plo, phi, r8 | v2 & 0xF, r3);
   Lm_SetupLmVramDma_16();
@@ -1105,7 +1109,7 @@ void LmFunc_UpdateTilemapC_0(void) {
 void LmFunc_UpdateTilemapD_0(void) {
   const uint8 *phi = g_ram + 0x1c300, *plo = g_ram + 0x1bc00;
   const uint16 *r10 = LmHook_CustomBgMap16();
-  uint16 r8 = ((mirror_current_layer2_ypos & 0xFFF0) + 16 * kLm10B483[lm_arr1831b[3] >> 1]) & 0x1F0;
+  uint16 r8 = ((mirror.current_layer2_ypos() & 0xFFF0) + 16 * kLm10B483[lm_arr1831b[3] >> 1]) & 0x1F0;
   lm_vram_upload_enable_6 = (4 * r8) & 0x3FF | 0x3800;
   Lm_CopyToVramBufD_6(plo, phi, r8, r10);
   Lm_SetupLmVramDma_6();
@@ -1116,14 +1120,14 @@ void LmFunc_UpdateTilemapD_1(void) {
 
   uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
 
-  uint16 t0 = kLm10B483[lm_arr1831b[3] >> 1] + ((int16)mirror_current_layer2_ypos >> 4);
+  uint16 t0 = kLm10B483[lm_arr1831b[3] >> 1] + ((int16)mirror.current_layer2_ypos() >> 4);
   if (sign16(t0))
     return;  // lm fix
 
   lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
 
   uint16 t1;
-  if ((mirror_current_layer2_xpos & 0x8000u) != 0 || (t1 = (mirror_current_layer2_xpos >> 4) - 2, (t1 & 0x8000u) != 0))
+  if ((mirror.current_layer2_xpos() & 0x8000u) != 0 || (t1 = (mirror.current_layer2_xpos() >> 4) - 2, (t1 & 0x8000u) != 0))
     t1 = 0;
   Lm_SetupPipeTiles(t1 >> 4);
   const uint8 *plo = g_ram + r10[t1 >> 4];
@@ -1137,7 +1141,7 @@ void LmFunc_UpdateTilemapD_1(void) {
 void LmFunc_UpdateTilemapD_2(void) {
   const uint16 *r10 = GetLayerLayoutPtr(1, misc_level_mode_setting);
   uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
-  uint16 t0 = kLm10B483[lm_arr1831b[3] >> 1] + (mirror_current_layer2_ypos >> 4);
+  uint16 t0 = kLm10B483[lm_arr1831b[3] >> 1] + (mirror.current_layer2_ypos() >> 4);
   lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
   const uint8 *plo = g_ram + r10[(t0 & 0x1f0) >> 4];
   const uint8 *phi = g_ram + r10[(t0 & 0x1f0) >> 4] + 0x10000;
@@ -1385,26 +1389,26 @@ void LmFunc_UpdateTilemapD() {
 
 void LmHook_CheckIfLevelTilemapsNeedScrollUpdate(void) {
   uint8 t = lm_arr1831b[0] >> 1;
-  if ((mirror_current_layer1_xpos & 0xFFF0) != lm_arr1830b[t]) {
-    lm_arr1830b[t] = mirror_current_layer1_xpos & 0xFFF0;
+  if ((mirror.current_layer1_xpos() & 0xFFF0) != lm_arr1830b[t]) {
+    lm_arr1830b[t] = mirror.current_layer1_xpos() & 0xFFF0;
     lm_arr1830b[t ^ 1] = -1;
     LmFunc_UpdateTilemapA();
   }
   t = lm_arr1831b[1] >> 1;
-  if ((mirror_current_layer1_ypos & 0xFFF0) != lm_arr1830b[t + 2]) {
-    lm_arr1830b[t + 2] = mirror_current_layer1_ypos & 0xFFF0;
+  if ((mirror.current_layer1_ypos() & 0xFFF0) != lm_arr1830b[t + 2]) {
+    lm_arr1830b[t + 2] = mirror.current_layer1_ypos() & 0xFFF0;
     lm_arr1830b[(t ^ 1) + 2] = -1;
     LmFunc_UpdateTilemapB();
   }
   t = lm_arr1831b[2] >> 1;
-  if ((mirror_current_layer2_xpos & 0xFFF0) != lm_arr1830b[t + 4]) {
-    lm_arr1830b[t + 4] = mirror_current_layer2_xpos & 0xFFF0;
+  if ((mirror.current_layer2_xpos() & 0xFFF0) != lm_arr1830b[t + 4]) {
+    lm_arr1830b[t + 4] = mirror.current_layer2_xpos() & 0xFFF0;
     lm_arr1830b[(t ^ 1) + 4] = -1;
     LmFunc_UpdateTilemapC();
   }
   t = lm_arr1831b[3] >> 1;
-  if ((mirror_current_layer2_ypos & 0xFFF0) != lm_arr1830b[t + 6]) {
-    lm_arr1830b[t + 6] = mirror_current_layer2_ypos & 0xFFF0;
+  if ((mirror.current_layer2_ypos() & 0xFFF0) != lm_arr1830b[t + 6]) {
+    lm_arr1830b[t + 6] = mirror.current_layer2_ypos() & 0xFFF0;
     lm_arr1830b[(t ^ 1) + 6] = -1;
     LmFunc_UpdateTilemapD();
   }
@@ -1509,9 +1513,9 @@ void LmHook_LevelTileAnimations(void) {
     ex_anim_info_5.hdr_size = 0;
     ex_anim_info_6.hdr_size = 0;
     ex_anim_info_7.hdr_size = 0;
-    graphics_tile_anim_vramaddress3 = 0;
-    graphics_tile_anim_vramaddress2 = 0;
-    graphics_tile_anim_vramaddress1 = 0;
+    graphics.tile_anim_vramaddress3() = 0;
+    graphics.tile_anim_vramaddress2() = 0;
+    graphics.tile_anim_vramaddress1() = 0;
     return;
   }
 
@@ -1753,36 +1757,36 @@ void LmHook_SetStandardPPUSettings(void) {
   WriteReg(BG3SC, 0x53u);
   WriteReg(BG12NBA, 0);
   WriteReg(BG34NBA, 4u);
-  mirror_bg1_and2_window_mask_settings = 0;
-  mirror_bg3_and4_window_mask_settings = 0;
-  mirror_object_and_color_window_settings = 0;
+  mirror.bg1_and2_window_mask_settings() = 0;
+  mirror.bg3_and4_window_mask_settings() = 0;
+  mirror.object_and_color_window_settings() = 0;
   WriteReg(WBGLOG, 0);
   WriteReg(WOBJLOG, 0);
   WriteReg(TMW, 0);
   WriteReg(TSW, 0);
-  mirror_color_math_initial_settings = 2;
+  mirror.color_math_initial_settings() = 2;
   WriteReg(M7SEL, 0x80u);
 }
 
 void LmHook_HandleStandardLevelCameraScroll() {
-  lm_var8325 = mirror_current_layer2_ypos;
-  lm_var8323 = mirror_current_layer2_xpos;
-  lm_var8321 = mirror_current_layer1_ypos;
-  lm_var831f = mirror_current_layer1_xpos;
+  lm_var8325 = mirror.current_layer2_ypos();
+  lm_var8323 = mirror.current_layer2_xpos();
+  lm_var8321 = mirror.current_layer1_ypos();
+  lm_var831f = mirror.current_layer1_xpos();
 }
 
 void LmHook_HandleStandardLevelCameraScrollB(void) {
   uint8 kShifts[] = { 0, 1, 5, 2, 3, 4, 6 };
-  uint16 x = mirror_current_layer1_xpos;
+  uint16 x = mirror.current_layer1_xpos();
   if (flag_layer2_horiz_scroll_level_setting != 0)
-    mirror_current_layer2_xpos = mirror_current_layer1_xpos >> kShifts[flag_layer2_horiz_scroll_level_setting - 1];
+    mirror.current_layer2_xpos() = mirror.current_layer1_xpos() >> kShifts[flag_layer2_horiz_scroll_level_setting - 1];
   if (flag_layer2_vert_scroll_level_setting != 0)
-    mirror_current_layer2_ypos = (mirror_current_layer1_ypos >> kShifts[flag_layer2_vert_scroll_level_setting - 1]) + camera.layer2_ypos_relative_to_layer1();
+    mirror.current_layer2_ypos() = (mirror.current_layer1_ypos() >> kShifts[flag_layer2_vert_scroll_level_setting - 1]) + camera.layer2_ypos_relative_to_layer1();
 }
 
 void LmHook_HandleStandardLevelCameraScrollC(void) {
   for (int i = 3; i >= 0; --i ) {
-    uint16 v2 = (&mirror_current_layer1_xpos)[i];
+    uint16 v2 = (&mirror.current_layer1_xpos())[i];
     get_PointU16(misc_layer1_pos, i * 2)->x = v2;
     if ( v2 != lm_arr1831f[i] ) {
       lm_arr1831b[i] = (int16)(v2 - lm_arr1831f[i]) < 0 ? 0 : 2;
@@ -1800,7 +1804,7 @@ uint16 LmHook_HandleStandardLevelCameraScrollD(void) {
 uint16 LmHook_HandleStandardLevelCameraScrollG(uint16 r2, uint16 r4) {
   if (!sign16((r2 + 6) ^ -6))
     r2 = -6;
-  r2 += mirror_current_layer1_ypos;
+  r2 += mirror.current_layer1_ypos();
   if (sign16(r2 - r4))
     r2 = r4;
   return r2;
@@ -1819,7 +1823,7 @@ uint16 LmHook_LoadStripeImage(uint16 r3) {
     if ((r3 & 0x7000) != 0x3000)
       return r3;
     r11 = (r3 >> 5) & 0x1F | 4 * ((r3 & 0x800) >> 8);
-    r9 = ((mirror_current_layer2_ypos >> 3) - 2) & 0x3F;
+    r9 = ((mirror.current_layer2_ypos() >> 3) - 2) & 0x3F;
     if ( ((r9 + 32) & 0x40) != 0 ) {
       if ( r11 < r9 && (uint8)((r9 + 32) & 0x3F) < r11 )
         goto LABEL_23;
@@ -1829,7 +1833,7 @@ uint16 LmHook_LoadStripeImage(uint16 r3) {
     return r3 & 0x7FF | 0x3800;
   } else {
     r11 = (r3 >> 5) & 0x1F | 4 * ((r3 & 0x800) >> 8);
-    r9 = ((mirror_current_layer1_ypos >> 3) - 2) & 0x3F;
+    r9 = ((mirror.current_layer1_ypos() >> 3) - 2) & 0x3F;
     if (((r9 + 32) & 0x40) == 0 ) {
       if ( r11 < r9 || (uint8)(r9 + 32) < r11 )
         goto LABEL_23;
@@ -1855,7 +1859,7 @@ void LmHook_GameMode0C_LoadOverworld(uint16 k) {
 bool LmHook_WantEraseSprite(uint16 k, uint16 y) {
   if (!sign16(y - lm_level_height))
     return true;
-  y -= mirror_current_layer1_ypos;
+  y -= mirror.current_layer1_ypos();
   if (sign16(y - max_y_offset_from_screen_to_spawn) && !sign16(y - min_y_offset_from_screen_to_spawn))
     return false;
   if (spr_property_bits167a[k] & 4 || misc_nmito_use_flag == 0x80)
@@ -2078,12 +2082,12 @@ bool LmHook_CustomTitleScreenDemo(void) {
   }
   v1 = kLmTitleScreenMoves[v0 - 3];
   if ( v1 != 255 ) {
-    io_controller_hold1 = v1;
-    io_controller_press1 = v1 & 0x3F;
+    io.controller_hold1() = v1;
+    io.controller_press1() = v1 & 0x3F;
     v2 = kLmTitleScreenMoves[v0 - 2];
-    io_controller_press1 |= (16 * v2) & 0xC0;
-    io_controller_hold2 = v2 & 0xB0;
-    io_controller_press2 = (2 * v2) & 0x80;
+    io.controller_press1() |= (16 * v2) & 0xC0;
+    io.controller_hold2() = v2 & 0xB0;
+    io.controller_press2() = (2 * v2) & 0x80;
     return true;
   }
   return false;
@@ -2171,8 +2175,8 @@ void LmHook_DisplayMessage(void) {
   } while ( (int16)v3 >= 0 );
   WORD(stripe_image_upload_data[v2]) = 255;
   stripe_image_upload = v2;
-  mirror_layer3_xpos = 0;
-  mirror_layer3_ypos = 0;
+  mirror.layer3_xpos() = 0;
+  mirror.layer3_ypos() = 0;
   flag_disable_layer3_scroll = 1;
 }
 
@@ -2180,7 +2184,7 @@ void LmHook_OverworldPalette(void) {
   uint16 v2 = (misc_level_tileset_setting & 0xF) - 1;
   if ( overworld.level_tile_settings()[73] & 0x80 )
     v2 += 7;
-  MemCpy(palettes_palette_mirror, kLmOverworldPal + v2 * 0x200, 0x200u);
+  MemCpy(palettes.palette_mirror(), kLmOverworldPal + v2 * 0x200, 0x200u);
 }
 
 void LmHook_LevelNamesPatch(uint16 a) {
@@ -2222,9 +2226,9 @@ int LmHook_LoadLevelInfo_E(uint16 k, uint16 lvl, uint8 r0, uint8 r1) {
   }
   if ((r2 & 0x80) != 0) {
     misc_game_mode = static_cast<uint8>(GameMode::LoadOverworld);
-    mirror_screen_display_register = 0;
+    mirror.screen_display_register() = 0;
     misc_mosaic_direction = 0;
-    mirror_mosaic_size_and_bgenable = 0;
+    mirror.mosaic_size_and_bgenable() = 0;
     if ((f & 0x10) != 0) {
       overworld.star_pipe_index() = r0;
       ++overworld.warping_on_pipe_or_star_flag();
@@ -2304,33 +2308,33 @@ void HackHandleWalljump() {
   if ((wallkick_flags & 3) == 0) {
     if (wallkick_no_back_timer) {
       --wallkick_no_back_timer;
-      io_controller_hold1 &= ~(wallkick_flags >> 2);
-      io_controller_press1 &= ~(wallkick_flags >> 2);
+      io.controller_hold1() &= ~(wallkick_flags >> 2);
+      io.controller_press1() &= ~(wallkick_flags >> 2);
     }
     if ((player_yspeed & 0x80u) == 0 &&
         !(player_riding_yoshi_flag |
           (uint8)(timer_end_level | player_carrying_something_flag1 | player_spin_jump_flag | player_cape_flying_phase |
                             player_swimming_flag | player_climbing_flag | player_ducking_flag | player_current_state)) &&
         (uint8)player_on_screen_pos_x >= 9u && (uint8)player_on_screen_pos_x < 0xE8u &&
-        (player_blocked_flags & (wallkick_flags >> 2)) == 0 && (io_controller_hold1 & 3) != 3 &&
-        (player_blocked_flags & io_controller_hold1) != 0) {
-      wallkick_flags = player_blocked_flags & io_controller_hold1;
+        (player_blocked_flags & (wallkick_flags >> 2)) == 0 && (io.controller_hold1() & 3) != 3 &&
+        (player_blocked_flags & io.controller_hold1()) != 0) {
+      wallkick_flags = player_blocked_flags & io.controller_hold1();
       wallkick_temp_y_spd = player_yspeed;
     }
     return;
   }
   if (player_riding_yoshi_flag | (uint8)(player_carrying_something_flag1 | player_swimming_flag | player_current_state) ||
-      (uint8)(player_xspeed + 7) >= 0xFu || (io_controller_hold1 & 3) == 3 || (wallkick_flags & io_controller_hold1) == 0) {
+      (uint8)(player_xspeed + 7) >= 0xFu || (io.controller_hold1() & 3) == 3 || (wallkick_flags & io.controller_hold1()) == 0) {
     wallkick_flags = 0;
     return;
   }
-  io_controller_hold1 &= ~0x40u;
-  io_controller_press1 &= ~0x40u;
+  io.controller_hold1() &= ~0x40u;
+  io.controller_press1() &= ~0x40u;
   player_facing_direction = wallkick_flags - 1;
-  if ((io_controller_press1 & 0x80u) != 0) {
-    io_sound_ch2 = 1;
+  if ((io.controller_press1() & 0x80u) != 0) {
+    io.sound_ch2() = 1;
   } else {
-    if ((io_controller_press2 & 0x80u) == 0) {
+    if ((io.controller_press2() & 0x80u) == 0) {
       if ((counter_local_frames & 7) == 0) {
         v0 = player_facing_direction;
         v1 = 3;
@@ -2357,16 +2361,16 @@ LABEL_27:
       return;
     }
     ++player_spin_jump_flag;
-    io_sound_ch3 = 4;
+    io.sound_ch3() = 4;
   }
   ++camera.bounce_off_spring_flag();
-  io_sound_ch1 = 1;
+  io.sound_ch1() = 1;
   player_in_air_flag = 11;
   player_yspeed = -72;
   static const uint8 kWallKickXSpeed[2] = { -32, 32 };
   player_xspeed = kWallKickXSpeed[player_facing_direction];
-  io_controller_hold1 &= ~wallkick_flags;
-  io_controller_press1 &= ~wallkick_flags;
+  io.controller_hold1() &= ~wallkick_flags;
+  io.controller_press1() &= ~wallkick_flags;
   wallkick_flags *= 4;
   wallkick_no_back_timer = 16;
   v4 = 3;
@@ -2409,12 +2413,12 @@ void LmFunc_UploadGraphics_StepA(void) {
       uint16 v6 = kLmUploadGfx_Tab2[(v2 >> 14) & 3];
       if (v5 <= 0x1000) {
         LmFunc15_DecompressSlotB(1);
-        SmwCopyToVram(v6, graphics_graphic_decompression_buffer + r0, v5 - r0);
+        SmwCopyToVram(v6, graphics.graphic_decompression_buffer() + r0, v5 - r0);
       } else {
-        SmwCopyToVram(0x4000, graphics_graphic_decompression_buffer + 0x1000, 0x1000);
+        SmwCopyToVram(0x4000, graphics.graphic_decompression_buffer() + 0x1000, 0x1000);
         LmFunc15_DecompressSlotB(1);
-        SmwCopyToVram(v6, graphics_graphic_decompression_buffer + r0, v5 - r0);
-        SmwCopyFromVram(0x4000, graphics_graphic_decompression_buffer + 0x1000, 0x1000);
+        SmwCopyToVram(v6, graphics.graphic_decompression_buffer() + r0, v5 - r0);
+        SmwCopyFromVram(0x4000, graphics.graphic_decompression_buffer() + 0x1000, 0x1000);
       }
     }
     lm_var1a |= 0x80;

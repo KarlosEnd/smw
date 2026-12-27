@@ -4,6 +4,10 @@
 #include "player.h"
 #include "sprite.h"
 #include "variables.h"
+#include "graphics.h"
+#include "io.h"
+#include "mirror.h"
+#include "palettes.h"
 #include "yoshi.h"
 #include "assets/smw_assets.h"
 #include "level.h"
@@ -203,7 +207,7 @@ void BufferCreditsBackgrounds() {  // 0c93dd
   level.screen_to_place_current_object() = 0;
   UpdateCreditsBackground();
   InitializeCreditsEggPositions();
-  io_music_ch1 = 9;
+  io.music_ch1() = 9;
 }
 
 void BufferCreditsBackgrounds_0C944C(uint16 r13w, const uint8 *src) {  // 0c944c
@@ -311,23 +315,23 @@ void GameMode1B_EndingCinema_BufferNextRowOfCredits() {  // 0c9eb1
 
 void GameMode1B_EndingCinema_Sub() {  // 0c9f6a
   get_PointU16(l1_l2_scroll_spr_speed, 0)->x = -128;
-  uint16 r0w = mirror_current_layer2_xpos;
+  uint16 r0w = mirror.current_layer2_xpos();
   r0w += GameMode1B_EndingCinema_0C9FCB(0);
-  mirror_current_layer2_xpos = r0w;
-  if (mirror_layer3_ypos < 0x559) {
+  mirror.current_layer2_xpos() = r0w;
+  if (mirror.layer3_ypos() < 0x559) {
     get_PointU16(l1_l2_scroll_spr_speed, 2)->x = 64;
-    uint16 r1w = mirror_layer3_ypos;
-    uint16 r4w = mirror_layer3_ypos;
+    uint16 r1w = mirror.layer3_ypos();
+    uint16 r4w = mirror.layer3_ypos();
     r4w += GameMode1B_EndingCinema_0C9FCB(2);
     uint16 v1; v1 = r1w;
     if (v1 != r4w) {
-      mirror_layer3_ypos = r4w;
+      mirror.layer3_ypos() = r4w;
       if ((r4w & 7) == 1)
         GameMode1B_EndingCinema_BufferNextRowOfCredits();
     }
   }
   uint8 v2; v2 = 12;
-  while (mirror_layer3_ypos != kGameMode1B_EndingCinema_BackgroundChangeHeight[v2 >> 1]) {
+  while (mirror.layer3_ypos() != kGameMode1B_EndingCinema_BackgroundChangeHeight[v2 >> 1]) {
     v2 -= 2;
     if ((v2 & 0x80) != 0)
       goto LABEL_11;
@@ -567,7 +571,7 @@ void GameMode1D_LoadYoshisHouse_InitializeYoshisHouseSceneRAM() {  // 0ca3c9
   sprites_cutscene_sprite_ypos_lo[1] = -97;
   timer_wait_before_message_window_size_change = -30;
   level.screen_to_place_current_object() = -30;
-  io_music_ch1 = 10;
+  io.music_ch1() = 10;
   uint8 v1; v1 = 13;
   uint8 v2; v2 = 6;
   do {
@@ -673,7 +677,7 @@ void HatchYoshiEggsDuringEnding() {  // 0ca532
   sprites_cutscene_sprite_xpos_hi[6] = 0;
   LOBYTE(misc_layer3_yspeed) = kHatchYoshiEggsDuringEnding_DATA_0CA524[v0] | misc_layer3_yspeed;
   if (++HIBYTE(misc_layer3_yspeed) != 7) {
-    io_sound_ch3 = 10;
+    io.sound_ch3() = 10;
 LABEL_5:
     HatchYoshiEggsDuringEnding_0CA5DE();
     goto LABEL_6;
@@ -681,7 +685,7 @@ LABEL_5:
   sprites_cutscene_sprite_xpos_hi[2] = 0;
   sprites_cutscene_sprite_xpos_lo[2] = 0x80;
   sprites_cutscene_sprite_xspeed[2] = 0;
-  io_music_ch1 = 11;
+  io.music_ch1() = 11;
   ++l1_l2_scroll_spr_current_state[0];
 LABEL_6:
   YoshisWatchInExcitementDuringEnding_0CA4B6();
@@ -941,13 +945,13 @@ void DrawingTheEndMarioLuigiAndPeach() {  // 0caadf
 void CreditsFadeOut() {  // 0cab1f
   uint8 v0; v0 = flag_message_window_size_change_direction;
   uint8 v1; v1 = 51;
-  mirror_bg1_and2_window_mask_settings = 51;
+  mirror.bg1_and2_window_mask_settings() = 51;
   if ((level.screen_to_place_current_object() || flag_message_window_size_change_direction) &&
       (level.screen_to_place_current_object() < 6 ||
        level.screen_to_place_current_object() == 6 && !flag_message_window_size_change_direction)) {
     v1 = 48;
   }
-  mirror_object_and_color_window_settings = v1;
+  mirror.object_and_color_window_settings() = v1;
   uint8 v2; v2 = timer_wait_before_message_window_size_change;
   if (timer_wait_before_message_window_size_change != kCreditsFadeOut_DATA_0CAB1D[flag_message_window_size_change_direction])
     goto LABEL_12;
@@ -980,16 +984,16 @@ LABEL_13:;
   } while (v4);
   RtlPpuWrite(TMW, 0x13);
   RtlPpuWrite(TSW, 0x13);
-  mirror_color_math_initial_settings = 34;
-  mirror_hdmaenable = 0x80;
+  mirror.color_math_initial_settings() = 34;
+  mirror.hdmaenable() = 0x80;
 }
 
 void CreditsFadeOut_0CABB2() {  // 0cabb2
-  palettes_dynamic_palette_bytes_to_upload = 12;
-  palettes_dynamic_palette_colors[12] = 12;
-  palettes_dynamic_palette_cgramaddress = 2;
-  palettes_dynamic_palette_colors[13] = 18;
-  palettes_background_color = kGlobalPalettes_Sky[kCreditsFadeOut_SkyColorSetting[level.screen_to_place_current_object()] & 0xF];
+  palettes.dynamic_palette_bytes_to_upload() = 12;
+  palettes.dynamic_palette_colors()[12] = 12;
+  palettes.dynamic_palette_cgramaddress() = 2;
+  palettes.dynamic_palette_colors()[13] = 18;
+  palettes.background_color() = kGlobalPalettes_Sky[kCreditsFadeOut_SkyColorSetting[level.screen_to_place_current_object()] & 0xF];
   const uint8 *p0 = (uint8*)(kGlobalPalettes_Background + (kCreditsFadeOut_BGPaletteSetting[level.screen_to_place_current_object()] & 0xF) * 12);
   uint16 r4w = 0;
   uint16 n = 1;
@@ -997,14 +1001,14 @@ void CreditsFadeOut_0CABB2() {  // 0cabb2
   do {
     v0 = r4w;
     for (int16 i = 5; i >= 0; --i) {
-      *(uint16 *)&palettes_dynamic_palette_colors[v0] = WORD(p0[0]);
+      *(uint16 *)&palettes.dynamic_palette_colors()[v0] = WORD(p0[0]);
       p0 += 2;
       v0 += 2;
     }
     r4w += 14;
     --n;
   } while ((n & 0x8000) == 0);
-  *(uint16 *)&palettes_dynamic_palette_colors[v0] = 0;
+  *(uint16 *)&palettes.dynamic_palette_colors()[v0] = 0;
 }
 
 void GetLayer1And2PointersForEnemyRollcall() {  // 0cad8c
@@ -1047,7 +1051,7 @@ static const uint16 * const kInitializeEnemyRollcallLayerPositions_SpecialWorldE
 };
 
 void InitializeEnemyRollcallLayerPositions() {  // 0cadf6
-  graphics_stripe_image_to_upload = 3 * counter_enemy_rollcall_screen - 40;
+  graphics.stripe_image_to_upload() = 3 * counter_enemy_rollcall_screen - 40;
   uint8 v7; v7 = counter_enemy_rollcall_screen;
   uint8 v6; v6 = 2 * counter_enemy_rollcall_screen;
   LoadStripeImage();
@@ -1071,22 +1075,22 @@ void InitializeEnemyRollcallLayerPositions() {  // 0cadf6
   misc_hdmawindow_effect_table[6] = -120 - kInitializeEnemyRollcallLayerPositions_DATA_0CADB5[v7];
   misc_hdmawindow_effect_table[16] = misc_hdmawindow_effect_table[6];
   misc_hdmawindow_effect_table[26] = misc_hdmawindow_effect_table[6];
-  mirror_current_layer2_ypos = kInitializeEnemyRollcallLayerPositions_InitialLayer2YPos[v6 >> 1];
+  mirror.current_layer2_ypos() = kInitializeEnemyRollcallLayerPositions_InitialLayer2YPos[v6 >> 1];
   if (counter_enemy_rollcall_screen == 12) {
-    mirror_current_layer1_xpos = 0;
-    mirror_current_layer2_xpos = 0;
-    mirror_layer3_xpos = 0;
+    mirror.current_layer1_xpos() = 0;
+    mirror.current_layer2_xpos() = 0;
+    mirror.layer3_xpos() = 0;
     PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
     pt->x = 0;
     pt[1].x = 0;
     misc_layer3_xdisp = 0;
   } else {
-    mirror_current_layer1_xpos = -256;
-    mirror_layer3_xpos = -256;
+    mirror.current_layer1_xpos() = -256;
+    mirror.layer3_xpos() = -256;
     PointU16 *v5 = get_PointU16(misc_layer1_pos, 0);
     v5->x = 256;
     misc_layer3_xdisp = 256;
-    mirror_current_layer2_xpos = -128;
+    mirror.current_layer2_xpos() = -128;
     v5[1].x = 128;
   }
   *(uint16 *)((int8 *)&misc_layer3_yspeed + 1) = 255;
@@ -1106,18 +1110,18 @@ LABEL_7:
     goto LABEL_10;
   }
   PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
-  if (mirror_current_layer1_xpos == pt->x && *(uint16 *)((int8 *)&misc_layer3_yspeed + 1)) {
+  if (mirror.current_layer1_xpos() == pt->x && *(uint16 *)((int8 *)&misc_layer3_yspeed + 1)) {
     --*(uint16 *)((int8 *)&misc_layer3_yspeed + 1);
     goto LABEL_10;
   }
-  mirror_current_layer1_xpos += 2;
-  mirror_layer3_xpos = mirror_current_layer1_xpos;
+  mirror.current_layer1_xpos() += 2;
+  mirror.layer3_xpos() = mirror.current_layer1_xpos();
   uint16 v1; v1 = pt->x - 2;
   pt->x = v1;
   misc_layer3_xdisp = v1;
-  ++mirror_current_layer2_xpos;
+  ++mirror.current_layer2_xpos();
   --pt[1].x;
-  if ((pt->x & (uint8)mirror_current_layer1_xpos) == 0)
+  if ((pt->x & (uint8)mirror.current_layer1_xpos()) == 0)
     goto LABEL_7;
 LABEL_10:;
   uint8 v3; v3 = 32;
@@ -1130,7 +1134,7 @@ LABEL_10:;
   int16 v5; v5 = 508;
   while (1) {
     uint16 v9; v9 = v5;
-    uint16 x = mirror_current_layer1_xpos;
+    uint16 x = mirror.current_layer1_xpos();
     if ((kGameMode25_ShowEnemyRollcallScreen_TileData[v4 + 3] & 0x20) != 0)
       x = get_PointU16(misc_layer1_pos, 0)->x;
     uint8 r4; r4 = x >> 8;
@@ -1157,7 +1161,7 @@ void DisplayCastleDestructionText() {  // 0cc94e
       uint8 r0;
       r0 = 8 * (misc_currently_active_boss_end_cutscene - 1);
       r0 |= (uint8)(l1_l2_scroll_spr_current_state[1] & 0xE0) >> 5;
-      graphics_stripe_image_to_upload = 3 * r0 + 33;
+      graphics.stripe_image_to_upload() = 3 * r0 + 33;
     }
   }
 }
@@ -1369,7 +1373,7 @@ void DrawCastleDestructionCastleDoor_Entry3(uint8 k, uint8 r0, uint8 r1, uint8 r
 }
 
 void HandleTNTExplosion() {  // 0ccc51
-  palettes_background_color = kHandleTNTExplosion_DATA_0CCC4D[(uint8)(counter_global_frames & 2) >> 1];
+  palettes.background_color() = kHandleTNTExplosion_DATA_0CCC4D[(uint8)(counter_global_frames & 2) >> 1];
   if ((--l1_l2_scroll_spr_scroll_type_index[1] & 0x80) == 0) {
     if ((--l1_l2_scroll_spr_spriteid[1] & 0x80) != 0) {
       l1_l2_scroll_spr_scroll_type_index[0] = (l1_l2_scroll_spr_scroll_type_index[0] + 1) & 3;
@@ -1378,7 +1382,7 @@ void HandleTNTExplosion() {  // 0ccc51
     HandleTNTExplosion_TNTExplosionDraw();
   } else {
     ClearCutsceneSpritesSubpixelPosition();
-    palettes_background_color = kGlobalPalettes_Sky[kGameMode19_Cutscene_SkyColorSetting[misc_currently_active_boss_end_cutscene - 1]];
+    palettes.background_color() = kGlobalPalettes_Sky[kGameMode19_Cutscene_SkyColorSetting[misc_currently_active_boss_end_cutscene - 1]];
     ++l1_l2_scroll_spr_current_state[0];
   }
   sub_CCBFC(0x1C);
@@ -1417,22 +1421,22 @@ void HandleTNTExplosion_TNTExplosionDraw() {  // 0cccb6
 }
 
 void HandleCastleCrumblingDown() {  // 0ccd23
-  if ((uint8)mirror_current_layer1_ypos == 0xC0) {
-    mirror_current_layer1_xpos = 0;
+  if ((uint8)mirror.current_layer1_ypos() == 0xC0) {
+    mirror.current_layer1_xpos() = 0;
   } else {
-    sprites_cutscene_sprite_ypos_hi[0] = HIBYTE(mirror_current_layer1_ypos);
-    sprites_cutscene_sprite_ypos_lo[0] = mirror_current_layer1_ypos;
+    sprites_cutscene_sprite_ypos_hi[0] = HIBYTE(mirror.current_layer1_ypos());
+    sprites_cutscene_sprite_ypos_lo[0] = mirror.current_layer1_ypos();
     sprites_cutscene_sprite_yspeed[0] = -16;
     CopyOfUpdateCutsceneSpritePosition_Y(0);
     ShakeCutsceneCastle();
-    HIBYTE(mirror_current_layer1_ypos) = sprites_cutscene_sprite_ypos_hi[0];
-    LOBYTE(mirror_current_layer1_ypos) = sprites_cutscene_sprite_ypos_lo[0];
+    HIBYTE(mirror.current_layer1_ypos()) = sprites_cutscene_sprite_ypos_hi[0];
+    LOBYTE(mirror.current_layer1_ypos()) = sprites_cutscene_sprite_ypos_lo[0];
     if (sprites_cutscene_sprite_ypos_lo[0] == 0xFD)
       l1_l2_scroll_spr_timer[0] = 1;
-    if ((uint8)mirror_current_layer1_ypos == 0xE8)
+    if ((uint8)mirror.current_layer1_ypos() == 0xE8)
       InitializeCastleDestructionTextTimers_DontIncrementCutsceneProcess();
-    if ((uint8)mirror_current_layer1_ypos == 0xC0) {
-      io_sound_ch1 = 34;
+    if ((uint8)mirror.current_layer1_ypos() == 0xC0) {
+      io.sound_ch1() = 34;
       HandleCastleCrumblingDown_DrawCastleRubble();
       sprites_cutscene_sprite_yspeed[1] = 8;
     }
@@ -1463,15 +1467,15 @@ void HandleCastleLiftoff() {  // 0ccda1
     if (v1 >= 0x80)
       HIBYTE(pt->x) = 127;
   }
-  uint16 v2; v2 = mirror_current_layer1_ypos;
+  uint16 v2; v2 = mirror.current_layer1_ypos();
   sprites_cutscene_sprite_ypos_hi[0] = HIBYTE(v2);
   sprites_cutscene_sprite_ypos_lo[0] = v2;
   sprites_cutscene_sprite_yspeed[0] = HIBYTE(get_PointU16(l1_l2_scroll_spr_speed, 0)->x);
   CopyOfUpdateCutsceneSpritePosition_Y(0);
   if (sprites_cutscene_sprite_ypos_lo[0] <= 0x1F)
     ShakeCutsceneCastle();
-  HIBYTE(mirror_current_layer1_ypos) = sprites_cutscene_sprite_ypos_hi[0];
-  LOBYTE(mirror_current_layer1_ypos) = sprites_cutscene_sprite_ypos_lo[0];
+  HIBYTE(mirror.current_layer1_ypos()) = sprites_cutscene_sprite_ypos_hi[0];
+  LOBYTE(mirror.current_layer1_ypos()) = sprites_cutscene_sprite_ypos_lo[0];
   if (sprites_cutscene_sprite_ypos_lo[0] >= 0x20)
     sprites_cutscene_sprite_yspeed[1] = 8;
   if (sprites_cutscene_sprite_ypos_lo[0] < 0xA8) {
@@ -1547,7 +1551,7 @@ LABEL_7:
       l1_l2_scroll_spr_scroll_type_index[0] = kHandleFarawayCastleRocket_DATA_0CCED4[v1];
       l1_l2_scroll_spr_spriteid[1] = kHandleFarawayCastleRocket_DATA_0CCEDB[v1];
       if (v1 == 1)
-        io_sound_ch1 = 8;
+        io.sound_ch1() = 8;
       if (v1 == 6)
         InitializeCastleDestructionTextTimers();
     }
@@ -1617,7 +1621,7 @@ void DelayTNTExplosionUntilPlayerComesBy() {  // 0ccfc5
 
 void CheckIfPlayerCanEndCastleDestructionCutscene() {  // 0ccfde
   if (!(HIBYTE(get_PointU16(l1_l2_scroll_spr_speed, 0)[1].y) | l1_l2_scroll_spr_current_state[1]) &&
-      ((io_controller_press2 | io_controller_press1) & 0xC0) != 0) {
+      ((io.controller_press2() | io.controller_press1()) & 0xC0) != 0) {
     l1_l2_scroll_spr_current_state[0] = 0;
     misc_game_mode = static_cast<uint8>(GameMode::FadeOutToOverworld);
   }
@@ -1651,12 +1655,12 @@ LABEL_10:
   ShakeCutsceneCastle();
   if ((--l1_l2_scroll_spr_spriteid[1] & 0x80) != 0) {
     l1_l2_scroll_spr_spriteid[0] = 0;
-    mirror_current_layer1_xpos = 0;
+    mirror.current_layer1_xpos() = 0;
   }
 LABEL_12:;
   uint8 v0; v0 = -88;
-  if ((uint8)mirror_current_layer1_xpos) {
-    if ((mirror_current_layer1_xpos & 0x80) == 0)
+  if ((uint8)mirror.current_layer1_xpos()) {
+    if ((mirror.current_layer1_xpos() & 0x80) == 0)
       v0 = -89;
     else
       v0 = -87;
@@ -1702,13 +1706,13 @@ void WaitForWendysCastleToBeFullyMopped() {  // 0cd0c9
 
 void UprootCastleFromGround() {  // 0cd0d2
   if (l1_l2_scroll_spr_spriteid[0] == 1) {
-    sprites_cutscene_sprite_ypos_hi[0] = HIBYTE(mirror_current_layer1_ypos);
-    sprites_cutscene_sprite_ypos_lo[0] = mirror_current_layer1_ypos;
+    sprites_cutscene_sprite_ypos_hi[0] = HIBYTE(mirror.current_layer1_ypos());
+    sprites_cutscene_sprite_ypos_lo[0] = mirror.current_layer1_ypos();
     sprites_cutscene_sprite_yspeed[0] = 8;
     CopyOfUpdateCutsceneSpritePosition_Y(0);
     if (sprites_cutscene_sprite_ypos_lo[0] < 9) {
-      LOBYTE(mirror_current_layer1_ypos) = sprites_cutscene_sprite_ypos_lo[0];
-      HIBYTE(mirror_current_layer1_ypos) = sprites_cutscene_sprite_ypos_hi[0];
+      LOBYTE(mirror.current_layer1_ypos()) = sprites_cutscene_sprite_ypos_lo[0];
+      HIBYTE(mirror.current_layer1_ypos()) = sprites_cutscene_sprite_ypos_hi[0];
     } else {
       ++l1_l2_scroll_spr_current_state[0];
       HIBYTE(get_PointU16(l1_l2_scroll_spr_speed, 0)->x) = 40;
@@ -1723,32 +1727,32 @@ void KickCastleAway() {  // 0cd108
       DrawCutsceneContactEffect();
     if (HIBYTE(pt->x) == 0xC8) {
       l1_l2_scroll_spr_spriteid[1] = 64;
-      io_sound_ch3 = 26;
+      io.sound_ch3() = 26;
       ++l1_l2_scroll_spr_current_state[0];
     } else {
-      sprites_cutscene_sprite_ypos_hi[0] = HIBYTE(mirror_current_layer1_ypos);
-      sprites_cutscene_sprite_ypos_lo[0] = mirror_current_layer1_ypos;
-      sprites_cutscene_sprite_xpos_hi[0] = HIBYTE(mirror_current_layer1_xpos);
-      sprites_cutscene_sprite_xpos_lo[0] = mirror_current_layer1_xpos;
+      sprites_cutscene_sprite_ypos_hi[0] = HIBYTE(mirror.current_layer1_ypos());
+      sprites_cutscene_sprite_ypos_lo[0] = mirror.current_layer1_ypos();
+      sprites_cutscene_sprite_xpos_hi[0] = HIBYTE(mirror.current_layer1_xpos());
+      sprites_cutscene_sprite_xpos_lo[0] = mirror.current_layer1_xpos();
       sprites_cutscene_sprite_yspeed[0] = HIBYTE(pt->x);
       sprites_cutscene_sprite_xspeed[0] = -24;
       CopyOfUpdateCutsceneSpritePosition_Y(0);
       CopyOfUpdateCutsceneSpritePosition_X(0);
-      LOBYTE(mirror_current_layer1_ypos) = sprites_cutscene_sprite_ypos_lo[0];
-      HIBYTE(mirror_current_layer1_ypos) = sprites_cutscene_sprite_ypos_hi[0];
-      LOBYTE(mirror_current_layer1_xpos) = sprites_cutscene_sprite_xpos_lo[0];
-      HIBYTE(mirror_current_layer1_xpos) = sprites_cutscene_sprite_xpos_hi[0];
+      LOBYTE(mirror.current_layer1_ypos()) = sprites_cutscene_sprite_ypos_lo[0];
+      HIBYTE(mirror.current_layer1_ypos()) = sprites_cutscene_sprite_ypos_hi[0];
+      LOBYTE(mirror.current_layer1_xpos()) = sprites_cutscene_sprite_xpos_lo[0];
+      HIBYTE(mirror.current_layer1_xpos()) = sprites_cutscene_sprite_xpos_hi[0];
     }
   }
 }
 
 void KickedCastleCreatesQuake() {  // 0cd16f
   if ((counter_global_frames & 2) != 0)
-    --mirror_current_layer2_ypos;
+    --mirror.current_layer2_ypos();
   else
-    ++mirror_current_layer2_ypos;
+    ++mirror.current_layer2_ypos();
   if ((--l1_l2_scroll_spr_spriteid[1] & 0x80) != 0) {
-    mirror_current_layer2_ypos = 0;
+    mirror.current_layer2_ypos() = 0;
     ++l1_l2_scroll_spr_current_state[0];
   }
 }
@@ -1787,13 +1791,13 @@ void ProcessMop_EraseColumn() {  // 0cd22d
 
 void ShakeCutsceneCastle() {  // 0cd283
   if ((counter_global_frames & 1) != 0)
-    ++mirror_current_layer1_xpos;
+    ++mirror.current_layer1_xpos();
   else
-    --mirror_current_layer1_xpos;
+    --mirror.current_layer1_xpos();
 }
 
 void InitializeTNTExplosion() {  // 0cd295
-  io_sound_ch3 = 26;
+  io.sound_ch3() = 26;
   l1_l2_scroll_spr_scroll_type_index[0] = -1;
   l1_l2_scroll_spr_scroll_type_index[1] = 48;
   l1_l2_scroll_spr_spriteid[1] = 1;
@@ -1803,13 +1807,13 @@ void InitializeTNTExplosion() {  // 0cd295
 }
 
 void InitializeCastleCrumblingDown() {  // 0cd2b2
-  io_sound_ch1 = 33;
+  io.sound_ch1() = 33;
   InitializeCastleDust();
   HandleCastleCrumblingDown();
 }
 
 void InitializeCastleLiftoff() {  // 0cd2bd
-  io_sound_ch3 = 23;
+  io.sound_ch3() = 23;
   sprites_cutscene_sprite_ypos_lo[2] = 119;
   HIBYTE(get_PointU16(l1_l2_scroll_spr_speed, 0)->x) = 0;
   InitializeCastleDust();
@@ -1819,7 +1823,7 @@ void InitializeCastleLiftoff() {  // 0cd2bd
 void InitializeDudTNTExplosion() {  // 0cd2d0
   l1_l2_scroll_spr_spriteid[1] = 3;
   l1_l2_scroll_spr_scroll_type_index[0] = 0;
-  io_sound_ch3 = 25;
+  io.sound_ch3() = 25;
   ++l1_l2_scroll_spr_current_state[0];
   DrawCastleDestructionCastleDoor();
   HandleDudTNTExplosion();
@@ -1888,7 +1892,7 @@ void SpawnHammerDebris() {  // 0cd3a6
     sprites_cutscene_sprite_xpos_lo[v0] = player.xpos() + 24;
     sprites_cutscene_sprite_ypos_lo[v0] = player.ypos() + 32;
     if ((counter_global_frames & 2) == 0)
-      io_sound_ch3 = 7;
+      io.sound_ch3() = 7;
   }
 }
 
@@ -2005,7 +2009,7 @@ void InitializeCastleDestructionTextTimers() {  // 0cd5c6
 void InitializeCastleDestructionTextTimers_DontIncrementCutsceneProcess() {  // 0cd5c9
   l1_l2_scroll_spr_current_state[1] = -1;
   HIBYTE(get_PointU16(l1_l2_scroll_spr_speed, 0)[1].y) = -48;
-  io_music_ch1 = 19;
+  io.music_ch1() = 19;
 }
 
 void DrawWoodHammer() {  // 0cd65b
@@ -2123,7 +2127,7 @@ LABEL_38:
   ++l1_l2_scroll_spr_timer[1];
   if (v14 < 6) {
     if (!(v14 & 1))
-      io_sound_ch1 = 15;
+      io.sound_ch1() = 15;
   } else {
     LOBYTE(v15->x) = 0;
   }

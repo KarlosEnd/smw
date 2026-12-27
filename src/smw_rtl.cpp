@@ -10,12 +10,22 @@
 #include "overworld.h"
 #include "camera.h"
 #include "yoshi.h"
+#include "graphics.h"
+#include "palettes.h"
+#include "io.h"
+#include "bowser_battle.h"
+#include "mirror.h"
 
 Player_t player;
 LevelLoader_t level;
 Overworld_t overworld;
 Camera_t camera;
 Yoshi_t yoshi;
+Graphics_t graphics;
+Palettes_t palettes;
+Io_t io;
+BowserBattle_t bowserbattle;
+Mirror_t mirror;
 
 
 const uint8 *ptr_layer1_data;
@@ -71,7 +81,7 @@ void SmwSavePlaythroughSnapshot() {
 void UploadOAMBuffer() {  // 008449
   memcpy(g_ppu->oam, g_ram + 0x200, 0x220);
   RtlPpuWrite(OAMADDH, 0x80);
-  RtlPpuWrite(OAMADDL, mirror_oamaddress_lo);
+  RtlPpuWrite(OAMADDL, mirror.oamaddress_lo());
 }
 
 
@@ -80,7 +90,7 @@ void SmwDrawPpuFrame(void) {
 
   Dma *dma = g_dma;
 
-  dma_startDma(dma, mirror_hdmaenable, true);
+  dma_startDma(dma, mirror.hdmaenable(), true);
 
   SimpleHdma_Init(&hdma_chans[0], &dma->channel[5]);
   SimpleHdma_Init(&hdma_chans[1], &dma->channel[6]);

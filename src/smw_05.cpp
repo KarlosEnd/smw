@@ -4,6 +4,9 @@
 #include "player.h"
 #include "sprite.h"
 #include "variables.h"
+#include "graphics.h"
+#include "io.h"
+#include "mirror.h"
 #include "camera.h"
 #include "assets/smw_assets.h"
 #include "snes/snes.h"
@@ -382,11 +385,11 @@ void InitializeLevelLayer1And2Tilemaps() {  // 05809e
     }
     ++level.screen_to_place_current_object();
   } while (level.screen_to_place_current_object() != 32);
-  uint8 v2; v2 = mirror_main_screen_layers;
-  RtlPpuWrite(TM, mirror_main_screen_layers);
+  uint8 v2; v2 = mirror.main_screen_layers();
+  RtlPpuWrite(TM, mirror.main_screen_layers());
   RtlPpuWrite(TMW, v2);
-  uint8 v3; v3 = mirror_sub_screen_layers;
-  RtlPpuWrite(TS, mirror_sub_screen_layers);
+  uint8 v3; v3 = mirror.sub_screen_layers();
+  RtlPpuWrite(TS, mirror.sub_screen_layers());
   RtlPpuWrite(TSW, v3);
   camera.xy_layer1_vramupd_left_up() = -1;
   camera.xy_layer1_vramupd_right_down() = -1;
@@ -569,9 +572,9 @@ void LoadLevelHeader() {  // 0584e3
   misc_bgpalette_setting = v0 >> 5;
   misc_level_mode_setting = hdr[1] & 0x1F;
   sprites_tile_priority = kLoadLevelHeader_LevXYPPCCCTtbl[misc_level_mode_setting];
-  mirror_main_screen_layers = kLoadLevelHeader_LevMainScrnTbl[misc_level_mode_setting];
-  mirror_sub_screen_layers = kLoadLevelHeader_LevSubScrnTbl[misc_level_mode_setting];
-  mirror_color_math_select_and_enable = kLoadLevelHeader_LevCGADSUBtable[misc_level_mode_setting];
+  mirror.main_screen_layers() = kLoadLevelHeader_LevMainScrnTbl[misc_level_mode_setting];
+  mirror.sub_screen_layers() = kLoadLevelHeader_LevSubScrnTbl[misc_level_mode_setting];
+  mirror.color_math_select_and_enable() = kLoadLevelHeader_LevCGADSUBtable[misc_level_mode_setting];
   misc_nmito_use_flag = kLoadLevelHeader_SpecialLevTable[misc_level_mode_setting];
   misc_level_layout_flags = kLoadLevelHeader_VerticalTable[misc_level_mode_setting];
   uint8 v1; v1 = misc_screens_in_lvl;
@@ -584,7 +587,7 @@ void LoadLevelHeader() {  // 0584e3
   camera.last_screen_vert() = v2;
   misc_background_color_setting = hdr[1] >> 5;
   uint8 r0; r0 = hdr[2];
-  graphics_level_sprite_graphics_setting = r0 & 0xF;
+  graphics.level_sprite_graphics_setting() = r0 & 0xF;
   uint8 v3; v3 = kLoadLevelHeader_LevelMusicTable[(r0 >> 4) & 7];
   if (HAS_LM_FEATURE(kLmFeature_MusicRegTweak)) {
     if (misc_game_mode >= static_cast<uint8>(GameMode::TitleScreenDemo))
@@ -596,7 +599,7 @@ void LoadLevelHeader() {  // 0584e3
       v3 |= 0x40;
     misc_music_register_backup = v3;
   }
-  mirror_bgmode_and_tile_size_setting = ((uint8)(r0 & 0x80) >> 4) | 1;
+  mirror.bgmode_and_tile_size_setting() = ((uint8)(r0 & 0x80) >> 4) | 1;
   r0 = hdr[3];
   if (!counter_sublevels_entered) {
     counter_timer_hundreds = kLoadLevelHeader_TimerTable[r0 >> 6];
@@ -672,8 +675,8 @@ void CheckIfLevelTilemapsNeedScrollUpdate() {  // 0586f1
 
   if ((misc_level_layout_flags & 1) != 0) {
     v0 = camera.layer1_scrolling_direction();
-    v1 = mirror_current_layer1_ypos & 0xFFF0;
-    if ((mirror_current_layer1_ypos & 0xFFF0) !=
+    v1 = mirror.current_layer1_ypos() & 0xFFF0;
+    if ((mirror.current_layer1_ypos() & 0xFFF0) !=
         *(uint16 *)((int8 *)&camera.xy_layer1_vramupd_left_up() + camera.layer1_scrolling_direction())) {
 LABEL_5:
       *(uint16 *)((int8 *)&camera.xy_layer1_vramupd_left_up() + v0) = v1;
@@ -683,21 +686,21 @@ LABEL_5:
     }
   } else {
     v0 = camera.layer1_scrolling_direction();
-    v1 = mirror_current_layer1_xpos & 0xFFF0;
-    if ((mirror_current_layer1_xpos & 0xFFF0) !=
+    v1 = mirror.current_layer1_xpos() & 0xFFF0;
+    if ((mirror.current_layer1_xpos() & 0xFFF0) !=
         *(uint16 *)((int8 *)&camera.xy_layer1_vramupd_left_up() + camera.layer1_scrolling_direction()))
       goto LABEL_5;
   }
   if ((misc_level_layout_flags & 2) != 0) {
     v2 = camera.layer2_scrolling_direction();
-    v3 = mirror_current_layer2_ypos & 0xFFF0;
-    if ((mirror_current_layer2_ypos & 0xFFF0) ==
+    v3 = mirror.current_layer2_ypos() & 0xFFF0;
+    if ((mirror.current_layer2_ypos() & 0xFFF0) ==
         *(uint16 *)((int8 *)&camera.xy_layer2_vramupd_left_up() + camera.layer2_scrolling_direction()))
       return;
   } else {
     v2 = camera.layer2_scrolling_direction();
-    v3 = mirror_current_layer2_xpos & 0xFFF0;
-    if ((mirror_current_layer2_xpos & 0xFFF0) ==
+    v3 = mirror.current_layer2_xpos() & 0xFFF0;
+    if ((mirror.current_layer2_xpos() & 0xFFF0) ==
         *(uint16 *)((int8 *)&camera.xy_layer2_vramupd_left_up() + camera.layer2_scrolling_direction()))
       return;
   }
@@ -708,11 +711,11 @@ LABEL_5:
 
 void CalculateRowOrColumnOfTilemapToUpdate() {  // 05877e
   if ((misc_level_layout_flags & 1) != 0) {
-    camera.layer1_row_column_to_update_left_up() = (mirror_current_layer1_ypos >> 4) - 8;
-    camera.layer1_row_column_to_update_right_down() = (mirror_current_layer1_ypos >> 4) + 23;
+    camera.layer1_row_column_to_update_left_up() = (mirror.current_layer1_ypos() >> 4) - 8;
+    camera.layer1_row_column_to_update_right_down() = (mirror.current_layer1_ypos() >> 4) + 23;
   } else {
-    camera.layer1_row_column_to_update_left_up() = (mirror_current_layer1_xpos >> 4) - 8;
-    camera.layer1_row_column_to_update_right_down() = (mirror_current_layer1_xpos >> 4) + 23;
+    camera.layer1_row_column_to_update_left_up() = (mirror.current_layer1_xpos() >> 4) - 8;
+    camera.layer1_row_column_to_update_right_down() = (mirror.current_layer1_xpos() >> 4) + 23;
 
     if (!g_lunar_magic) {
       uint16 v0; v0 = (*((uint8 *)&camera.layer1_row_column_to_update_left_up() + camera.layer1_scrolling_direction()) >> 3) & 6;
@@ -727,11 +730,11 @@ void CalculateRowOrColumnOfTilemapToUpdate() {  // 05877e
     }
   }
   if ((misc_level_layout_flags & 2) != 0) {
-    camera.layer2_row_column_to_update_left_up() = (mirror_current_layer2_ypos >> 4) - 8;
-    camera.layer2_row_column_to_update_right_down() = (mirror_current_layer2_ypos >> 4) + 23;
+    camera.layer2_row_column_to_update_left_up() = (mirror.current_layer2_ypos() >> 4) - 8;
+    camera.layer2_row_column_to_update_right_down() = (mirror.current_layer2_ypos() >> 4) + 23;
   } else {
-    camera.layer2_row_column_to_update_left_up() = (mirror_current_layer2_xpos >> 4) - 8;
-    camera.layer2_row_column_to_update_right_down() = (mirror_current_layer2_xpos >> 4) + 23;
+    camera.layer2_row_column_to_update_left_up() = (mirror.current_layer2_xpos() >> 4) - 8;
+    camera.layer2_row_column_to_update_right_down() = (mirror.current_layer2_xpos() >> 4) + 23;
   }
 }
 
@@ -1039,11 +1042,11 @@ void DisplayMessage() {  // 05b10c
     if (flag_message_window_size_change_direction) {
       misc_display_message = 0;
       flag_message_window_size_change_direction = 0;
-      mirror_bg1_and2_window_mask_settings = 0;
-      mirror_bg3_and4_window_mask_settings = 0;
-      mirror_object_and_color_window_settings = 0;
-      mirror_hdmaenable = 0;
-      mirror_color_math_initial_settings = 2;
+      mirror.bg1_and2_window_mask_settings() = 0;
+      mirror.bg3_and4_window_mask_settings() = 0;
+      mirror.object_and_color_window_settings() = 0;
+      mirror.hdmaenable() = 0;
+      mirror.color_math_initial_settings() = 2;
       return;
     }
     if ((misc_color_of_palace_switch_pressed1 | misc_intro_level_flag) && timer_title_screen_input_timer) {
@@ -1058,9 +1061,9 @@ void DisplayMessage() {  // 05b10c
         return;
       }
     }
-    if ((io_controller_hold1 & 0xF0) != 0 &&
-        (((io_controller_press1 ^ io_controller_hold1 & 0xF0) & 0xF0) == 0 ||
-         (io_controller_hold2 & 0xC0) != 0 && ((io_controller_press2 ^ io_controller_hold2 & 0xC0) & 0xC0) == 0)) {
+    if ((io.controller_hold1() & 0xF0) != 0 &&
+        (((io.controller_press1() ^ io.controller_hold1() & 0xF0) & 0xF0) == 0 ||
+         (io.controller_hold2() & 0xC0) != 0 && ((io.controller_press2() ^ io.controller_hold2() & 0xC0) & 0xC0) == 0)) {
       if (misc_intro_level_flag) {
         if (!HAS_LM_FEATURE(kLmFeature_DontSetYposForIntroMarch))
           LOBYTE(get_PointU16(overworld.players_pos(), 0)->y) = -114;
@@ -1073,7 +1076,7 @@ void DisplayMessage() {  // 05b10c
     if (timer_wait_before_message_window_size_change == kDisplayMessage_DATA_05B106[flag_message_window_size_change_direction]) {
       if (flag_message_window_size_change_direction) {
         DisplayMessage_RemoveSwitchBlocks();
-        graphics_stripe_image_to_upload = 9;
+        graphics.stripe_image_to_upload() = 9;
       } else if (HAS_LM_FEATURE(kLmFeature_CustomDisplayMessage)) {
         LmHook_DisplayMessage();
       } else {
@@ -1125,8 +1128,8 @@ void DisplayMessage() {  // 05b10c
         *(uint16 *)&stripe_image_upload_data[v3] = 255;
         stripe_image_upload = v3;
         flag_disable_layer3_scroll = 1;
-        mirror_layer3_xpos = 0;
-        mirror_layer3_ypos = 0;
+        mirror.layer3_xpos() = 0;
+        mirror.layer3_ypos() = 0;
       }
     }
 
@@ -1143,10 +1146,10 @@ void DisplayMessage() {  // 05b10c
       v8 += 2;
       v9 -= 2;
     } while (v9);
-    mirror_bg1_and2_window_mask_settings = 34;
-    mirror_object_and_color_window_settings = misc_color_of_palace_switch_pressed1 ? 32 : 34;
-    mirror_color_math_initial_settings = 34;
-    mirror_hdmaenable = 0x80;
+    mirror.bg1_and2_window_mask_settings() = 34;
+    mirror.object_and_color_window_settings() = misc_color_of_palace_switch_pressed1 ? 32 : 34;
+    mirror.color_math_initial_settings() = 34;
+    mirror.hdmaenable() = 0x80;
   }
 }
 
@@ -1179,7 +1182,7 @@ void DisplayMessage_RemoveSwitchBlocks() {  // 05b31b
 }
 
 void GiveCoins_MultipleCoins(uint8 a) {  // 05b329
-  io_sound_ch3 = 1;
+  io.sound_ch3() = 1;
   GiveCoins_MultipleCoins_NoCoinSound(a);
 }
 
@@ -1194,7 +1197,7 @@ void GiveCoins_MultipleCoins_NoCoinSound(uint8 a) {  // 05b330
 
 void GiveCoins_OneCoin() {  // 05b34a
   ++counter_coin_handler;
-  io_sound_ch3 = 1;
+  io.sound_ch3() = 1;
   if (counter_green_star_block)
     --counter_green_star_block;
 }
@@ -1217,9 +1220,9 @@ static const uint16 kLevelTileAnimationsAddrs[] = {
 void HandleLevelTileAnimations() {  // 05bb39
   uint8 v0; v0 = 3 * (counter_local_frames & 7);
   uint16 R0_W = (uint8)(counter_local_frames & 0x18) >> 2;
-  graphics_tile_anim_vramaddress3 = kLevelTileAnimationsAddrs[v0 + 0];
-  graphics_tile_anim_vramaddress2 = kLevelTileAnimationsAddrs[v0 + 1];
-  graphics_tile_anim_vramaddress1 = kLevelTileAnimationsAddrs[v0 + 2];
+  graphics.tile_anim_vramaddress3() = kLevelTileAnimationsAddrs[v0 + 0];
+  graphics.tile_anim_vramaddress2() = kLevelTileAnimationsAddrs[v0 + 1];
+  graphics.tile_anim_vramaddress1() = kLevelTileAnimationsAddrs[v0 + 2];
   uint8 v2; v2 = 4;
   do {
     uint8 v4; v4 = v2;
@@ -1232,7 +1235,7 @@ void HandleLevelTileAnimations() {  // 05bb39
         v3 = kLevelTileAnimations_DATA_05B98B[misc_level_tileset_setting] + v0;
       }
     }
-    *(uint16 *)((int8 *)&graphics_tile_anim_source_address1 + v2) = kLevelTileAnimations_FrameData[(uint16)(R0_W | (8 * v3)) >> 1];
+    *(uint16 *)((int8 *)&graphics.tile_anim_source_address1() + v2) = kLevelTileAnimations_FrameData[(uint16)(R0_W | (8 * v3)) >> 1];
     ++v0;
     v2 -= 2;
   } while ((int8)v2 >= 0);
@@ -1243,13 +1246,13 @@ void HandleScrollSpriteAndLayer3Scrolling() {  // 05bc00
   ProcessScrollSprites_Layer2();
   ScrollSecondInteractiveLayer();
   PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
-  misc_layer1_xdisp += LOBYTE(pt->x) - mirror_current_layer1_xpos;
-  misc_layer1_ydisp += LOBYTE(pt->y) - mirror_current_layer1_ypos;
-  uint8 v1; v1 = LOBYTE(pt[1].x) - mirror_current_layer2_xpos;
+  misc_layer1_xdisp += LOBYTE(pt->x) - mirror.current_layer1_xpos();
+  misc_layer1_ydisp += LOBYTE(pt->y) - mirror.current_layer1_ypos();
+  uint8 v1; v1 = LOBYTE(pt[1].x) - mirror.current_layer2_xpos();
   if (l1_l2_scroll_spr_spriteid[1] == 1)
     v1 = l1_l2_scroll_spr_spriteid[1] - 1;
   misc_layer2_xdisp = v1;
-  misc_layer2_ydisp = LOBYTE(pt[1].y) - mirror_current_layer2_ypos;
+  misc_layer2_ydisp = LOBYTE(pt[1].y) - mirror.current_layer2_ypos();
   if (!flag_disable_layer3_scroll)
     ScrollLayer3();
 }
@@ -1261,8 +1264,8 @@ void ProcessScrollSprites_Return() {  // 05bc49
 void ScrollSecondInteractiveLayer() {  // 05bc4a
   uint16 y;
   if (flag_layer3_tide_level) {
-    misc_second_level_layer_xpos = mirror_layer3_xpos - get_PointU16(misc_layer1_pos, 0)->x;
-    y = mirror_layer3_ypos;
+    misc_second_level_layer_xpos = mirror.layer3_xpos() - get_PointU16(misc_layer1_pos, 0)->x;
+    y = mirror.layer3_ypos();
   } else {
     PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
     misc_second_level_layer_xpos = pt[1].x - pt->x;
@@ -1421,7 +1424,7 @@ void GameMode12_PrepareLevel_InitializeLayer3RAM() {  // 05be8a
   misc_layer3_xspeed = 0;
   misc_layer3_yspeed = 0;
   misc_layer3_tide_sub_ypos = 0;
-  mirror_layer3_ypos = mirror_current_layer1_ypos;
+  mirror.layer3_ypos() = mirror.current_layer1_ypos();
 }
 
 void Spr0EF_Layer2ScrollSOrL() {  // 05bea6
@@ -1429,10 +1432,10 @@ void Spr0EF_Layer2ScrollSOrL() {  // 05bea6
   int v0; v0 = (uint8)(2 * l1_l2_scroll_spr_scroll_type_index[0]) >> 1;
   *(uint16 *)l1_l2_scroll_spr_spriteid = kSpr0EF_Layer2ScrollSOrL_DATA_05CA3E[v0];
   *(uint16 *)l1_l2_scroll_spr_scroll_type_index = kSpr0EF_Layer2ScrollSOrL_DATA_05CA42[v0];
-  mirror_current_layer1_xpos = 0;
+  mirror.current_layer1_xpos() = 0;
   PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
   pt->x = 0;
-  mirror_current_layer2_xpos = 0;
+  mirror.current_layer2_xpos() = 0;
   pt[1].x = 0;
   Spr0EF_Layer2ScrollSOrL_05BEC6();
 }
@@ -1490,15 +1493,15 @@ void Spr0E9_Layer2Smash() {  // 05bf6a
   l1_l2_scroll_spr_scroll_type_index[1] = kSpr0E9_Layer2Smash_DATA_05C952[v1];
   Spr0EC_UnusedSprite_05BFD2(0x200);
   Layer2SpecialScrolling02_Layer2Smash_05C95B(l1_l2_scroll_spr_scroll_type_index[0] + 10, 1);
-  mirror_current_layer2_ypos = get_PointU16(misc_layer1_pos, 0)[1].y;
+  mirror.current_layer2_ypos() = get_PointU16(misc_layer1_pos, 0)[1].y;
 }
 
 void Spr0ED_Layer2Falls() {  // 05bf97
   flag_layer1_horiz_scroll_level_setting = 0;
-  mirror_current_layer1_xpos = 0;
+  mirror.current_layer1_xpos() = 0;
   PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
   pt->x = 0;
-  mirror_current_layer2_xpos = 0;
+  mirror.current_layer2_xpos() = 0;
   pt[1].x = 0;
   *(uint16 *)l1_l2_scroll_spr_spriteid = 0x600;
   get_PointU16(l1_l2_scroll_spr_speed, 0)[1].y = 0;
@@ -1508,10 +1511,10 @@ void Spr0ED_Layer2Falls() {  // 05bf97
 
 void Spr0EC_UnusedSprite() {  // 05bfba
   flag_layer1_horiz_scroll_level_setting = 0;
-  mirror_current_layer2_xpos = 0;
+  mirror.current_layer2_xpos() = 0;
   PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
   pt[1].x = 0;
-  mirror_current_layer2_ypos = 960;
+  mirror.current_layer2_ypos() = 960;
   pt[1].y = 960;
   *(uint16 *)l1_l2_scroll_spr_scroll_type_index = 0;
   Spr0EC_UnusedSprite_05BFD2(5);
@@ -1678,7 +1681,7 @@ void Layer2SpecialScrolling01_VariableScroll() {  // 05c198
   Layer1SpecialScrolling00_VariableScroll();
   PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
   pt->x = pt[1].x;
-  mirror_current_layer2_ypos += shaking_layer1_disp_y;
+  mirror.current_layer2_ypos() += shaking_layer1_disp_y;
 }
 
 void UnusedScrollSpriteRoutine() {  // 05c1ae
@@ -1811,11 +1814,11 @@ void ScrollLayer3() {  // 05c40c
     if (flag_layer3_tide_level == 1 && !flag_sprites_locked) {
       if ((counter_local_frames & 3) != 0) {
 LABEL_26:
-        if ((uint8)mirror_layer3_ypos == kScrollLayer3_TideMaxYPos[flag_layer3_vert_scroll_direction])
+        if ((uint8)mirror.layer3_ypos() == kScrollLayer3_TideMaxYPos[flag_layer3_vert_scroll_direction])
           flag_layer3_vert_scroll_direction ^= 1;
         uint16 t; t = misc_layer3_tide_sub_ypos + (uint8)(16 * misc_layer3_yspeed);
         LOBYTE(misc_layer3_tide_sub_ypos) = t;
-        LOBYTE(mirror_layer3_ypos) = mirror_layer3_ypos + ((int8)misc_layer3_yspeed >> 4) + (t >> 8);
+        LOBYTE(mirror.layer3_ypos()) = mirror.layer3_ypos() + ((int8)misc_layer3_yspeed >> 4) + (t >> 8);
         goto LABEL_31;
       }
       if ((uint8)misc_layer3_yspeed ||
@@ -1827,12 +1830,12 @@ LABEL_26:
       }
     }
 LABEL_31:
-    LOBYTE(mirror_layer3_xpos) = misc_layer1_xdisp + mirror_layer3_xpos + 1;
-    HIBYTE(mirror_layer3_xpos) = 1;
+    LOBYTE(mirror.layer3_xpos()) = misc_layer1_xdisp + mirror.layer3_xpos() + 1;
+    HIBYTE(mirror.layer3_xpos()) = 1;
     return;
   }
   if (misc_level_tileset_setting == 1 || misc_level_tileset_setting == 3) {
-    mirror_layer3_xpos = mirror_current_layer1_xpos >> 1;
+    mirror.layer3_xpos() = mirror.current_layer1_xpos() >> 1;
   } else {
     if (!flag_sprites_locked) {
       uint16 v0; v0 = 16 * kScrollLayer3_DATA_05CBEB[0];
@@ -1848,13 +1851,13 @@ LABEL_31:
       uint16 v2; v2 = misc_layer3_tide_sub_ypos & 0xFF00;
       if ((misc_layer3_tide_sub_ypos & 0x8000) != 0)
         v2 |= 0xFF;
-      mirror_layer3_xpos += swap16(v2);
+      mirror.layer3_xpos() += swap16(v2);
       uint16 v5; v5 = misc_layer1_xdisp;
       if (misc_layer1_xdisp >= 0x80)
         v5 = misc_layer1_xdisp | 0xFF00;
-      mirror_layer3_xpos += v5;
+      mirror.layer3_xpos() += v5;
     }
-    mirror_layer3_ypos = mirror_current_layer1_ypos;
+    mirror.layer3_ypos() = mirror.current_layer1_ypos();
   }
 }
 
@@ -2005,7 +2008,7 @@ void Layer1SpecialScrolling05_Unused() {  // 05c69e
     v9 = 2;
   }
   v7[1].x = v8;
-  mirror_current_layer2_xpos = v8;
+  mirror.current_layer2_xpos() = v8;
   misc_level_layout_flags = v9;
 }
 
@@ -2017,7 +2020,7 @@ void Layer1SpecialScrolling0B_Layer2OnOffControlled() {  // 05c727
     l1_l2_scroll_spr_timer[1] = 16;
     if (get_PointU16(misc_layer1_pos, 0)[1].y == kLayer2SpecialScrolling0B_Layer2OnOffControlled_DATA_05C71B[v0 >> 1]) {
       if (!v0) {
-        *(uint16 *)&io_sound_ch3 = 9;
+        *(uint16 *)&io.sound_ch3() = 9;
         *(uint16 *)&timer_shake_layer1 = 32;
       }
       flag_on_off_switch = 0;
@@ -2135,7 +2138,7 @@ void Layer2SpecialScrolling02_Layer2Smash_05C95B(uint8 k, uint8 j) {  // 05c95b
       l1_l2_scroll_spr_timer[0] = kLayer2SpecialScrolling02_Layer2Smash_DATA_05C934[v5];
       uint8 v7; v7 = l1_l2_scroll_spr_current_state[1] + 18;
       if ((uint8)(l1_l2_scroll_spr_current_state[1] + 18) >= 0x36) {
-        io_sound_ch3 = 9;
+        io.sound_ch3() = 9;
         timer_shake_layer1 = 32;
         v7 = 0;
       }
@@ -2163,9 +2166,9 @@ void ShowCourseClearText() {  // 05cc66
   if (v0 == counter_timer_tens && v0 == counter_timer_ones)
     ++misc_1up_handler;
   flag_disable_layer3_scroll = 1;
-  mirror_bgmode_and_tile_size_setting |= 8;
-  mirror_layer3_xpos = 0;
-  mirror_layer3_ypos = 0;
+  mirror.bgmode_and_tile_size_setting() |= 8;
+  mirror.layer3_xpos() = 0;
+  mirror.layer3_ypos() = 0;
   int16 v2; v2 = 74;
   uint16 v3; v3 = stripe_image_upload + 74;
   do {
@@ -2233,7 +2236,7 @@ void DisplayCourseClearTextBonusStars() {  // 05cd76
   if ((--timer_wait_before_score_tally & 0x80) != 0) {
     timer_display_bonus_stars = counter_bonus_stars_earned;
     ++pointer_current_overworld_process;
-    io_sound_ch3 = 17;
+    io.sound_ch3() = 17;
   }
 }
 
@@ -2294,7 +2297,7 @@ void GiveTimeBonusAndBonusStars() {  // 05ceca
   if (!counter_level_end_score_tally && !counter_bonus_stars_earned) {
     timer_wait_before_score_tally = 48;
     ++*(uint16 *)&pointer_current_overworld_process;
-    io_sound_ch3 = 18;
+    io.sound_ch3() = 18;
   }
   uint8 v4; v4 = 30;
   uint8 v5; v5 = stripe_image_upload + 30;
@@ -2363,8 +2366,8 @@ bool LoadLevel() {  // 05d796
       uint8 r0; r0 = kLevelInfo_05FA00[j];
       LOBYTE(player.ypos()) = kLoadLevel_DATA_05D730[r0 & 0xF];
       HIBYTE(player.ypos()) = kLoadLevel_DATA_05D740[r0 & 0xF];
-      LOBYTE(mirror_current_layer1_ypos) = kLoadLevel_DATA_05D708[(r0 & 0x30) >> 4];
-      LOBYTE(mirror_current_layer2_ypos) = kLoadLevel_DATA_05D70C[r0 >> 6];
+      LOBYTE(mirror.current_layer1_ypos()) = kLoadLevel_DATA_05D708[(r0 & 0x30) >> 4];
+      LOBYTE(mirror.current_layer2_ypos()) = kLoadLevel_DATA_05D70C[r0 >> 6];
       r1 = kLevelInfo_05FC00[j];
       LOBYTE(player.xpos()) = kLoadLevel_DATA_05D750[r1 >> 5];
       HIBYTE(player.xpos()) = kLoadLevel_DATA_05D758[r1 >> 5];
@@ -2381,8 +2384,8 @@ bool LoadLevel() {  // 05d796
     v1 = 0;
     uint8 v2; v2 = misc_intro_level_flag;
     if (!misc_intro_level_flag) {
-      mirror_current_layer1_xpos = 0;
-      mirror_current_layer2_xpos = 0;
+      mirror.current_layer1_xpos() = 0;
+      mirror.current_layer2_xpos() = 0;
       PointU16 *pt; pt = get_PointU16(overworld.players_grid_aligned_pos(), player.current_characterx4());
       uint16 R0_W = pt->x & 0xF;
       uint16 R2_W = 16 * (pt->y & 0xF);
@@ -2420,8 +2423,8 @@ bool LoadLevel() {  // 05d796
   flag_layer2_vert_scroll_level_setting = kLoadLevel_L2VertScrollSettings[v6];
   flag_layer1_horiz_scroll_level_setting = 1;
   misc_level_layer3_settings = (kLevelInfo_05F200[r14w] & 0xC0) >> 6;
-  HIBYTE(mirror_current_layer1_ypos) = 0;
-  HIBYTE(mirror_current_layer2_ypos) = 0;
+  HIBYTE(mirror.current_layer1_ypos()) = 0;
+  HIBYTE(mirror.current_layer2_ypos()) = 0;
   flag_disable_no_yoshi_intro = kLevelInfo_05F600[r14w] & 0x80;
   misc_level_layout_flags = (uint8)(kLevelInfo_05F600[r14w] & 0x60) >> 5;
   if (!flag_use_secondary_entrance) {
@@ -2434,9 +2437,9 @@ bool LoadLevel() {  // 05d796
     LmHook_ExpandLvlHdr(r14w);
     r2 = kLevelInfo_05F400[r14w];
     v10 = r2 & 3;
-    mirror_current_layer2_ypos = kLoadLevel_DATA_05D70C[v10];
+    mirror.current_layer2_ypos() = kLoadLevel_DATA_05D70C[v10];
     LOBYTE(v10) = (uint8)(r2 & 0xC) >> 2;
-    mirror_current_layer1_ypos = kLoadLevel_DATA_05D708[v10];
+    mirror.current_layer1_ypos() = kLoadLevel_DATA_05D708[v10];
     r1 = kLevelInfo_05F600[r14w];
   }
   LmHook_LoadLevel(r14w);
@@ -2452,9 +2455,9 @@ bool LoadLevel() {  // 05d796
     r1 &= 0x1F;
     if ((misc_level_layout_flags & 1) != 0) {
       HIBYTE(player.ypos()) = r1;
-      HIBYTE(mirror_current_layer1_ypos) = r1;
+      HIBYTE(mirror.current_layer1_ypos()) = r1;
       if (flag_layer2_vert_scroll_level_setting != 3)
-        HIBYTE(mirror_current_layer2_ypos) = r1;
+        HIBYTE(mirror.current_layer2_ypos()) = r1;
       flag_layer1_vert_scroll_level_setting = 1;
     } else {
       HIBYTE(player.xpos()) = r1;
@@ -2486,8 +2489,8 @@ bool LoadLevel() {  // 05d796
       LOBYTE(player.ypos()) = kLoadLevel_LevelEntranceYPos[v11];
       HIBYTE(player.ypos()) = 1;
       player.xpos() = 48;
-      LOBYTE(mirror_current_layer1_ypos) = -64;
-      LOBYTE(mirror_current_layer2_ypos) = -64;
+      LOBYTE(mirror.current_layer1_ypos()) = -64;
+      LOBYTE(mirror.current_layer2_ypos()) = -64;
       misc_level_header_entrance_settings = 0;
       ptr_sprite_list_data = LongPtr{ .addr = 0xc3ee, .bank = 7 };
       LmHook_LoadLevelInfo();
