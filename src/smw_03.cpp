@@ -5,6 +5,11 @@
 #include "sprite.h"
 #include "ext_sprite.h"
 #include "variables.h"
+#include "counters.h"
+#include "game_flags.h"
+#include "misc_state.h"
+#include "sprite_state.h"
+#include "timers.h"
 #include "smoke_sprite.h"
 #include "bowser_battle.h"
 #include "graphics.h"
@@ -377,7 +382,7 @@ static const uint8 kSpr0A0_ActivateBowserBattle_BowserPaletteTableIndex[8] = { 0
 
 void Spr01B_Football(uint8 k) {  // 038012
   GenericGFXRtDraw1Tile16x16(k);
-  if (flag_sprites_locked)
+  if (game_flags.sprites_locked())
     return;
   SubOffscreen_Bank03_Entry1(k);
   CheckPlayerAndNormalSpriteCollisions(k);
@@ -412,11 +417,11 @@ void Spr0C5_BigBooBoss(uint8 k) {  // 038087
   FadingBooPaletteAnimation();
   uint8 v1; v1 = Sprite(k).current_status();
   if (v1) {
-    if (v1 == 8 && !flag_sprites_locked)
+    if (v1 == 8 && !game_flags.sprites_locked())
       kSpr0C5_BigBooBoss_BigBooBossPtrs[Sprite(k).table00c2()](k);
   } else {
-    ++misc_currently_active_boss_end_cutscene;
-    timer_end_level = -1;
+    ++misc.currently_active_boss_end_cutscene();
+    timers.end_level() = -1;
     io.music_ch1() = 11;
   }
 }
@@ -432,9 +437,9 @@ void Spr0C5_BigBooBoss_StoppedBeforeFadeIn(uint8 k) {  // 0380be
 void Spr0C5_BigBooBoss_FadingIn(uint8 k) {  // 0380d5
   if (!Sprite(k).decrementing_table1540()) {
     Sprite(k).decrementing_table1540() = 8;
-    if (++sprites_big_boo_boss_palette_index == 2)
+    if (++sprites.big_boo_boss_palette_index() == 2)
       io.sound_ch1() = 16;
-    if (sprites_big_boo_boss_palette_index == 7) {
+    if (sprites.big_boo_boss_palette_index() == 7) {
       ++Sprite(k).table00c2();
       Sprite(k).decrementing_table1540() = 64;
     }
@@ -470,14 +475,14 @@ void Spr0C5_BigBooBoss_03811F(uint8 k) {  // 03811f
   }
   Sprite(k).table1602() = kSpr0C5_BigBooBoss_DATA_038102[v1 >> 3];
 LABEL_7:
-  if ((counter_local_frames & 7) == 0) {
+  if ((counters.local_frames() & 7) == 0) {
     uint8 v2; v2 = Sprite(k).table151c() & 1;
     uint8 v3; v3 = kSpr0C5_BigBooBoss_XAcceleration[v2] + Sprite(k).xspeed();
     Sprite(k).xspeed() = v3;
     if (v3 == kSpr0C5_BigBooBoss_MaxXSpeed[v2])
       ++Sprite(k).table151c();
   }
-  if ((counter_local_frames & 7) == 0) {
+  if ((counters.local_frames() & 7) == 0) {
     uint8 v4; v4 = Sprite(k).table1528() & 1;
     uint8 v5; v5 = kSpr0C5_BigBooBoss_YAcceleration[v4] + Sprite(k).yspeed();
     Sprite(k).yspeed() = v5;
@@ -507,7 +512,7 @@ void Spr0C5_BigBooBoss_Hurt(uint8 k) {  // 03818b
 void Spr0C5_BigBooBoss_FadingOut(uint8 k) {  // 0381bc
   if (!Sprite(k).decrementing_table1540()) {
     Sprite(k).decrementing_table1540() = 8;
-    if (!--sprites_big_boo_boss_palette_index) {
+    if (!--sprites.big_boo_boss_palette_index()) {
       ++Sprite(k).table00c2();
       Sprite(k).decrementing_table1540() = -64;
     }
@@ -547,10 +552,10 @@ void FadingBooPaletteAnimation() {  // 038239
   unsigned int v4;
 
   mirror.color_math_select_and_enable() = 36;
-  uint8 v0; v0 = sprites_big_boo_boss_palette_index - 1;
-  if (sprites_big_boo_boss_palette_index < 8) {
+  uint8 v0; v0 = sprites.big_boo_boss_palette_index() - 1;
+  if (sprites.big_boo_boss_palette_index() < 8) {
     mirror.color_math_select_and_enable() = 52;
-    v0 = sprites_big_boo_boss_palette_index;
+    v0 = sprites.big_boo_boss_palette_index();
   }
   uint8 v1; v1 = 16 * v0;
   uint8 r0; r0 = 0;
@@ -597,7 +602,7 @@ void NormalSpriteBooDraw(uint8 k) {  // 0383a0
       uint8 a = r5 | kNormalSpriteBooGFXRt_BigBooProp[v5];
       if (!(r4 & 1))
         a ^= 0x40;
-      oam[64].flags = sprites_tile_priority | a;
+      oam[64].flags = sprites.tile_priority() | a;
       uint8 v7; v7 = kNormalSpriteBooGFXRt_BigBooXDisp[v5];
       if (!(r4 & 1))
         v7 = 40 - v7;
@@ -623,7 +628,7 @@ void NormalSpriteBooDraw(uint8 k) {  // 0383a0
 
 void Spr0C4_GreyFallingPlatform(uint8 k) {  // 038454
   Spr0C4_GreyFallingPlatform_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     SubOffscreen_Bank03_Entry1(k);
     if (Sprite(k).yspeed()) {
       if (!Sprite(k).decrementing_table1540() && sign8(Sprite(k).yspeed() - 64))
@@ -649,7 +654,7 @@ void Spr0C4_GreyFallingPlatform_Draw(uint8 k) {  // 038492
     oam[64].xpos = kSpr0C4_GreyFallingPlatform_XDisp[i] + drt.x;
     oam[64].ypos = drt.y;
     oam[64].charnum = kSpr0C4_GreyFallingPlatform_Tiles[i];
-    oam[64].flags = sprites_tile_priority | 3;
+    oam[64].flags = sprites.tile_priority() | 3;
     drt.idx += 4;
   }
   FinishOAMWrite(k, 2, 3);
@@ -659,13 +664,13 @@ void Spr0C2_Blurp(uint8 k) {  // 0384ca
   GenericGFXRtDraw1Tile16x16(k);
   uint8 v1; v1 = Sprite(k).oamindex();
   int8 v2; v2 = -94;
-  if ((spr_current_slotid + (counter_local_frames >> 3)) & 1)
+  if ((spr_current_slotid + (counters.local_frames() >> 3)) & 1)
     v2 = -20;
   get_OamEnt(oam_buf, v1)[64].charnum = v2;
   if (Sprite(k).current_status() == 8) {
-    if (!flag_sprites_locked) {
+    if (!game_flags.sprites_locked()) {
       SubOffscreen_Bank03_Entry1(k);
-      if ((counter_local_frames & 3) == 0) {
+      if ((counters.local_frames() & 3) == 0) {
         uint8 v4; v4 = Sprite(k).table00c2() & 1;
         uint8 v5; v5 = kSpr0C2_Blurp_YAcceleration[v4] + Sprite(k).yspeed();
         Sprite(k).yspeed() = v5;
@@ -685,18 +690,18 @@ void Spr0C2_Blurp(uint8 k) {  // 0384ca
 
 void Spr0C3_PorcuPuffer(uint8 k) {  // 03852f
   Spr0C3_PorcuPuffer_Draw(k);
-  if (!flag_sprites_locked && Sprite(k).current_status() == 8) {
+  if (!game_flags.sprites_locked() && Sprite(k).current_status() == 8) {
     SubOffscreen_Bank03_Entry1(k);
     CheckPlayerAndNormalSpriteCollisions(k);
     uint8 v1; v1 = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
     Sprite(k).table157c() = v1;
-    if ((counter_local_frames & 3) == 0) {
+    if ((counters.local_frames() & 3) == 0) {
       uint8 v2; v2 = Sprite(k).xspeed();
       if (v2 != kSpr0C3_PorcuPuffer_PorcuPuffMaxSpeed[v1])
         Sprite(k).xspeed() = kSpr0C3_PorcuPuffer_PorcuPuffAccel[v1] + v2;
     }
     uint8 v4; v4 = Sprite(k).xspeed();
-    Sprite(k).xspeed() = v4 + 8 * misc_layer1_xdisp;
+    Sprite(k).xspeed() = v4 + 8 * misc.layer1_xdisp();
     UpdateNormalSpritePosition_X(k);
     Sprite(k).xspeed() = v4;
     HandleNormalSpriteLevelCollision(k);
@@ -713,7 +718,7 @@ void Spr0C3_PorcuPuffer_Draw(uint8 k) {  // 0385a3
 
   if ((drt = GetDrawInfo_Bank23_ReturnsTwice(k)).idx == 0xff)
     return;
-  uint8 r3; r3 = counter_local_frames & 4;
+  uint8 r3; r3 = counters.local_frames() & 4;
   uint8 r2; r2 = Sprite(k).table157c();
   uint8 v2; v2 = 3;
   do {
@@ -723,7 +728,7 @@ void Spr0C3_PorcuPuffer_Draw(uint8 k) {  // 0385a3
     if (!r2)
       v2 |= 4;
     oam[64].xpos = kSpr0C3_PorcuPuffer_PocruPufferDispX[v2] + drt.x;
-    oam[64].flags = sprites_tile_priority | kSpr0C3_PorcuPuffer_PocruPufferGfxProp[v2];
+    oam[64].flags = sprites.tile_priority() | kSpr0C3_PorcuPuffer_PocruPufferGfxProp[v2];
     oam[64].charnum = kSpr0C3_PorcuPuffer_PocruPufferTiles[r3 | v4];
     drt.idx += 4;
     v2 = v4 - 1;
@@ -733,8 +738,8 @@ void Spr0C3_PorcuPuffer_Draw(uint8 k) {  // 0385a3
 
 void Spr0C1_WingedPlatform(uint8 k) {  // 0385f6
   Spr0C1_WingedPlatform_Draw(k);
-  if (!flag_sprites_locked) {
-    if (flag_active_fast_background_scroll_generator) {
+  if (!game_flags.sprites_locked()) {
+    if (game_flags.active_fast_background_scroll_generator()) {
       uint8 v1; v1 = Sprite(k).table1534();
       Sprite(k).table1534() = v1 + 1;
       if ((v1 & 1) == 0 && --Sprite(k).table1602() == 0xFF) {
@@ -748,11 +753,11 @@ void Spr0C1_WingedPlatform(uint8 k) {  // 0385f6
       Sprite(k).yspeed() = -Sprite(k).yspeed();
     UpdateNormalSpritePosition_Y(k);
     Sprite(k).yspeed() = v3;
-    Sprite(k).xspeed() = flag_active_fast_background_scroll_generator;
+    Sprite(k).xspeed() = game_flags.active_fast_background_scroll_generator();
     Sprite(k).table1528() = UpdateNormalSpritePosition_X(k);
     if (SolidSpriteBlock(k) & 1) {
-      if (!flag_active_fast_background_scroll_generator) {
-        flag_active_fast_background_scroll_generator = 8;
+      if (!game_flags.active_fast_background_scroll_generator()) {
+        game_flags.active_fast_background_scroll_generator() = 8;
         Sprite(k).table1602() = 127;
         uint8 v2; v2 = 9;
         while (v2 == spr_current_slotid || Sprite(v2).spriteid() != 0xC1) {
@@ -772,7 +777,7 @@ void Spr0C1_WingedPlatform_Draw(uint8 k) {  // 0386a8
   if ((drt = GetDrawInfo_Bank23_ReturnsTwice(k)).idx == 0xff)
     return;
   uint8 v1; v1 = Sprite(k).oamindex();
-  uint8 v2; v2 = (counter_local_frames >> 1) & 4;
+  uint8 v2; v2 = (counters.local_frames() >> 1) & 4;
   if (v2)
     ++v2;
   uint8 r2; r2 = v2;
@@ -784,7 +789,7 @@ void Spr0C1_WingedPlatform_Draw(uint8 k) {  // 0386a8
     oam[64].ypos = kSpr0C1_WingedPlatform_YDisp[v4] + drt.y;
     oam[64].charnum = kSpr0C1_WingedPlatform_Tiles[v4];
     oam[64].flags = kSpr0C1_WingedPlatform_Prop[v4];
-    sprites_oamtile_size_buffer[(v1 >> 2) + 64] = kSpr0C1_WingedPlatform_TileSize[v4];
+    sprites.oamtile_size_buffer()[(v1 >> 2) + 64] = kSpr0C1_WingedPlatform_TileSize[v4];
     v1 += 4;
     v3 = v3 - 1;
   } while ((int8)v3 >= 0);
@@ -793,10 +798,10 @@ void Spr0C1_WingedPlatform_Draw(uint8 k) {  // 0386a8
 
 void Spr0C0_SinkingLavaPlatform(uint8 k) {  // 0386ff
   Spr0C0_SinkingLavaPlatform_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     SubOffscreen_Bank03_Entry1(k);
     if (Sprite(k).decrementing_table1540() == 1) {
-      sprites_load_status[Sprite(k).load_status_table_index()] = 0;
+      sprites.load_status()[Sprite(k).load_status_table_index()] = 0;
       Sprite(k).current_status() = 0;
     } else {
       UpdateNormalSpritePosition_Y(k);
@@ -822,7 +827,7 @@ void Spr0C0_SinkingLavaPlatform_Draw(uint8 k) {  // 03873a
     drt.x = v3 + 16;
     oam[64].ypos = drt.y;
     oam[64].charnum = kSpr0C0_SinkingLavaPlatform_LavaPlatTiles[i];
-    oam[64].flags = sprites_tile_priority | kSpr0C0_SinkingLavaPlatform_DATA_038737[i];
+    oam[64].flags = sprites.tile_priority() | kSpr0C0_SinkingLavaPlatform_DATA_038737[i];
     drt.idx += 4;
   }
   FinishOAMWrite(k, 2, 2);
@@ -833,7 +838,7 @@ void Spr0BF_MegaMole(uint8 k) {  // 038770
   if (Sprite(k).current_status() == 8) {
     SubOffscreen_Bank03_Entry4(k);
     Sprite(k).xspeed() = kSpr0BF_MegaMole_MegaMoleSpeed[Sprite(k).table157c()];
-    if (!flag_sprites_locked) {
+    if (!game_flags.sprites_locked()) {
       int8 v5; v5 = Sprite(k).table1588() & 4;
       HandleNormalSpriteGravity(k);
       CheckNormalSpriteToNormalSpriteCollision(k);
@@ -856,11 +861,11 @@ void Spr0BF_MegaMole(uint8 k) {  // 038770
       if (CheckPlayerToNormalSpriteCollision(k) & 1) {
         if (sign8(player.ypos() - GetSprYPos(k) + 40)) {
           if ((player.yspeed() & 0x80) == 0) {
-            misc_player_on_solid_sprite = 1;
+            misc.player_on_solid_sprite() = 1;
             Sprite(k).decrementing_table154c() = 6;
             player.yspeed() = 0;
             player.ypos() = GetSprYPos(k) + (player.riding_yoshi_flag() ? -58 : -42);
-            player.xpos() += (int8)sprites_position_disp;
+            player.xpos() += (int8)sprites.position_disp();
           }
         } else if (!(Sprite(k).table15d0() | Sprite(k).decrementing_table154c())) {
           DamagePlayer_Hurt();
@@ -876,7 +881,7 @@ void Spr0BF_MegaMole_Draw(uint8 k) {  // 03883f
   if ((drt = GetDrawInfo_Bank23_ReturnsTwice(k)).idx == 0xff)
     return;
   uint8 r2; r2 = Sprite(k).table151c();
-  uint8 r3; r3 = 4 * ((spr_current_slotid + (counter_local_frames >> 2)) & 1);
+  uint8 r3; r3 = 4 * ((spr_current_slotid + (counters.local_frames() >> 2)) & 1);
   uint8 v2; v2 = 3;
   do {
     uint8 v5; v5 = v2;
@@ -889,7 +894,7 @@ void Spr0BF_MegaMole_Draw(uint8 k) {  // 03883f
     int8 v4; v4 = 1;
     if (!r2)
       v4 = 65;
-    oam[64].flags = sprites_tile_priority | v4;
+    oam[64].flags = sprites.tile_priority() | v4;
     drt.idx += 4;
     v2 = v5 - 1;
   } while ((int8)v2 >= 0);
@@ -901,7 +906,7 @@ void Spr0BE_Swooper(uint8 k) {  // 0388a3
   uint8 v1; v1 = Sprite(k).oamindex();
   get_OamEnt(oam_buf, v1)[64].charnum = kSpr0BE_Swooper_Tiles[Sprite(k).table1602()];
   if (Sprite(k).current_status() == 8) {
-    if (!flag_sprites_locked) {
+    if (!game_flags.sprites_locked()) {
       SubOffscreen_Bank03_Entry1(k);
       CheckPlayerAndNormalSpriteCollisions(k);
       UpdateNormalSpritePosition_X(k);
@@ -927,7 +932,7 @@ void Spr0BE_Swooper_Waiting(uint8 k) {  // 0388e4
 }
 
 void Spr0BE_Swooper_Swooping(uint8 k) {  // 038905
-  if ((counter_global_frames & 3) == 0) {
+  if ((counters.global_frames() & 3) == 0) {
     if (Sprite(k).yspeed()) {
       if (Sprite(k).yspeed()-- == 1)
         ++Sprite(k).table00c2();
@@ -937,17 +942,17 @@ void Spr0BE_Swooper_Swooping(uint8 k) {  // 038905
 }
 
 void Spr0BE_Swooper_038915(uint8 k) {  // 038915
-  if ((counter_global_frames & 3) == 0) {
+  if ((counters.global_frames() & 3) == 0) {
     uint8 v1; v1 = Sprite(k).table157c();
     uint8 v2; v2 = Sprite(k).xspeed();
     if (v2 != kSpr0BE_Swooper_MaxXSpeed[v1])
       Sprite(k).xspeed() = kSpr0BE_Swooper_XAcceleration[v1] + v2;
   }
-  Sprite(k).table1602() = ((uint8)(counter_local_frames & 4) >> 2) + 1;
+  Sprite(k).table1602() = ((uint8)(counters.local_frames() & 4) >> 2) + 1;
 }
 
 void Spr0BE_Swooper_FlyStraight(uint8 k) {  // 038936
-  if ((counter_global_frames & 1) == 0) {
+  if ((counters.global_frames() & 1) == 0) {
     uint8 v1; v1 = Sprite(k).table151c() & 1;
     uint8 v2; v2 = kSpr0C2_Blurp_YAcceleration[v1] + Sprite(k).yspeed();
     Sprite(k).yspeed() = v2;
@@ -983,7 +988,7 @@ void Spr0BD_SlidingNakedBlueKoopa(uint8 k) {  // 038958
   if (Sprite(k).current_status() == 8) {
     SubOffscreen_Bank03_Entry1(k);
     CheckPlayerAndNormalSpriteCollisions(k);
-    if (!(Sprite(k).decrementing_table1558() | (uint8)(Sprite(k).decrementing_table1540() | flag_sprites_locked))) {
+    if (!(Sprite(k).decrementing_table1558() | (uint8)(Sprite(k).decrementing_table1540() | game_flags.sprites_locked()))) {
       HandleNormalSpriteGravity(k);
       if ((Sprite(k).table1588() & 4) != 0) {
         Spr0BD_SlidingNakedBlueKoopa_0389FF(k);
@@ -1001,7 +1006,7 @@ void Spr0BD_SlidingNakedBlueKoopa(uint8 k) {  // 038958
           }
         }
         Sprite(k).yspeed() = v7;
-        if ((counter_global_frames & 1) == 0) {
+        if ((counters.global_frames() & 1) == 0) {
           uint8 v10; v10 = Sprite(k).slope_surface_its_on();
           if (v10) {
             uint8 v12; v12 = (4 * v10 + __CFSHL__(v10, 1)) & 1;
@@ -1028,7 +1033,7 @@ void Spr0BD_SlidingNakedBlueKoopa(uint8 k) {  // 038958
 
 void Spr0BD_SlidingNakedBlueKoopa_0389FF(uint8 k) {  // 0389ff
   if (Sprite(k).xspeed()) {
-    if ((counter_global_frames & 3) == 0) {
+    if ((counters.global_frames() & 3) == 0) {
       uint8 r0; r0 = 4;
       uint8 r1; r1 = 10;
       if (!CheckIfNormalSpriteOffScreen(k)) {
@@ -1048,7 +1053,7 @@ void Spr0BD_SlidingNakedBlueKoopa_0389FF(uint8 k) {  // 0389ff
 
 void Spr0BC_BowserStatue(uint8 k) {  // 038a3c
   Spr0BC_BowserStatue_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     SubOffscreen_Bank03_Entry1(k);
     uint8 v1; v1 = Sprite(k).table00c2();
     if (!v1)
@@ -1100,7 +1105,7 @@ LABEL_8:
 }
 
 void Spr0BC_BowserStatue_038ACB(uint8 k) {  // 038acb
-  if (((counter_global_frames + __CFSHL__(2 * k, 1) + 4 * k) & 0x7F) == 0) {
+  if (((counters.global_frames() + __CFSHL__(2 * k, 1) + 4 * k) & 0x7F) == 0) {
     uint8 j = FindFreeNormalSpriteSlot_HighPriority();
     if ((j & 0x80) == 0) {
       io.sound_ch3() = 23;
@@ -1131,13 +1136,13 @@ void Spr0BC_BowserStatue_Draw(uint8 k) {  // 038b3d
       v2 += 3;
     OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
     oam[64].xpos = kSpr0BC_BowserStatue_XDisp[v2] + drt.x;
-    oam[64].flags = sprites_tile_priority | r5 | kSpr0BC_BowserStatue_Prop[v2];
+    oam[64].flags = sprites.tile_priority() | r5 | kSpr0BC_BowserStatue_Prop[v2];
     uint8 v4; v4 = v5;
     oam[64].ypos = kSpr0BC_BowserStatue_YDisp[v5] + drt.y;
     if (r4)
       v4 = v5 + 3;
     oam[64].charnum = kSpr0BC_BowserStatue_Tiles[v4];
-    sprites_oamtile_size_buffer[(drt.idx >> 2) + 64] = kSpr0BC_BowserStatue_TileSize[v5];
+    sprites.oamtile_size_buffer()[(drt.idx >> 2) + 64] = kSpr0BC_BowserStatue_TileSize[v5];
     drt.idx += 4;
     v2 = v5 - 1;
   } while (v2 != r3);
@@ -1148,7 +1153,7 @@ void Spr0B8_CarrotTopLiftUpperLeft(uint8 k) {  // 038c2f
   CollInfo ci;
 
   Spr0B7_CarrotTopLiftUpperRight_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     SubOffscreen_Bank03_Entry1(k);
     if (!Sprite(k).decrementing_table1540()) {
       ++Sprite(k).table00c2();
@@ -1174,8 +1179,8 @@ void Spr0B8_CarrotTopLiftUpperLeft(uint8 k) {  // 038c2f
         uint8 r0; r0 = v4 - 3;
         player.ypos() = GetSprYPos(k) + kSpr0B7_CarrotTopLiftUpperRight_DATA_038BAA[v3] - r0;
         player.yspeed() = 0;
-        misc_player_on_solid_sprite = 1;
-        player.xpos() += (int8)sprites_position_disp;
+        misc.player_on_solid_sprite() = 1;
+        player.xpos() += (int8)sprites.position_disp();
       }
     }
   }
@@ -1204,7 +1209,7 @@ void Spr0B7_CarrotTopLiftUpperRight_Draw(uint8 k) {  // 038d24
     oam[64].xpos = kSpr0B7_CarrotTopLiftUpperRight_XDisp[v3] + drt.x;
     oam[64].ypos = kSpr0B7_CarrotTopLiftUpperRight_YDisp[v3] + drt.y;
     oam[64].charnum = kSpr0B7_CarrotTopLiftUpperRight_Tiles[v3];
-    oam[64].flags = sprites_tile_priority | kSpr0B7_CarrotTopLiftUpperRight_Prop[v3];
+    oam[64].flags = sprites.tile_priority() | kSpr0B7_CarrotTopLiftUpperRight_Prop[v3];
     drt.idx += 4;
     --v3;
     --r2;
@@ -1219,7 +1224,7 @@ void Spr0B9_MessageBox(uint8 k) {  // 038d6f
     io.sound_ch3() = 34;
     Sprite(k).decrementing_table1558() = 0;
     Sprite(k).table00c2() = 0;
-    misc_display_message = ((Sprite(k).xpos_lo() & 0x10) != 0) + 1;
+    misc.display_message() = ((Sprite(k).xpos_lo() & 0x10) != 0) + 1;
   }
   uint8 v1; v1 = Sprite(k).decrementing_table1558() >> 1;
   uint16 old_pos = mirror.current_layer1_ypos();
@@ -1231,7 +1236,7 @@ void Spr0B9_MessageBox(uint8 k) {  // 038d6f
 
 void Spr0BA_TimedPlatform(uint8 k) {  // 038dbb
   Spr0BA_TimedPlatform_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     SubOffscreen_Bank03_Entry1(k);
     if (Sprite(k).table00c2() && Sprite(k).table1570())
       --Sprite(k).table1570();
@@ -1243,7 +1248,7 @@ void Spr0BA_TimedPlatform(uint8 k) {  // 038dbb
       }
     } else {
       HandleNormalSpriteGravity(k);
-      Sprite(k).table1528() = sprites_position_disp;
+      Sprite(k).table1528() = sprites.position_disp();
       SolidSpriteBlock(k);
     }
   }
@@ -1267,8 +1272,8 @@ void Spr0BA_TimedPlatform_Draw(uint8 k) {  // 038e12
     if (v2 == 2)
       v4 = r2;
     oam[64].charnum = v4;
-    oam[64].flags = sprites_tile_priority | kSpr0BA_TimedPlatform_Prop[v2];
-    sprites_oamtile_size_buffer[(drt.idx >> 2) + 64] = kSpr0BA_TimedPlatform_TileSize[v2];
+    oam[64].flags = sprites.tile_priority() | kSpr0BA_TimedPlatform_Prop[v2];
+    sprites.oamtile_size_buffer()[(drt.idx >> 2) + 64] = kSpr0BA_TimedPlatform_TileSize[v2];
     drt.idx += 4;
     --v2;
   } while ((v2 & 0x80) == 0);
@@ -1277,7 +1282,7 @@ void Spr0BA_TimedPlatform_Draw(uint8 k) {  // 038e12
 
 void Spr0BB_MovingCastleStone(uint8 k) {  // 038e79
   Spr0BB_MovingCastleStone_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     if (!Sprite(k).decrementing_table1540())
       Sprite(k).decrementing_table1540() = kSpr0BB_MovingCastleStone_MovementTiming[++Sprite(k).table00c2() & 3];
     Sprite(k).xspeed() = kSpr0BB_MovingCastleStone_XSpeed[Sprite(k).table00c2() & 3];
@@ -1296,7 +1301,7 @@ void Spr0BB_MovingCastleStone_Draw(uint8 k) {  // 038eb4
     oam[64].xpos = kSpr0BB_MovingCastleStone_XDisp[i] + drt.x;
     oam[64].ypos = kSpr0BB_MovingCastleStone_YDisp[i] + drt.y;
     oam[64].charnum = kSpr0BB_MovingCastleStone_Tiles[i];
-    oam[64].flags = sprites_tile_priority | 3;
+    oam[64].flags = sprites.tile_priority() | 3;
     drt.idx += 4;
   }
   FinishOAMWrite(k, 2, 3);
@@ -1304,7 +1309,7 @@ void Spr0BB_MovingCastleStone_Draw(uint8 k) {  // 038eb4
 
 void Spr0B3_BowserStatueFire(uint8 k) {  // 038eec
   Spr0B3_BowserStatueFire_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     SubOffscreen_Bank03_Entry1(k);
     CheckPlayerToNormalSpriteCollision(k);
     Sprite(k).xspeed() = kSpr0B3_BowserStatueFire_XSpeed[Sprite(k).table157c()];
@@ -1318,7 +1323,7 @@ void Spr0B3_BowserStatueFire_Draw(uint8 k) {  // 038f1b
   if ((drt = GetDrawInfo_Bank23_ReturnsTwice(k)).idx == 0xff)
     return;
   uint8 r2; r2 = 2 * Sprite(k).table157c();
-  uint8 r3; r3 = 2 * ((counter_local_frames >> 1) & 3);
+  uint8 r3; r3 = 2 * ((counters.local_frames() >> 1) & 3);
   int8 v2; v2 = 1;
   do {
     OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
@@ -1330,7 +1335,7 @@ void Spr0B3_BowserStatueFire_Draw(uint8 k) {  // 038f1b
     uint8 v5; v5 = kSpr0B3_BowserStatueFire_Prop[v4];
     if (!r2)
       v5 ^= 0x40;
-    oam[64].flags = sprites_tile_priority | v5;
+    oam[64].flags = sprites.tile_priority() | v5;
     drt.idx += 4;
     v2 = v6 - 1;
   } while ((int8)v2 >= 0);
@@ -1346,14 +1351,14 @@ void SprXXX_ReflectingEnemy_ReflectingBooBuddiesEntry(uint8 k) {  // 038f7a
   Sprite(k).table157c() = (Sprite(k).xspeed() & 0x80) != 0;
   GenericGFXRtDraw1Tile16x16(k);
   uint8 v1; v1 = Sprite(k).oamindex();
-  uint8 r0; r0 = (counter_local_frames & 0x10) != 0;
+  uint8 r0; r0 = (counters.local_frames() & 0x10) != 0;
   get_OamEnt(oam_buf, v1)[64].charnum = kSprXXX_ReflectingEnemy_BooStreamTiles[(uint8)(r0 | (2 * (k & 3)))];
   SprXXX_ReflectingEnemy_038FA4(k);
 }
 
 void SprXXX_ReflectingEnemy_038FA4(uint8 k) {  // 038fa4
-  if (Sprite(k).current_status() == 8 && !flag_sprites_locked) {
-    if (!(Sprite(k).yoffscreen_flag() | (counter_local_frames ^ k) & 7) && Sprite(k).spriteid() == 0xB0)
+  if (Sprite(k).current_status() == 8 && !game_flags.sprites_locked()) {
+    if (!(Sprite(k).yoffscreen_flag() | (counters.local_frames() ^ k) & 7) && Sprite(k).spriteid() == 0xB0)
       SprXXX_ReflectingEnemy_SpawnTrailingBoo(k);
     UpdateNormalSpritePosition_Y(k);
     UpdateNormalSpritePosition_X(k);
@@ -1370,7 +1375,7 @@ void SprXXX_ReflectingEnemy_038FA4(uint8 k) {  // 038fa4
 void SprXXX_ReflectingEnemy_ReflectingPodobooDraw(uint8 k) {  // 038ff2
   GenericGFXRtDraw1Tile16x16(k);
   uint8 v1; v1 = 4;
-  if ((counter_local_frames & 2) != 0)
+  if ((counters.local_frames() & 2) != 0)
     v1 = 8;
   if ((Sprite(k).xspeed() & 0x80) != 0)
     v1 ^= 0x40;
@@ -1401,7 +1406,7 @@ void SprXXX_ReflectingEnemy_SpawnTrailingBoo(uint8 k) {  // 039020
 
 void Spr0AE_FishinBoo(uint8 k) {  // 039065
   Spr0AE_FishinBoo_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     CheckPlayerToNormalSpriteCollision(k);
     uint8 v1; v1 = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
     Sprite(k).table1602() = 0;
@@ -1411,14 +1416,14 @@ void Spr0AE_FishinBoo(uint8 k) {  // 039065
       if (v2 == 16)
         Sprite(k).table157c() = v1;
     }
-    if (!(Sprite(k).decrementing_table15ac() | (counter_global_frames + __CFSHL__(8 * k, 1) + 16 * k) & 0x3F))
+    if (!(Sprite(k).decrementing_table15ac() | (counters.global_frames() + __CFSHL__(8 * k, 1) + 16 * k) & 0x3F))
       Sprite(k).decrementing_table15ac() = 32;
-    if (timer_disappearing_sprite)
+    if (timers.disappearing_sprite())
       v1 ^= 1;
     uint8 v3; v3 = Sprite(k).xspeed();
     if (v3 != kSpr0AE_FishinBoo_MaxXSpeed[v1])
       Sprite(k).xspeed() = kSpr0AE_FishinBoo_XAcceleration[v1] + v3;
-    if ((counter_global_frames & 1) == 0) {
+    if ((counters.global_frames() & 1) == 0) {
       uint8 v4; v4 = Sprite(k).table00c2() & 1;
       uint8 v5; v5 = kSpr0AE_FishinBoo_YAcceleration[v4] + Sprite(k).yspeed();
       Sprite(k).yspeed() = v5;
@@ -1426,8 +1431,8 @@ void Spr0AE_FishinBoo(uint8 k) {  // 039065
         ++Sprite(k).table00c2();
     }
     uint8 v6; v6 = Sprite(k).xspeed();
-    if (!timer_disappearing_sprite)
-      Sprite(k).xspeed() += 8 * misc_layer1_xdisp;
+    if (!timers.disappearing_sprite())
+      Sprite(k).xspeed() += 8 * misc.layer1_xdisp();
     UpdateNormalSpritePosition_X(k);
     Sprite(k).xspeed() = v6;
     UpdateNormalSpritePosition_Y(k);
@@ -1462,13 +1467,13 @@ void Spr0AE_FishinBoo_Draw(uint8 k) {  // 039180
     uint8 r3; r3 = 0;
     uint8 v4; v4 = kSpr0AE_FishinBoo_Tiles1[v2];
     if (v2 == 9) {
-      uint8 v5; v5 = (counter_local_frames >> 2) & 3;
+      uint8 v5; v5 = (counters.local_frames() >> 2) & 3;
       r3 = kSpr0AE_FishinBoo_DATA_039178[v5];
       v4 = kSpr0AE_FishinBoo_Tiles2[v5];
       v2 = 9;
     }
     oam[64].charnum = v4;
-    uint8 a = sprites_tile_priority | r3 ^ kSpr0AE_FishinBoo_Prop[v2];
+    uint8 a = sprites.tile_priority() | r3 ^ kSpr0AE_FishinBoo_Prop[v2];
     if (r2 == 0)
       a ^= 0x40;
     oam[64].flags = a;
@@ -1482,7 +1487,7 @@ void Spr0AE_FishinBoo_Draw(uint8 k) {  // 039180
     v2 = v8 - 1;
   } while ((int8)v2 >= 0);
   OamEnt *v6 = get_OamEnt(oam_buf, v9);
-  int8 v7; v7 = v6[68].flags ^ kSpr0AE_FishinBoo_DATA_03917C[(counter_local_frames >> 3) & 3];
+  int8 v7; v7 = v6[68].flags ^ kSpr0AE_FishinBoo_DATA_03917C[(counters.local_frames() >> 3) & 3];
   v6[68].flags = v7;
   v6[73].flags = v7;
   v7 ^= 0xC0;
@@ -1499,7 +1504,7 @@ void Spr0B2_FallingSpike(uint8 k) {  // 039214
   uint8 v2; v2 = Sprite(k).decrementing_table1540();
   if (v2)
     oam[64].xpos += (v2 & 4) != 0;
-  if (flag_sprites_locked) {
+  if (game_flags.sprites_locked()) {
 LABEL_12:
     Sprite(k).yspeed() = 0;
     return;
@@ -1533,19 +1538,19 @@ void Spr0B1_CreateEatBlock(uint8 k) {  // 039284
   oam[64].flags &= 0x3F;
   FinishOAMWrite(k, 2, 0);
   uint8 v2; v2 = 4;
-  if (flag_active_create_eat_block != 0xFF) {
-    if (!(flag_sprites_locked | counter_global_frames & 3))
+  if (game_flags.active_create_eat_block() != 0xFF) {
+    if (!(game_flags.sprites_locked() | counters.global_frames() & 3))
       io.sound_ch2() = 4;
     v2 = Sprite(k).table157c();
   }
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     Sprite(k).xspeed() = kSpr0B1_CreateEatBlock_XSpeed[v2];
     Sprite(k).yspeed() = kSpr0B1_CreateEatBlock_YSpeed[v2];
     UpdateNormalSpritePosition_Y(k);
     UpdateNormalSpritePosition_X(k);
     Sprite(k).table1528() = 0;
     SolidSpriteBlock(k);
-    if (flag_active_create_eat_block != 0xFF && ((Sprite(k).xpos_lo() | Sprite(k).ypos_lo()) & 0xF) == 0) {
+    if (game_flags.active_create_eat_block() != 0xFF && ((Sprite(k).xpos_lo() | Sprite(k).ypos_lo()) & 0xF) == 0) {
       if (Sprite(k).table151c()) {
         Spr0B1_CreateEatBlock_GenTileFromSpr1(k, 2);
         Sprite(k).xspeed() = 1;
@@ -1596,7 +1601,7 @@ void Spr0B1_CreateEatBlock_GenTileFromSpr1(uint8 k, uint8 a) {  // 03938b
 
 void Spr0AC_DownFirstWoodenSpike(uint8 k) {  // 039423
   Spr0AC_DownFirstWoodenSpike_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     SubOffscreen_Bank03_Entry1(k);
     Spr0AC_DownFirstWoodenSpike_039488(k);
     int8 v1; v1 = Sprite(k).table00c2() & 3;
@@ -1677,7 +1682,7 @@ void Spr0AC_DownFirstWoodenSpike_Draw(uint8 k) {  // 0394cf
 
 void Spr0AB_Rex(uint8 k) {  // 039517
   Spr0AB_Rex_Draw(k);
-  if (Sprite(k).current_status() == 8 && !flag_sprites_locked) {
+  if (Sprite(k).current_status() == 8 && !game_flags.sprites_locked()) {
     uint8 v1; v1 = Sprite(k).decrementing_table1558();
     if (v1) {
       Sprite(k).table15d0() = v1;
@@ -1705,7 +1710,7 @@ void Spr0AB_Rex(uint8 k) {  // 039517
         Sprite(k).table157c() ^= 1;
       CheckNormalSpriteToNormalSpriteCollision(k);
       if (CheckPlayerToNormalSpriteCollision(k) & 1) {
-        if (timer_star_power) {
+        if (timers.star_power()) {
           Sprite(k).current_status() = 2;
           Sprite(k).yspeed() = -48;
           Sprite(k).xspeed() = kSpr0AB_Rex_RexKilledSpeed[CheckPlayerPositionRelativeToSprite_Bank23_X(k)];
@@ -1720,7 +1725,7 @@ void Spr0AB_Rex(uint8 k) {  // 039517
         } else if (!Sprite(k).decrementing_table154c()) {
           Sprite(k).decrementing_table154c() = 8;
           if (sign8(player.yspeed() - 16)) {
-            if (!(player.riding_yoshi_flag() | timer_player_hurt)) {
+            if (!(player.riding_yoshi_flag() | timers.player_hurt())) {
               Sprite(k).table157c() = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
               DamagePlayer_Hurt();
             }
@@ -1747,7 +1752,7 @@ void Spr0AB_Rex(uint8 k) {  // 039517
 }
 
 void Spr0AB_Rex_RexPoints(uint8 k) {  // 039628
-  int8 v1; v1 = Sprite(k).table1626() + counter_consecutive_enemies_stomped++;
+  int8 v1; v1 = Sprite(k).table1626() + counters.consecutive_enemies_stomped()++;
   uint8 v2; v2 = v1 + 1;
   if ((uint8)(v1 + 1) < 8)
     io.sound_ch1() = kSpr0AB_Rex_StompSounds[v2 - 1];
@@ -1779,11 +1784,11 @@ void Spr0AB_Rex_Draw(uint8 k) {  // 03967e
     oam[64].xpos = kSpr0AB_Rex_XDisp[v3] + drt.x;
     oam[64].ypos = kSpr0AB_Rex_YDisp[v6] + drt.y;
     oam[64].charnum = kSpr0AB_Rex_Tiles[v6];
-    oam[64].flags = sprites_tile_priority | kSpr0AB_Rex_Prop[r2];
+    oam[64].flags = sprites.tile_priority() | kSpr0AB_Rex_Prop[r2];
     uint8 v5; v5 = 0;
     if (r3 < 0xA)
       v5 = 2;
-    sprites_oamtile_size_buffer[(drt.idx >> 2) + 64] = v5;
+    sprites.oamtile_size_buffer()[(drt.idx >> 2) + 64] = v5;
     drt.idx += 4;
     --v2;
   } while ((int8)v2 >= 0);
@@ -1792,11 +1797,11 @@ void Spr0AB_Rex_Draw(uint8 k) {  // 03967e
 
 void Spr0AA_Fishbone(uint8 k) {  // 0396f6
   Spr0AA_Fishbone_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     SubOffscreen_Bank03_Entry1(k);
     CheckPlayerToNormalSpriteCollision(k);
     UpdateNormalSpritePosition_X(k);
-    if (((counter_global_frames + __CFSHL__(8 * k, 1) + 16 * k) & 0x7F) == 0 && (GetRand() & 1) == 0)
+    if (((counters.global_frames() + __CFSHL__(8 * k, 1) + 16 * k) & 0x7F) == 0 && (GetRand() & 1) == 0)
       Sprite(k).decrementing_table1558() = 12;
     uint8 v1; v1 = Sprite(k).table00c2();
     if (v1) {
@@ -1857,7 +1862,7 @@ void Spr0AA_Fishbone_Draw(uint8 k) {  // 03978c
     oam[64].ypos = kSpr0AA_Fishbone_YDisp[(uint8)i] + drt.y;
     int v6; v6 = (uint8)(r2 | i);
     oam[64].xpos = kSpr0AA_Fishbone_XDisp[(uint8)(r2 | i)] + drt.x;
-    oam[64].flags = sprites_tile_priority | kSpr0AA_Fishbone_Prop[v6];
+    oam[64].flags = sprites.tile_priority() | kSpr0AA_Fishbone_Prop[v6];
     oam[64].charnum = kSpr0AA_Fishbone_TailTiles[(uint8)(r3 | i)];
     v3 += 4;
   }
@@ -1873,21 +1878,21 @@ void Spr0A9_Reznor_Init(uint8 k) {  // 039872
 }
 
 void Spr0A9_Reznor(uint8 k) {  // 039890
-  ++flag_reznor_room_oamindex_timer;
-  if (!flag_sprites_locked) {
+  ++game_flags.reznor_room_oamindex_timer();
+  if (!game_flags.sprites_locked()) {
     if (k == 7) {
       Spr0A9_Reznor_BreakReznorBridge();
       mirror.m7_center_xpos() = 128;
       SetSprXYPos(0, 0xc0, 0xb2);
-      misc_mode7_tilemap_index = 44;
+      misc.mode7_tilemap_index() = 44;
       UpdateMode7SpriteAnimations(0);
       k = 7;
-      misc_m7_rotation = (misc_m7_rotation + 1) & 0x1FF;
+      misc.m7_rotation() = (misc.m7_rotation() + 1) & 0x1FF;
       uint8 v1; v1 = Sprite(7).decrementing_table163e();
       if (v1) {
         if (v1 == 1) {
-          --misc_currently_active_boss_end_cutscene;
-          timer_end_level = -1;
+          --misc.currently_active_boss_end_cutscene();
+          timers.end_level() = -1;
           io.music_ch1() = 11;
           return;
         }
@@ -1899,7 +1904,7 @@ void Spr0A9_Reznor(uint8 k) {  // 039890
       }
     }
     if (Sprite(k).current_status() == 8) {
-      uint16 r0w = (misc_m7_rotation + PAIR16(kSpr0A9_Reznor_ReznorStartPosHi[k & 3], kSpr0A9_Reznor_ReznorStartPosLo[k & 3])) & 0x1ff;
+      uint16 r0w = (misc.m7_rotation() + PAIR16(kSpr0A9_Reznor_ReznorStartPosHi[k & 3], kSpr0A9_Reznor_ReznorStartPosLo[k & 3])) & 0x1ff;
       r0w = (r0w ^ 0x1FF) + 1;
       uint16 r2w = (r0w + 128) & 0x1FF;
       uint16 r4; r4 = kCircleCoordinates[(uint8)r0w];
@@ -1938,7 +1943,7 @@ void Spr0A9_Reznor(uint8 k) {  // 039890
           Sprite(k).decrementing_table1558() = 64;
         }
         if (!(Sprite(k).decrementing_table15ac() | Sprite(k).decrementing_table1558() |
-              (counter_local_frames + __CFSHL__(8 * k, 1) + 16 * k) & 0x3F)) {
+              (counters.local_frames() + __CFSHL__(8 * k, 1) + 16 * k) & 0x3F)) {
           uint8 v14; v14 = Sprite(k).table157c();
           Sprite(k).table157c() = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
           if (v14 != Sprite(k).table157c())
@@ -1976,7 +1981,7 @@ void Spr0A9_Reznor(uint8 k) {  // 039890
   }
   Spr0A9_Reznor_Draw(k);
   Sprite(k).table157c() = v15;
-  if (!(Sprite(k).table151c() | flag_sprites_locked) && Sprite(k).decrementing_table1564() == 12) {
+  if (!(Sprite(k).table151c() | game_flags.sprites_locked()) && Sprite(k).decrementing_table1564() == 12) {
     io.sound_ch1() = 3;
     Sprite(k).decrementing_table1558() = 0;
     ++Sprite(k).table151c();
@@ -2073,7 +2078,7 @@ void Spr06F_DinoTorch(uint8 k) {  // 039c34
 
 void Spr06F_DinoTorch2(uint8 k) {  // 039c47
   Spr06F_DinoTorch_Draw(k);
-  if (!flag_sprites_locked && Sprite(k).current_status() == 8) {
+  if (!game_flags.sprites_locked() && Sprite(k).current_status() == 8) {
     SubOffscreen_Bank03_Entry1(k);
     CheckPlayerToNormalSpriteCollision(k);
     HandleNormalSpriteGravity(k);
@@ -2106,12 +2111,12 @@ void Spr06F_DinoTorch2(uint8 k) {  // 039c47
       uint8 v8; v8 = kSpr06F_DinoTorch_DinoFlameTable[v7];
       Sprite(k).table1602() = v8 & 0xF;
       Sprite(k).table151c() = v8 >> 4;
-      if (!(v8 >> 4) && Sprite(k).spriteid() != 110 && ((counter_global_frames ^ k) & 3) == 0) {
+      if (!(v8 >> 4) && Sprite(k).spriteid() != 110 && ((counters.global_frames() ^ k) & 3) == 0) {
         CollInfo ci;
         Spr06F_DinoTorch_DinoFlameClipping(k, &ci);
         StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
         if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
-          if (!timer_star_power)
+          if (!timers.star_power())
             DamagePlayer_Hurt();
         }
       }
@@ -2127,7 +2132,7 @@ LABEL_11:
         Sprite(k).decrementing_table1540() = -1;
         Sprite(k).table00c2() = (GetRand() & 1) + 1;
       }
-      if (((counter_local_frames + __CFSHL__(8 * k, 1) + 16 * k) & 0x3F) == 0)
+      if (((counters.local_frames() + __CFSHL__(8 * k, 1) + 16 * k) & 0x3F) == 0)
         Sprite(k).table157c() = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
       Sprite(k).yspeed() = 16;
       uint8 v5; v5 = Sprite(k).table157c();
@@ -2167,9 +2172,9 @@ void Spr06F_DinoTorch_Draw(uint8 k) {  // 039e49
   if (Sprite(k).spriteid() == 111) {
     uint8 r3; r3 = Sprite(k).table151c();
     r4 = Sprite(k).table1602();
-    uint8 v4; v4 = 32 * (counter_local_frames & 2);
+    uint8 v4; v4 = 32 * (counters.local_frames() & 2);
     if (r4 != 3)
-      v4 = (counter_local_frames & 2) << 6;
+      v4 = (counters.local_frames() & 2) << 6;
     uint8 r5; r5 = v4;
     uint8 v5; v5 = 4;
     do {
@@ -2194,7 +2199,7 @@ void Spr06F_DinoTorch_Draw(uint8 k) {  // 039e49
       uint8 v10; v10 = r6;
       if (r6 != 4)
         v9 ^= r5;
-      oam[64].flags = sprites_tile_priority | kSpr06F_DinoTorch_DinoTorchProp[r6] | v9;
+      oam[64].flags = sprites.tile_priority() | kSpr06F_DinoTorch_DinoTorchProp[r6] | v9;
       drt.idx += 4;
       v5 = v10 - 1;
     } while ((int8)(v5 - r3) >= 0);
@@ -2223,7 +2228,7 @@ void Spr06F_DinoTorch_Return039F37() {  // 039f37
 
 void Spr0A8_Blargg(uint8 k) {  // 039f38
   Spr0A8_Blargg_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     CheckPlayerToNormalSpriteCollision(k);
     SubOffscreen_Bank03_Entry1(k);
     uint8 v1; v1 = Sprite(k).table00c2();
@@ -2406,9 +2411,9 @@ void HandleExtraSprites(uint8 k) {  // 03a118
 }
 
 void Spr0A0_ActivateBowserBattle_Sub(uint8 k) {  // 03a279
-  spra0_bowser_palette_index = kSpr0A0_ActivateBowserBattle_DATA_03A265[(uint8)misc_m7_angle >> 3];
-  misc_mode7_tilemap_index = Sprite(k).table157c() | (Sprite(k).table1570() + 30);
-  spra0_bowser_propeller_anim_frame_counter = (counter_local_frames >> 1) & 3;
+  spra0_bowser_palette_index = kSpr0A0_ActivateBowserBattle_DATA_03A265[(uint8)misc.m7_angle() >> 3];
+  misc.mode7_tilemap_index() = Sprite(k).table157c() | (Sprite(k).table1570() + 30);
+  spra0_bowser_propeller_anim_frame_counter = (counters.local_frames() >> 1) & 3;
   LOBYTE(mirror.m7_center_xpos()) = -112;
   LOBYTE(mirror.m7_center_ypos()) = -56;
   UpdateMode7SpriteAnimations(k);
@@ -2423,16 +2428,16 @@ void Spr0A0_ActivateBowserBattle_Sub(uint8 k) {  // 03a279
     uint8 r3; r3 = ((uint8)(v1 - 1) >> 2) & 3;
     Spr07C_PrincessPeach_GFXRt_DrawHELP(k, v2, r2, r3);
   }
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     Sprite(k).table1594() = 0;
-    sprites_tile_priority = 48;
-    if ((uint8)misc_m7_angle < 0x20)
-      sprites_tile_priority = 0;
+    sprites.tile_priority() = 48;
+    if ((uint8)misc.m7_angle() < 0x20)
+      sprites.tile_priority() = 0;
     if (Spr0A0_ActivateBowserBattle_ReturnsTwice_03A661(k))
       return;
-    if (bowserbattle.var14b0() && (counter_global_frames & 3) == 0)
+    if (bowserbattle.var14b0() && (counters.global_frames() & 3) == 0)
       --bowserbattle.var14b0();
-    if ((counter_global_frames & 0x7F) == 0 && (GetRand() & 1) == 0)
+    if ((counters.global_frames() & 0x7F) == 0 && (GetRand() & 1) == 0)
       Sprite(k).decrementing_table1558() = 12;
     Spr0A0_ActivateBowserBattle_03B078(k);
     if (Sprite(k).table151c() != 9) {
@@ -2514,13 +2519,13 @@ void Spr0A0_ActivateBowserBattle_State07_Phase1(uint8 k) {  // 03a49c
 
 void Spr0A0_ActivateBowserBattle_03A4D2(uint8 k) {  // 03a4d2
   uint8 v1; v1 = 0;
-  if ((counter_global_frames & 0xE0) == 0)
-    v1 = kSpr0A0_ActivateBowserBattle_DATA_03A498[(uint8)(counter_global_frames & 0x18) >> 3];
+  if ((counters.global_frames() & 0xE0) == 0)
+    v1 = kSpr0A0_ActivateBowserBattle_DATA_03A498[(uint8)(counters.global_frames() & 0x18) >> 3];
   Sprite(k).table1570() = v1;
 }
 
 void Spr0A0_ActivateBowserBattle_03A4ED(uint8 k) {  // 03a4ed
-  if ((counter_global_frames & 0x1F) == 0)
+  if ((counters.global_frames() & 0x1F) == 0)
     Sprite(k).table157c() = kSpr0A0_ActivateBowserBattle_DATA_03A4EB[CheckPlayerPositionRelativeToSprite_Bank23_X(k)];
 }
 
@@ -2555,11 +2560,11 @@ uint8 Spr0A0_ActivateBowserBattle_ReturnsTwice_03A5AD(uint8 k) {  // 03a5ad
       if (--bowserbattle.var14b6()) {
         Sprite(k).table1570() = kSpr0A0_ActivateBowserBattle_DATA_03A52D[v2 >> 2];
         uint8 v3; v3 = kSpr0A0_ActivateBowserBattle_DATA_03A56D[v2 >> 2];
-        misc_m7_rotation = v3;
+        misc.m7_rotation() = v3;
         if (v3 == 0xFF) {
-          LOBYTE(misc_m7_rotation) = 0;
-          ++HIBYTE(misc_m7_rotation);
-          sprites_tile_priority = 0;
+          LOBYTE(misc.m7_rotation()) = 0;
+          ++HIBYTE(misc.m7_rotation());
+          sprites.tile_priority() = 0;
         }
         if (bowserbattle.var14b6() == 0x80) {
           io.sound_ch3() = 9;
@@ -2605,9 +2610,9 @@ uint8 Spr0A0_ActivateBowserBattle_ReturnsTwice_03A661(uint8 k) {  // 03a661
     res = true;
     uint8 v4; v4 = v1;
     int8 v3; v3 = kSpr0A0_ActivateBowserBattle_DATA_03A64D[bowserbattle.var14b5() >> 2];
-    misc_m7_rotation = (uint8)v3;
+    misc.m7_rotation() = (uint8)v3;
     if (v3 < 0)
-      ++HIBYTE(misc_m7_rotation);
+      ++HIBYTE(misc.m7_rotation());
     if (v4 >= 0x40) {
       Sprite(k).table1570() = 12;
       spra0_bowser_clown_car_face_anim_frame = 2;
@@ -2620,7 +2625,7 @@ uint8 Spr0A0_ActivateBowserBattle_ReturnsTwice_03A661(uint8 k) {  // 03a661
 
 void Spr0A0_ActivateBowserBattle_03A6AC(uint8 k) {  // 03a6ac
   uint8 v1; v1 = 16;
-  if ((counter_global_frames & 4) != 0)
+  if ((counters.global_frames() & 4) != 0)
     v1 = 18;
   Sprite(k).table1570() = v1;
   spra0_bowser_clown_car_face_anim_frame = 2;
@@ -2651,23 +2656,23 @@ void Spr0A0_ActivateBowserBattle_State01_SwoopOut(uint8 k) {  // 03a6f8
     bowserbattle.var14b2() = 0;
   } else {
     uint8 v2; v2 = Sprite(k).table1528();
-    if (v2 < 2 && (kSpr0A0_ActivateBowserBattle_DATA_03A723[v2] & counter_global_frames) == 0) {
+    if (v2 < 2 && (kSpr0A0_ActivateBowserBattle_DATA_03A723[v2] & counters.global_frames()) == 0) {
       Sprite(k).xspeed() += kSpr0A0_ActivateBowserBattle_DATA_03A71F[v2];
       if (Sprite(k).xspeed() == kSpr0A0_ActivateBowserBattle_DATA_03A721[v2])
         ++Sprite(k).table1528();
     }
     uint8 v4; v4 = Sprite(k).table1534();
-    if (v4 < 2 && (kSpr0A0_ActivateBowserBattle_DATA_03A72B[v4] & counter_global_frames) == 0) {
+    if (v4 < 2 && (kSpr0A0_ActivateBowserBattle_DATA_03A72B[v4] & counters.global_frames()) == 0) {
       Sprite(k).yspeed() += kSpr0A0_ActivateBowserBattle_DATA_03A725[v4];
       if (Sprite(k).yspeed() == kSpr0A0_ActivateBowserBattle_DATA_03A727[v4])
         ++Sprite(k).table1534();
     }
     if (bowserbattle.var14b2() == 2)
       goto LABEL_18;
-    if ((kSpr0A0_ActivateBowserBattle_DATA_03A72F[bowserbattle.var14b2()] & counter_global_frames) == 0) {
-      LOBYTE(misc_m7_angle) = kSpr0A0_ActivateBowserBattle_DATA_03A729[bowserbattle.var14b2()] + misc_m7_angle;
-      HIBYTE(misc_m7_angle) = misc_m7_angle;
-      if ((uint8)misc_m7_angle == kSpr0A0_ActivateBowserBattle_DATA_03A72D[bowserbattle.var14b2()])
+    if ((kSpr0A0_ActivateBowserBattle_DATA_03A72F[bowserbattle.var14b2()] & counters.global_frames()) == 0) {
+      LOBYTE(misc.m7_angle()) = kSpr0A0_ActivateBowserBattle_DATA_03A729[bowserbattle.var14b2()] + misc.m7_angle();
+      HIBYTE(misc.m7_angle()) = misc.m7_angle();
+      if ((uint8)misc.m7_angle() == kSpr0A0_ActivateBowserBattle_DATA_03A72D[bowserbattle.var14b2()])
         ++bowserbattle.var14b2();
     }
     if (Sprite(k).xpos_hi() == 0xFE) {
@@ -2681,10 +2686,10 @@ LABEL_18:
 }
 
 void Spr0A0_ActivateBowserBattle_State03_DropFireballs(uint8 k) {  // 03a7ad
-  misc_m7_angle = 0x6060;
+  misc.m7_angle() = 0x6060;
   SetSprXPos(k, -160);
   if (bowserbattle.var14b0()) {
-    if (bowserbattle.var14b0() < 0x60 && (counter_global_frames & 0x1F) == 0) {
+    if (bowserbattle.var14b0() < 0x60 && (counters.global_frames() & 0x1F) == 0) {
       uint8 j = 7;
       while (Sprite(j).current_status()) {
         if (--j == 1)
@@ -2706,7 +2711,7 @@ void Spr0A0_ActivateBowserBattle_State03_DropFireballs(uint8 k) {  // 03a7ad
     io.music_ch1() = 24;
     Sprite(k).table151c() = 2;
     SetSprYPos(k, 24);
-    misc_m7_angle = 0x808;
+    misc.m7_angle() = 0x808;
     Sprite(k).xspeed() = 100;
   }
 }
@@ -2738,10 +2743,10 @@ void Spr0A0_ActivateBowserBattle_State02_SwoopIn(uint8 k) {  // 03a84b
   } else {
     if (Sprite(k).xspeed())
       --Sprite(k).xspeed();
-    if ((counter_global_frames & 3) == 0) {
-      LOBYTE(misc_m7_angle) = misc_m7_angle + 1;
-      ++HIBYTE(misc_m7_angle);
-      if ((uint8)misc_m7_angle == 32)
+    if ((counters.global_frames() & 3) == 0) {
+      LOBYTE(misc.m7_angle()) = misc.m7_angle() + 1;
+      ++HIBYTE(misc.m7_angle());
+      if ((uint8)misc.m7_angle() == 32)
         Sprite(k).decrementing_table1540() = -1;
     }
   }
@@ -2782,11 +2787,11 @@ void Spr07C_PrincessPeach_GFXRt_DrawHELP(uint8 k, uint8 j, uint8 r2, uint8 r3) {
     oam[41].ypos = v4;
     oam[40].charnum = 32;
     oam[41].charnum = 34;
-    int8 v5; v5 = ((counter_local_frames >> 1) & 6) + 3;
+    int8 v5; v5 = ((counters.local_frames() >> 1) & 6) + 3;
     oam[40].flags = v5;
     oam[41].flags = v5;
-    sprites_oamtile_size_buffer[40] = 2;
-    sprites_oamtile_size_buffer[41] = 2;
+    sprites.oamtile_size_buffer()[40] = 2;
+    sprites.oamtile_size_buffer()[41] = 2;
   }
   Spr07C_PrincessPeach_GFXRt_DrawPeach(k, 0x70, PointU8{ .x = r0, .y = r1 }, r3);
 }
@@ -2805,7 +2810,7 @@ void Spr07C_PrincessPeach_GFXRt_DrawPeach(uint8 k, uint8 j, PointU8 pt, uint8 r3
     if (spr_current_slotid != 9)
       v5 |= 0x30;
     oam[64].flags = v5;
-    sprites_oamtile_size_buffer[(j >> 2) + 64] = 2;
+    sprites.oamtile_size_buffer()[(j >> 2) + 64] = 2;
     j += 4;
     v2 = v6 - 1;
   } while ((int8)v2 >= 0);
@@ -2835,7 +2840,7 @@ void Spr0A0_ActivateBowserBattle_State09_Phase3(uint8 k) {  // 03ab64
     Sprite(k).yspeed() = -96;
     io.sound_ch3() = 9;
     Sprite(k).xspeed() = kSpr0A0_ActivateBowserBattle_DATA_03AB62[CheckPlayerPositionRelativeToSprite_Bank23_X(k)];
-    timer_shake_layer1 = 32;
+    timers.shake_layer1() = 32;
   }
 }
 
@@ -2861,9 +2866,9 @@ void Spr0A0_ActivateBowserBattle_State05_ClownCarMalfunction(uint8 k) {  // 03ab
         Sprite(k).decrementing_table1564() = 18;
     }
   } else {
-    misc_m7_rotation += 10;
-    if (HIBYTE(misc_m7_rotation)) {
-      LOBYTE(misc_m7_rotation) = 0;
+    misc.m7_rotation() += 10;
+    if (HIBYTE(misc.m7_rotation())) {
+      LOBYTE(misc.m7_rotation()) = 0;
       Sprite(k).decrementing_table154c() = 32;
       Sprite(k).decrementing_table1540() = 96;
       Sprite(k).table151c() = 6;
@@ -2883,9 +2888,9 @@ void Spr0A0_ActivateBowserBattle_State06_DropPeachAndFlyOff(uint8 k) {  // 03ac0
   if (!Sprite(k).decrementing_table1540()) {
     Sprite(k).xspeed() = -6;
     Sprite(k).yspeed() = -4;
-    misc_m7_rotation += 5;
-    if ((counter_global_frames & 3) == 0) {
-      if ((uint8)misc_m7_angle >= 0x80) {
+    misc.m7_rotation() += 5;
+    if ((counters.global_frames() & 3) == 0) {
+      if ((uint8)misc.m7_angle() >= 0x80) {
         if (!Sprite(k).table164a()) {
           io.music_ch1() = 28;
           ++Sprite(k).table164a();
@@ -2893,8 +2898,8 @@ void Spr0A0_ActivateBowserBattle_State06_DropPeachAndFlyOff(uint8 k) {  // 03ac0
         Sprite(k).xpos_hi() = -2;
         Sprite(k).ypos_hi() = -2;
       } else {
-        LOBYTE(misc_m7_angle) = misc_m7_angle + 1;
-        ++HIBYTE(misc_m7_angle);
+        LOBYTE(misc.m7_angle()) = misc.m7_angle() + 1;
+        ++HIBYTE(misc.m7_angle());
       }
     }
   }
@@ -2911,7 +2916,7 @@ void Spr0A0_ActivateBowserBattle_03AC63(uint8 k) {  // 03ac63
 void Spr07C_PrincessPeach(uint8 k) {  // 03ac97
   uint8 r0; r0 = Sprite(k).xpos_lo() - mirror.current_layer1_xpos();
   uint8 r1; r1 = Sprite(k).ypos_lo() - mirror.current_layer1_ypos();
-  if ((counter_global_frames & 0x7F) == 0 && (GetRand() & 7) == 0)
+  if ((counters.global_frames() & 0x7F) == 0 && (GetRand() & 7) == 0)
     Sprite(k).decrementing_table154c() = 12;
   uint8 v1; v1 = Sprite(k).table1602();
   if (Sprite(k).decrementing_table154c())
@@ -2934,7 +2939,7 @@ void Spr07C_PrincessPeach(uint8 k) {  // 03ac97
     if (player.facing_direction())
       v4 = 113;
     oam[64].flags = v4;
-    sprites_oamtile_size_buffer[83] = 2;
+    sprites.oamtile_size_buffer()[83] = 2;
   }
   Sprite(k).xspeed() = 0;
   player.xspeed() = 0;
@@ -2953,7 +2958,7 @@ void Spr07C_PrincessPeach_FloatingDown(uint8 k) {  // 03ad37
     Sprite(k).decrementing_table1540() = -96;
     ++Sprite(k).table00c2();
   }
-  if ((counter_global_frames & 7) == 0) {
+  if ((counters.global_frames() & 7) == 0) {
     uint8 j = 11;
     while (MinorExtSprite(j).spriteid()) {
       if ((--j & 0x80) != 0)
@@ -2962,7 +2967,7 @@ void Spr07C_PrincessPeach_FloatingDown(uint8 k) {  // 03ad37
     MinorExtSprite(j).spriteid() = 5;
     uint8 r = GetRand();
     SetHiLo(&MinorExtSprite(j).xpos_hi(), &MinorExtSprite(j).xpos_lo(), GetSprXPos(k) + (r & 0x1F) - 8);
-    SetHiLo(&MinorExtSprite(j).ypos_hi(), &MinorExtSprite(j).ypos_lo(), GetSprYPos(k) + (misc_random_byte2 & 0x1F));
+    SetHiLo(&MinorExtSprite(j).ypos_hi(), &MinorExtSprite(j).ypos_lo(), GetSprYPos(k) + (misc.random_byte2() & 0x1F));
     MinorExtSprite(j).yspeed() = 0;
     MinorExtSprite(j).timer() = 23;
   }
@@ -2987,7 +2992,7 @@ uint8 Spr07C_PrincessPeach_03ADCC(uint8 k) {  // 03adcc
 }
 
 void Spr07C_PrincessPeach_WalkTowardsBro(uint8 k) {  // 03addd
-  if ((counter_local_frames & 8) == 0)
+  if ((counters.local_frames() & 8) == 0)
     Sprite(k).table1602() = 8;
   uint8 peach = Spr07C_PrincessPeach_03ADCC(k);
   uint8 v1; v1 = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
@@ -3082,7 +3087,7 @@ void Spr0A0_ActivateBowserBattle_03AF59(uint8 k) {  // 03af59
   if ((drt = GetDrawInfo_Bank23_ReturnsTwice(k)).idx == 0xff)
     return;
   uint8 r4; r4 = Sprite(k).table157c();
-  uint8 r2; r2 = (counter_local_frames >> 2) & 7;
+  uint8 r2; r2 = (counters.local_frames() >> 2) & 7;
   Sprite(k).oamindex() = -20;
   uint8 v1; v1 = -20;
   int8 v2; v2 = 3;
@@ -3092,7 +3097,7 @@ void Spr0A0_ActivateBowserBattle_03AF59(uint8 k) {  // 03af59
     oam[64].xpos = kSpr0A0_ActivateBowserBattle_DATA_03AF34[v3] + drt.x;
     oam[64].ypos = kSpr0A0_ActivateBowserBattle_DATA_03AF3C[v3] + drt.y;
     oam[64].charnum = 89;
-    oam[64].flags = sprites_tile_priority | kSpr0A0_ActivateBowserBattle_DATA_03AF44[v3];
+    oam[64].flags = sprites.tile_priority() | kSpr0A0_ActivateBowserBattle_DATA_03AF44[v3];
     v1 += 4;
   } while ((int8)--v2 >= 0);
   uint8 v5; v5 = bowserbattle.var14b3()++;
@@ -3102,14 +3107,14 @@ void Spr0A0_ActivateBowserBattle_03AF59(uint8 k) {  // 03af59
     v7[64].xpos = drt.x + __CFSHL__(4 * (4 * r4 + __CFSHL__(r4, 1)), 1) + 8 * (4 * r4 + __CFSHL__(r4, 1)) + 21;
     v7[64].ypos = kSpr0A0_ActivateBowserBattle_DATA_03AF4C[v6] + drt.y;
     v7[64].charnum = 73;
-    v7[64].flags = sprites_tile_priority | 7;
+    v7[64].flags = sprites.tile_priority() | 7;
   }
   FinishOAMWrite(k, 0, 4);
   uint8 v8; v8 = Sprite(k).oamindex();
   for (int8 i = 4; i >= 0; --i) {
     OamEnt *v10 = get_OamEnt(oam_buf, v8);
     *v10 = v10[64];
-    sprites_oamtile_size_buffer[v8 >> 2] = sprites_oamtile_size_buffer[(v8 >> 2) + 64];
+    sprites.oamtile_size_buffer()[v8 >> 2] = sprites.oamtile_size_buffer()[(v8 >> 2) + 64];
     v8 += 4;
   }
 }
@@ -3135,7 +3140,7 @@ void Spr0A0_ActivateBowserBattle_03B020(uint8 k, uint8 r2) {  // 03b020
 }
 
 void Spr0A0_ActivateBowserBattle_03B078(uint8 k) {  // 03b078
-  if ((uint8)misc_m7_angle == 32 && Sprite(k).table151c() >= 7 && !misc_m7_rotation) {
+  if ((uint8)misc.m7_angle() == 32 && Sprite(k).table151c() >= 7 && !misc.m7_rotation()) {
     Spr0A0_ActivateBowserBattle_03B0DC(k);
     if (!Sprite(k).decrementing_table154c()) {
       Sprite(k).property_bits1662() = 36;
@@ -3203,7 +3208,7 @@ void Spr0A0_ActivateBowserBattle_03B0F3(uint8 k, uint8 j) {  // 03b0f3
 
 void Spr0A1_BowserBowlingBall(uint8 k) {  // 03b163
   Spr0A1_BowserBowlingBall_Draw(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     SubOffscreen_Bank03_Entry1(k);
     CheckPlayerToNormalSpriteCollision(k);
     UpdateNormalSpritePosition_X(k);
@@ -3217,7 +3222,7 @@ void Spr0A1_BowserBowlingBall(uint8 k) {  // 03b163
       uint8 v1; v1 = Sprite(k).yspeed();
       if (v1 >= 0x3E) {
         io.sound_ch3() = 37;
-        timer_shake_layer1 = 32;
+        timers.shake_layer1() = 32;
       }
       if (v1 >= 8)
         io.sound_ch1() = 1;
@@ -3242,8 +3247,8 @@ void Spr0A1_BowserBowlingBall_Draw(uint8 k) {  // 03b221
     oam[64].xpos = kSpr0A1_BowserBowlingBall_XDisp[i] + drt.x;
     oam[64].ypos = kSpr0A1_BowserBowlingBall_YDisp[i] + drt.y;
     oam[64].charnum = kSpr0A1_BowserBowlingBall_Tiles[i];
-    oam[64].flags = sprites_tile_priority | kSpr0A1_BowserBowlingBall_Prop[i];
-    sprites_oamtile_size_buffer[(drt.idx >> 2) + 64] = kSpr0A1_BowserBowlingBall_TileSize[i];
+    oam[64].flags = sprites.tile_priority() | kSpr0A1_BowserBowlingBall_Prop[i];
+    sprites.oamtile_size_buffer()[(drt.idx >> 2) + 64] = kSpr0A1_BowserBowlingBall_TileSize[i];
     drt.idx += 4;
   }
   uint8 v6; v6 = (Sprite(k).table1570() >> 3) & 7;
@@ -3258,7 +3263,7 @@ void Spr0A1_BowserBowlingBall_Draw(uint8 k) {  // 03b221
 
 void Spr0A2_MechaKoopa(uint8 k) {  // 03b2a9
   Spr0A2_MechaKoopa_Draw(k);
-  if (Sprite(k).current_status() == 8 && !flag_sprites_locked) {
+  if (Sprite(k).current_status() == 8 && !game_flags.sprites_locked()) {
     SubOffscreen_Bank03_Entry1(k);
     CheckPlayerAndNormalSpriteCollisions(k);
     HandleNormalSpriteGravity(k);
@@ -3304,11 +3309,11 @@ void Spr0A2_MechaKoopa_MechakoopaDraw(uint8 k) {  // 03b355
   uint8 v5; v5 = 3;
   do {
     uint8 v9; v9 = v5;
-    sprites_oamtile_size_buffer[(v4 >> 2) + 64] = kSpr0A2_MechaKoopa_MechakoopaTileSize[v5];
+    sprites.oamtile_size_buffer()[(v4 >> 2) + 64] = kSpr0A2_MechaKoopa_MechakoopaTileSize[v5];
     uint8 v6; v6 = r2 + v5;
     OamEnt *oam; oam = get_OamEnt(oam_buf, v4);
     oam[64].xpos = kSpr0A2_MechaKoopa_MechakoopaXDisp[v6] + drt.x;
-    oam[64].flags = sprites_tile_priority | r4 | kSpr0A2_MechaKoopa_MechakoopaProp[v6];
+    oam[64].flags = sprites.tile_priority() | r4 | kSpr0A2_MechaKoopa_MechakoopaProp[v6];
     uint8 v8; v8 = r3 + v9;
     oam[64].charnum = kSpr0A2_MechaKoopa_MechakoopaTiles[(uint8)(r3 + v9)];
     oam[64].ypos = kSpr0A2_MechaKoopa_MechakoopaYDisp[v8] + drt.y;
@@ -3330,7 +3335,7 @@ void Spr0A2_MechaKoopa_KeyDraw(uint8 k) {  // 03b3f7
   OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
   oam[64].xpos = kSpr0A2_MechaKoopa_KeyXDisp[v2] + drt.x;
   oam[64].ypos = drt.y;
-  oam[64].flags = sprites_tile_priority | kSpr0A2_MechaKoopa_KeyProp[v2];
+  oam[64].flags = sprites.tile_priority() | kSpr0A2_MechaKoopa_KeyProp[v2];
   oam[64].charnum = kSpr0A2_MechaKoopa_KeyTiles[r2];
   FinishOAMWrite(k, 0, 0);
 }
@@ -3352,7 +3357,7 @@ void Spr0A0_ActivateBowserBattle_DrawItemBox() {  // 03b44f
       oam->ypos = kSpr0A0_ActivateBowserBattle_ItemBoxYPos[v0];
       oam->charnum = 67;
       oam->flags = kSpr0A0_ActivateBowserBattle_ItemBoxProp[v0];
-      sprites_oamtile_size_buffer[v1 >> 2] = 2;
+      sprites.oamtile_size_buffer()[v1 >> 2] = 2;
       v1 += 4;
       --v0;
     } while ((v0 & 0x80) == 0);
@@ -3375,8 +3380,8 @@ void Spr0A0_ActivateBowserBattle_DrawCastleRoof() {  // 03b4ac
     oam[64].xpos = r1 - mirror.current_layer1_xpos();
     r1 = v3 + 16;
     oam[64].charnum = 8;
-    oam[64].flags = sprites_tile_priority | 0xD;
-    sprites_oamtile_size_buffer[(v0 >> 2) + 64] = 2;
+    oam[64].flags = sprites.tile_priority() | 0xD;
+    sprites.oamtile_size_buffer()[(v0 >> 2) + 64] = 2;
     v0 += 4;
     --v1;
   } while (v1 >= 0);
@@ -3391,8 +3396,8 @@ void Spr0A0_ActivateBowserBattle_DrawCastleRoof() {  // 03b4ac
       if (v4 < 6)
         v10 = 3;
       v9[64].charnum = v10;
-      v9[64].flags = sprites_tile_priority | 0xD;
-      sprites_oamtile_size_buffer[(v8 >> 2) + 64] = 2;
+      v9[64].flags = sprites.tile_priority() | 0xD;
+      sprites.oamtile_size_buffer()[(v8 >> 2) + 64] = 2;
       v8 += 4;
       --v4;
     } while ((v4 & 0x80) == 0);
@@ -3406,8 +3411,8 @@ void Spr0A0_ActivateBowserBattle_DrawCastleRoof() {  // 03b4ac
       if (v4 < 6)
         v7 = 3;
       v6->charnum = v7;
-      v6->flags = sprites_tile_priority | 0xD;
-      sprites_oamtile_size_buffer[v5 >> 2] = 2;
+      v6->flags = sprites.tile_priority() | 0xD;
+      sprites.oamtile_size_buffer()[v5 >> 2] = 2;
       v5 += 4;
       --v4;
     } while ((v4 & 0x80) == 0);
@@ -3479,13 +3484,13 @@ void SubOffscreen_Bank03_Entry1(uint8 k) {  // 03b85d
 void SubOffscreen_Bank03_03B85F(uint8 k, uint8 r3) {  // 03b85f
   if (!CheckIfNormalSpriteOffScreen(k))
     return;
-  if ((misc_level_layout_flags & 1) != 0) {
-    if ((Sprite(k).property_bits167a() & 4) == 0 && !(counter_global_frames & 1)) {
-      bool v1; v1 = (counter_global_frames & 2) != 0;
+  if ((misc.level_layout_flags() & 1) != 0) {
+    if ((Sprite(k).property_bits167a() & 4) == 0 && !(counters.global_frames() & 1)) {
+      bool v1; v1 = (counters.global_frames() & 2) != 0;
       uint8 r1; r1 = v1;
       uint16 ypos; ypos = PAIR16(kSubOffscreen_Bank03_DATA_03B83D[v1], kSubOffscreen_Bank03[v1]) + mirror.current_layer1_ypos() - GetSprYPos(k);
       uint8 r0; r0 = ypos >> 8;
-      if ((counter_global_frames & 2) != 0)
+      if ((counters.global_frames() & 2) != 0)
         r0 ^= 0x80;
       if ((r0 & 0x80) != 0)
         goto LABEL_8;
@@ -3497,7 +3502,7 @@ void SubOffscreen_Bank03_03B85F(uint8 k, uint8 r3) {  // 03b85f
     if (want_erase)
       goto LABEL_8;
     if ((Sprite(k).property_bits167a() & 4) == 0) {
-      uint8 r1; r1 = r3 | counter_global_frames & 1;
+      uint8 r1; r1 = r3 | counters.global_frames() & 1;
       xpos =
           PAIR16(kSubOffscreen_Bank03_DATA_03B847[r1], kSubOffscreen_Bank03_DATA_03B83F[r1]) + mirror.current_layer1_xpos() - GetSprXPos(k);
       uint8 r0; r0 = xpos >> 8;
@@ -3508,7 +3513,7 @@ LABEL_8:
         if (Sprite(k).current_status() >= 8) {
           uint8 v4; v4 = Sprite(k).load_status_table_index();
           if (v4 != 0xFF)
-            sprites_load_status[v4] = 0;
+            sprites.load_status()[v4] = 0;
         }
         Sprite(k).current_status() = 0;
       }
@@ -3530,7 +3535,7 @@ void CheckIfBabyYoshiCanEatNormalSprite1(uint8 k) {  // 03c02f
   if (!Sprite(v1).table160e()) {
     uint8 v2; v2 = Sprite(v1).spriteid();
     if (v2 == 0x81)
-      v2 = kCheckIfBabyYoshiCanEatNormalSprite_ChangingItemSpriteType[(counter_local_frames >> 4) & 3];
+      v2 = kCheckIfBabyYoshiCanEatNormalSprite_ChangingItemSpriteType[(counters.local_frames() >> 4) & 3];
     if (v2 >= 0x74) {
       bool v3; v3 = v2 >= 0x78;
       if (v2 < 0x78)
@@ -3560,7 +3565,7 @@ LABEL_6:
 }
 
 void GameMode14_InLevel_03C0C6() {  // 03c0c6
-  if (!flag_sprites_locked)
+  if (!game_flags.sprites_locked())
     GameMode14_InLevel_03C11E();
   uint8 r0; r0 = 0;
   uint8 v0; v0 = 19;
@@ -3572,28 +3577,28 @@ void GameMode14_InLevel_03C0C6() {  // 03c0c6
     oam[64].xpos = r0;
     r0 = v2 + 16;
     oam[64].ypos = -60;
-    oam[64].flags = sprites_tile_priority | 9;
-    oam[64].charnum = kGameMode14_InLevel_DATA_03C0B2[(kGameMode14_InLevel_DATA_03C0B6[v0] + (counter_local_frames >> 3)) & 3];
-    sprites_oamtile_size_buffer[(v1 >> 2) + 64] = 2;
+    oam[64].flags = sprites.tile_priority() | 9;
+    oam[64].charnum = kGameMode14_InLevel_DATA_03C0B2[(kGameMode14_InLevel_DATA_03C0B6[v0] + (counters.local_frames() >> 3)) & 3];
+    sprites.oamtile_size_buffer()[(v1 >> 2) + 64] = 2;
     v1 += 4;
     --v0;
   } while ((v0 & 0x80) == 0);
 }
 
 void GameMode14_InLevel_03C11E() {  // 03c11e
-  if (!(timer_end_level | flag_sprites_locked)) {
-    if (timer_wait_before_next_tilting_platform_phase)
-      --timer_wait_before_next_tilting_platform_phase;
-    if (!(timer_wait_before_next_tilting_platform_phase | counter_global_frames & 1)) {
-      uint8 v0; v0 = counter_direction_to_tilt_platform & 1;
-      if (counter_tilting_platform_phase >= 4)
+  if (!(timers.end_level() | game_flags.sprites_locked())) {
+    if (timers.wait_before_next_tilting_platform_phase())
+      --timers.wait_before_next_tilting_platform_phase();
+    if (!(timers.wait_before_next_tilting_platform_phase() | counters.global_frames() & 1)) {
+      uint8 v0; v0 = counters.direction_to_tilt_platform() & 1;
+      if (counters.tilting_platform_phase() >= 4)
         v0 += 2;
-      misc_m7_rotation = misc_m7_rotation + PAIR16(kGameMode14_InLevel_DATA_03C116[v0], kGameMode14_InLevel_IggyPlatSpeed[v0]) & 0x1ff;
-      if ((uint8)misc_m7_rotation == kGameMode14_InLevel_IggyPlatBounds[v0]) {
-        ++counter_direction_to_tilt_platform;
-        timer_wait_before_next_tilting_platform_phase = 64;
-        if (++counter_tilting_platform_phase == 6)
-          counter_tilting_platform_phase = 0;
+      misc.m7_rotation() = misc.m7_rotation() + PAIR16(kGameMode14_InLevel_DATA_03C116[v0], kGameMode14_InLevel_IggyPlatSpeed[v0]) & 0x1ff;
+      if ((uint8)misc.m7_rotation() == kGameMode14_InLevel_IggyPlatBounds[v0]) {
+        ++counters.direction_to_tilt_platform();
+        timers.wait_before_next_tilting_platform_phase() = 64;
+        if (++counters.tilting_platform_phase() == 6)
+          counters.tilting_platform_phase() = 0;
       }
     }
   }
@@ -3606,7 +3611,7 @@ void HandleNormalSpriteLevelColl_03C1CA(uint8 k) {  // 03c1ca
 }
 
 void Spr0C8_LightSwitch(uint8 k) {  // 03c1f5
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     SolidSpriteBlock(k);
     SubOffscreen_Bank03_Entry1(k);
     if (Sprite(k).decrementing_table1558() == 5) {
@@ -3636,7 +3641,7 @@ void SprXXX_LineGuided_ChainsawDraw(uint8 k) {  // 03c26b
   uint8 v2; v2 = Sprite(k).spriteid() - 101;
   uint8 r3; r3 = kSprXXX_LineGuided_YDisp[v2];
   uint8 r4; r4 = kSprXXX_LineGuided_Prop[v2];
-  uint8 r2; r2 = counter_local_frames & 2;
+  uint8 r2; r2 = counters.local_frames() & 2;
   int8 v3; v3 = drt.x - 8;
   OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
   oam[64].xpos = drt.x - 8;
@@ -3647,7 +3652,7 @@ void SprXXX_LineGuided_ChainsawDraw(uint8 k) {  // 03c26b
   int8 v6; v6 = r2 + r3 + v5;
   oam[65].ypos = v6;
   oam[66].ypos = r3 + v6;
-  oam[64].charnum = kSprXXX_LineGuided_MotorTiles[(counter_local_frames >> 2) & 3];
+  oam[64].charnum = kSprXXX_LineGuided_MotorTiles[(counters.local_frames() >> 2) & 3];
   oam[65].charnum = -82;
   oam[66].charnum = -114;
   oam[64].flags = 55;
@@ -3692,7 +3697,7 @@ void Spr0C7_InvisibleMushroom_PopupMushroom(uint8 k) {  // 03c334
 
 void Spr051_Ninji(uint8 k) {  // 03c34c
   GenericGFXRtDraw1Tile16x16(k);
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     Sprite(k).table157c() = CheckPlayerPositionRelativeToSprite_Bank23_X(k);
     SubOffscreen_Bank03_Entry1(k);
     CheckPlayerAndNormalSpriteCollisions(k);
@@ -3737,7 +3742,7 @@ void Spr030_ThrowingDryBones_03C3DA(uint8 k) {  // 03c3da
         v3 += 6;
       OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
       oam[64].xpos = kSpr030_ThrowingDryBones_DryBonesTileXDisp[v3] + drt.x;
-      oam[64].flags = sprites_tile_priority | kSpr030_ThrowingDryBones_DryBonesGfxProp[v6];
+      oam[64].flags = sprites.tile_priority() | kSpr030_ThrowingDryBones_DryBonesGfxProp[v6];
       uint8 v5; v5 = r3 + v8;
       oam[64].ypos = kSpr030_ThrowingDryBones_DryBonesTileYDisp[(uint8)(r3 + v8)] + drt.y;
       oam[64].charnum = kSpr030_ThrowingDryBones_DryBonesTiles[v5];
@@ -3770,10 +3775,10 @@ void Spr0C6_Spotlight_Draw(uint8 k) {  // 03c4a5
   uint8 v3; v3 = Sprite(k).table00c2();
   uint8 v4; v4 = 8;
   if ((v3 & 1) != 0)
-    v4 = (counter_global_frames >> 1) & 7;
+    v4 = (counters.global_frames() >> 1) & 7;
   oam[64].charnum = kSpr0C6_Spotlight_Tiles[v4];
   oam[64].flags = kSpr0C6_Spotlight_Prop[v4];
-  sprites_oamtile_size_buffer[(v1 >> 2) + 64] = 2;
+  sprites.oamtile_size_buffer()[(v1 >> 2) + 64] = 2;
 }
 
 void Spr0C6_Spotlight(uint8 k) {  // 03c4dc
@@ -3793,21 +3798,21 @@ void Spr0C6_Spotlight(uint8 k) {  // 03c4dc
   mirror.hdmaenable() = 0x80;
   uint8 v2; v2 = Sprite(k).table00c2() & 1;
   palettes.background_color() = PAIR16(kSpr0C6_Spotlight_DATA_03C4DA[v2], kSpr0C6_Spotlight_DATA_03C4D8[v2]);
-  if (!flag_sprites_locked) {
-    if (!flag_skip_spotlight_init) {
+  if (!game_flags.sprites_locked()) {
+    if (!game_flags.skip_spotlight_init()) {
       sprc6_spotlight_left_bottom_x = 0;
       sprc6_spotlight_right_bottom_x = -112;
       sprc6_spotlight_left_top_x = 120;
       sprc6_spotlight_right_top_x = -121;
       unusedram_7e1486[0] = 1;
       sprc6_spotlight_dir = 0;
-      ++flag_skip_spotlight_init;
+      ++game_flags.skip_spotlight_init();
     }
     sprc6_spotlight_left_bottom_x += kSpr0C6_Spotlight_DATA_03C48F[sprc6_spotlight_dir];
     sprc6_spotlight_right_bottom_x += kSpr0C6_Spotlight_DATA_03C48F[sprc6_spotlight_dir];
     if (sprc6_spotlight_right_bottom_x == kSpr0C6_Spotlight_DATA_03C491[sprc6_spotlight_dir])
       sprc6_spotlight_dir = (sprc6_spotlight_dir + 1) & 1;
-    if ((counter_global_frames & 3) == 0) {
+    if ((counters.global_frames() & 3) == 0) {
       uint8 v3; v3 = 0;
       sprc6_spotlight_left_scanline_x = sprc6_spotlight_left_top_x;
       uint8 v4; v4 = sprc6_spotlight_left_top_x - sprc6_spotlight_left_bottom_x;
@@ -3849,11 +3854,11 @@ void Spr0C6_Spotlight(uint8 k) {  // 03c4dc
             sprc6_spotlight_right_scanline_x -= 2;
         }
         if (r15) {
-          misc_hdmawindow_effect_table[j] = sprc6_spotlight_left_scanline_x;
-          misc_hdmawindow_effect_table[j + 1] = sprc6_spotlight_right_scanline_x;
+          misc.hdmawindow_effect_table()[j] = sprc6_spotlight_left_scanline_x;
+          misc.hdmawindow_effect_table()[j + 1] = sprc6_spotlight_right_scanline_x;
         } else LABEL_31: {
-          misc_hdmawindow_effect_table[j] = 1;
-          misc_hdmawindow_effect_table[j + 1] = 0;
+          misc.hdmawindow_effect_table()[j] = 1;
+          misc.hdmawindow_effect_table()[j + 1] = 0;
         }
       }
     }
@@ -3864,8 +3869,8 @@ void Spr07C_PrincessPeach_Fireworks(uint8 k) {  // 03c796
   uint8 v1; v1 = Sprite(k).decrementing_table1564();
   if (v1) {
     if (v1 == 1) {
-      ++misc_currently_active_boss_end_cutscene;
-      timer_end_level = -1;
+      ++misc.currently_active_boss_end_cutscene();
+      timers.end_level() = -1;
     }
   } else {
     palettes.background_color() = PAIR16(kSpr07C_PrincessPeach_DATA_03C78E[Sprite(9).decrementing_table1564() & 3],
@@ -3952,7 +3957,7 @@ LABEL_8:
 }
 
 void Spr07A_Fireworks_FadeAway(uint8 k) {  // 03c941
-  if ((counter_global_frames & 7) == 0)
+  if ((counters.global_frames() & 7) == 0)
     ++Sprite(k).yspeed();
   UpdateNormalSpritePosition_Y(k);
   uint8 v1; v1 = 7;
@@ -3967,7 +3972,7 @@ void Spr07A_Fireworks_FadeAway(uint8 k) {  // 03c941
 }
 
 void Spr07A_Fireworks_03C96D(uint8 k) {  // 03c96d
-  if (((counter_global_frames ^ k) & 3) == 0) {
+  if (((counters.global_frames() ^ k) & 3) == 0) {
     GetDrawInfoRes drt;
     if ((drt = GetDrawInfo_Bank23_ReturnsTwice(k)).idx == 0xff)
       return;
@@ -3975,15 +3980,15 @@ void Spr07A_Fireworks_03C96D(uint8 k) {  // 03c96d
     oam[64].xpos = drt.x;
     oam[65].xpos = drt.x;
     oam[64].ypos = drt.y;
-    oam[64].charnum = kSpr07A_Fireworks_DATA_03C969[Sprite(k).table1534()] + ((uint8)((counter_global_frames >> 2) & 2) >> 1);
-    uint8 r2; r2 = (2 * counter_global_frames) & 0xE;
-    oam[64].flags = r2 | (16 * counter_global_frames) & 0x40 | 0x31;
-    sprites_oamtile_size_buffer[64] = 0;
+    oam[64].charnum = kSpr07A_Fireworks_DATA_03C969[Sprite(k).table1534()] + ((uint8)((counters.global_frames() >> 2) & 2) >> 1);
+    uint8 r2; r2 = (2 * counters.global_frames()) & 0xE;
+    oam[64].flags = r2 | (16 * counters.global_frames()) & 0x40 | 0x31;
+    sprites.oamtile_size_buffer()[64] = 0;
   }
 }
 
 void Spr07A_Fireworks_03C9E9(uint8 k) {  // 03c9e9
-  uint8 r5; r5 = counter_global_frames ^ k;
+  uint8 r5; r5 = counters.global_frames() ^ k;
   uint8 r6; r6 = Sprite(k).table1570();
   uint8 r7; r7 = Sprite(k).table1602();
   uint8 r8; r8 = Sprite(k).xpos_lo();
@@ -4032,7 +4037,7 @@ void Spr07A_Fireworks_03C9E9(uint8 k) {  // 03c9e9
     if (r10 != 3)
       v15 ^= r4;
     oam->flags = v15 & 0xE | 0x31;
-    sprites_oamtile_size_buffer[v13 >> 2] = 0;
+    sprites.oamtile_size_buffer()[v13 >> 2] = 0;
     v2 = v13 + 4;
     --v1;
   } while ((int8)v1 >= 0);
@@ -4077,7 +4082,7 @@ void Spr07A_Fireworks_03C9E9(uint8 k) {  // 03c9e9
     if (r10 != 3)
       v29 ^= r4;
     v28[64].flags = v29 & 0xE | 0x31;
-    sprites_oamtile_size_buffer[(v27 >> 2) + 64] = 0;
+    sprites.oamtile_size_buffer()[(v27 >> 2) + 64] = 0;
     v2 = v27 + 4;
   } while (v16-- != 64);
 }
@@ -4104,7 +4109,7 @@ void Spr029_KoopaKid_WendyLemmy(uint8 k) {  // 03cc09
 
 void Spr029_KoopaKid_WendyLemmy_Sub(uint8 k) {  // 03cc14
   Spr029_KoopaKid_WendyLemmy_Draw(k);
-  if (Sprite(k).current_status() == 8 && !flag_sprites_locked)
+  if (Sprite(k).current_status() == 8 && !game_flags.sprites_locked())
     kUnk_3cc29[Sprite(k).table151c()](k);
 }
 
@@ -4196,7 +4201,7 @@ void Spr029_KoopaKid_WendyLemmy_State04_Hurt(uint8 k) {  // 03ce0e
     } else {
       if (v1 == 36)
         io.sound_ch3() = 41;
-      Sprite(k).table1602() = (counter_local_frames & 4) != 0;
+      Sprite(k).table1602() = (counters.local_frames() & 4) != 0;
     }
   } else if (++Sprite(k).table1534() == 3) {
     Sprite(k).table151c() = 5;
@@ -4223,14 +4228,14 @@ void Spr029_KoopaKid_WendyLemmy_State05_Falling(uint8 k) {  // 03ce5a
   }
   if (v1 == 36)
     io.sound_ch3() = 41;
-  Sprite(k).table1602() = (counter_local_frames & 4) != 0;
+  Sprite(k).table1602() = (counters.local_frames() & 4) != 0;
 }
 
 void Spr029_KoopaKid_WendyLemmy_State06_SinkingInLava(uint8 k) {  // 03ce89
   if (!Sprite(k).decrementing_table1540()) {
     Sprite(k).current_status() = 0;
-    ++misc_currently_active_boss_end_cutscene;
-    timer_end_level = -1;
+    ++misc.currently_active_boss_end_cutscene();
+    timers.end_level() = -1;
     io.music_ch1() = 11;
   }
   Sprite(k).yspeed() = 4;
@@ -4276,7 +4281,7 @@ void Spr029_KoopaKid_WendyLemmy_Draw(uint8 k) {  // 03d484
       oam[64].ypos = kSpr029_KoopaKid_WendyLemmy_WendyYDisp[v6] + drt.y;
       oam[64].charnum = kSpr029_KoopaKid_WendyLemmy_WendyTiles[v6];
       oam[64].flags = kSpr029_KoopaKid_WendyLemmy_WendyProp[v6] | 0x10;
-      sprites_oamtile_size_buffer[(drt.idx >> 2) + 64] = kSpr029_KoopaKid_WendyLemmy_WendyTileSize[v6];
+      sprites.oamtile_size_buffer()[(drt.idx >> 2) + 64] = kSpr029_KoopaKid_WendyLemmy_WendyTileSize[v6];
       drt.idx += 4;
       v5 = v9 - 1;
     } while ((int8)v5 >= 0);
@@ -4290,7 +4295,7 @@ void Spr029_KoopaKid_WendyLemmy_Draw(uint8 k) {  // 03d484
       v4[64].ypos = kSpr029_KoopaKid_WendyLemmy_LemmyYDisp[v3] + drt.y;
       v4[64].charnum = kSpr029_KoopaKid_WendyLemmy_LemmyTiles[v3];
       v4[64].flags = kSpr029_KoopaKid_WendyLemmy_LemmyProp[v3] | 0x10;
-      sprites_oamtile_size_buffer[(drt.idx >> 2) + 64] = kSpr029_KoopaKid_WendyLemmy_LemmyTileSize[v3];
+      sprites.oamtile_size_buffer()[(drt.idx >> 2) + 64] = kSpr029_KoopaKid_WendyLemmy_LemmyTileSize[v3];
       drt.idx += 4;
       v2 = v8 - 1;
     } while ((int8)v2 >= 0);
@@ -4308,7 +4313,7 @@ void Spr07C_PrincessPeach_DisplayPeachRescueMessage() {  // 03d674
       OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
       *(uint16 *)&oam->xpos = kSpr07C_PrincessPeach_MessageData[v2];
       *(uint16 *)&oam->charnum = kSpr07C_PrincessPeach_MessageData[v2 + 1];
-      sprites_oamtile_size_buffer[v1 >> 2] = 0;
+      sprites.oamtile_size_buffer()[v1 >> 2] = 0;
       v1 += 4;
       --v0;
     } while (v0 >= 0);
@@ -4317,19 +4322,19 @@ void Spr07C_PrincessPeach_DisplayPeachRescueMessage() {  // 03d674
 
 void Spr0A9_Reznor_BreakReznorBridge() {  // 03d70c
   if ((uint8)(Sprite(7).table151c() + Sprite(6).table151c() + Sprite(5).table151c() + Sprite(4).table151c()) >= 2 &&
-      counter_number_of_broken_reznor_bridge_tiles < 0xC) {
-    level.xpos() = kSpr0A9_Reznor_DATA_03D700[counter_number_of_broken_reznor_bridge_tiles];
+      counters.number_of_broken_reznor_bridge_tiles() < 0xC) {
+    level.xpos() = kSpr0A9_Reznor_DATA_03D700[counters.number_of_broken_reznor_bridge_tiles()];
     level.ypos() = 176;
-    if (timer_reznor_bridge_breaking) {
-      if (timer_reznor_bridge_breaking == 60) {
+    if (timers.reznor_bridge_breaking()) {
+      if (timers.reznor_bridge_breaking() == 60) {
         Spr0A9_Reznor_03D77F();
         Spr0A9_Reznor_03D759();
         Spr0A9_Reznor_03D77F();
-        ++counter_number_of_broken_reznor_bridge_tiles;
+        ++counters.number_of_broken_reznor_bridge_tiles();
       }
     } else {
       Spr0A9_Reznor_03D766();
-      timer_reznor_bridge_breaking = 64;
+      timers.reznor_bridge_breaking() = 64;
       io.sound_ch3() = 7;
     }
   }
@@ -4379,7 +4384,7 @@ void GameMode12_PrepareLevel_UploadTiltingPlatformTilemap() {  // 03d958
   uint16 *dst = RtlGetVramAddr();
   for (int i = 0; i < 0x4000; i++)
     LOBYTE(dst[i]) = 0xff;
-  if ((misc_nmito_use_flag & 0x40) == 0) {
+  if ((misc.nmito_use_flag() & 0x40) == 0) {
     GameMode12_PrepareLevel_03D991(kGameMode12_PrepareLevel_IggyPlatformTiles, 0x810);
   }
 }
@@ -4396,7 +4401,7 @@ void GameMode12_PrepareLevel_03D991(const uint8 *p5, uint16 r0w) {  // 03d991
       uint8 n = 16;
       do {
         uint8 v3; v3 = p5[v0];
-        sprites_cutscene_sprite_table_0AF6[v0] = v3;
+        sprites.cutscene_sprite_table_0AF6()[v0] = v3;
         uint8 v4; v4 = r3 | (4 * v3);
         LOBYTE(dst[0]) = *((uint8 *)kGameMode12_PrepareLevel_DATA_03D8EC + v4);
         LOBYTE(dst[1]) = *((uint8 *)&kGameMode12_PrepareLevel_DATA_03D8EC[1] + v4);
@@ -4419,16 +4424,16 @@ static const uint16 kInitializeMode7TilemapsAndPalettes_Pals[5][6] = {
 };
 
 void InitializeMode7TilemapsAndPalettes(uint8 k) {  // 03dd7d
-  misc_currently_active_boss = Sprite(k).table00c2();
-  if (misc_currently_active_boss == 4) {
+  misc.currently_active_boss() = Sprite(k).table00c2();
+  if (misc.currently_active_boss() == 4) {
     InitializeMode7TilemapsAndPalettes_BufferReznorWallTilemap();
     LOBYTE(mirror.m7_center_ypos()) = 72;
-    misc_m7_angle = 0x1414;
+    misc.m7_angle() = 0x1414;
   }
-  misc_screens_in_lvl = -1;
+  misc.screens_in_lvl() = -1;
   camera.last_screen_horiz() = 0;
-  uint8 v1; v1 = kInitializeMode7TilemapsAndPalettes_GFXFile[misc_currently_active_boss];
-  const uint8 *p0 = (const uint8 *)kInitializeMode7TilemapsAndPalettes_Pals[misc_currently_active_boss];
+  uint8 v1; v1 = kInitializeMode7TilemapsAndPalettes_GFXFile[misc.currently_active_boss()];
+  const uint8 *p0 = (const uint8 *)kInitializeMode7TilemapsAndPalettes_Pals[misc.currently_active_boss()];
   for (uint8 i = 11; (i & 0x80) == 0; --i)
     *((uint8 *)&palettes.palette_mirror()[2] + i) = p0[i];
   uint16 *dst = RtlGetVramAddr();
@@ -4441,7 +4446,7 @@ void InitializeMode7TilemapsAndPalettes(uint8 k) {  // 03dd7d
     } while (r3);
   }
   for (int8 j = 95; j >= 0; --j)
-    misc_mode7_boss_tilemap[(uint8)j] = -1;
+    misc.mode7_boss_tilemap()[(uint8)j] = -1;
 }
 
 const uint8 *InitializeMode7TilemapsAndPalettes_BufferTilemap(uint16 **dstp, const uint8 *p0) {  // 03dde5
@@ -4548,24 +4553,24 @@ void UpdateMode7SpriteAnimations(uint8 k_in) {  // 03dedf
   UpdateMode7SpriteAnimations_03DFAE(2, GetSprYPos(k));
   uint16 r6; r6 = 0;
   uint16 v1; v1 = 3;
-  uint16 v2; v2 = *(uint16 *)&misc_nmito_use_flag >> 1;
-  if (misc_nmito_use_flag & 1) {
+  uint16 v2; v2 = *(uint16 *)&misc.nmito_use_flag() >> 1;
+  if (misc.nmito_use_flag() & 1) {
     int v3; v3 = (uint16)(2 * (spra0_bowser_propeller_anim_frame_counter & 3)) >> 1;
-    *(uint16 *)&misc_mode7_boss_tilemap[1] = kUpdateMode7SpriteAnimations_DATA_03DEBF[v3];
-    *(uint16 *)&misc_mode7_boss_tilemap[3] = kUpdateMode7SpriteAnimations_DATA_03DEC7[v3];
-    *(uint16 *)&misc_mode7_boss_tilemap[5] = kUpdateMode7SpriteAnimations_DATA_03DECF[v3];
+    *(uint16 *)&misc.mode7_boss_tilemap()[1] = kUpdateMode7SpriteAnimations_DATA_03DEBF[v3];
+    *(uint16 *)&misc.mode7_boss_tilemap()[3] = kUpdateMode7SpriteAnimations_DATA_03DEC7[v3];
+    *(uint16 *)&misc.mode7_boss_tilemap()[5] = kUpdateMode7SpriteAnimations_DATA_03DECF[v3];
     r6 = 8;
     int16 v4; v4 = 896;
-    if ((misc_mode7_tilemap_index & 0x7F) >= 0x2C)
+    if ((misc.mode7_tilemap_index() & 0x7F) >= 0x2C)
       v4 = 904;
     v2 = v4;
     k = 10;
     v1 = 7;
   }
   uint16 r0w = v1;
-  if (!(misc_nmito_use_flag & 1)) {
+  if (!(misc.nmito_use_flag() & 1)) {
 LABEL_6:
-    v2 = 16 * (misc_mode7_tilemap_index & 0x7F);
+    v2 = 16 * (misc.mode7_tilemap_index() & 0x7F);
     k = 3;
   }
   uint16 r2w;
@@ -4579,11 +4584,11 @@ LABEL_6:
     uint8 r4; r4 = r0w;
     do {
       uint8 v7; v7 = kInitializeMode7TilemapsAndPalettes_TilemapData[v5++];
-      if ((misc_mode7_tilemap_index & 0x80) != 0) {
+      if ((misc.mode7_tilemap_index() & 0x80) != 0) {
         v7 ^= 1;
         v5 -= 2;
       }
-      misc_mode7_boss_tilemap[v6++] = v7;
+      misc.mode7_boss_tilemap()[v6++] = v7;
       --r4;
     } while ((r4 & 0x80) == 0);
     r6 = v6;
@@ -4622,18 +4627,18 @@ LABEL_10:
     *(uint16 *)&palettes.dynamic_palette_colors()[v2] = v4;
     goto LABEL_11;
   }
-  if (counter_local_frames & 1) {
-    if (!--timer_wait_before_next_lightning_flash) {
-      uint8 v5; v5 = kOverworldLightningAndRandomCloudSpawning[counter_local_frames >> 1] & 7;
-      timer_wait_before_next_lightning_flash = kOverworldLightningAndRandomCloudSpawning_DATA_04F6F8[v5];
+  if (counters.local_frames() & 1) {
+    if (!--timers.wait_before_next_lightning_flash()) {
+      uint8 v5; v5 = kOverworldLightningAndRandomCloudSpawning[counters.local_frames() >> 1] & 7;
+      timers.wait_before_next_lightning_flash() = kOverworldLightningAndRandomCloudSpawning_DATA_04F6F8[v5];
       palettes.lightning_flash_color_index() = kOverworldLightningAndRandomCloudSpawning_DATA_04F700[v5];
       v3 = palettes.lightning_flash_color_index();
-      timer_lightning_frame_duration = 8;
+      timers.lightning_frame_duration() = 8;
       io.sound_ch3() = 24;
 LABEL_7:
-      if ((--timer_lightning_frame_duration & 0x80) != 0) {
+      if ((--timers.lightning_frame_duration() & 0x80) != 0) {
         --palettes.lightning_flash_color_index();
-        timer_lightning_frame_duration = 4;
+        timers.lightning_frame_duration() = 4;
       }
       v4 = kGlobalPalettes_OW_Sprites[0x31 + v3];
       goto LABEL_10;

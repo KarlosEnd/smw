@@ -2,6 +2,8 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "variables.h"
+#include "game_flags.h"
+#include "misc_state.h"
 #include "level.h"
 #include "overworld.h"
 
@@ -765,7 +767,7 @@ void ProcessExtendedObjects() {  // 0da100
 }
 
 void ProcessStandardAndTilesetSpecificObjects() {  // 0da415
-  kProcessStandardAndTilesetSpecificObjects_TilesetPtrs[misc_level_tileset_setting]();
+  kProcessStandardAndTilesetSpecificObjects_TilesetPtrs[misc.level_tileset_setting()]();
 }
 
 void ProcessGrasslandObjects() {  // 0da44b
@@ -775,13 +777,13 @@ void ProcessGrasslandObjects() {  // 0da44b
 void ExtObj00_ScreenExit(uint8 k) {  // 0da512
   level.object_number() = *ptr_layer1_data++;
   uint8 v2; v2 = loadlvl_R10 & 0x1F;
-  misc_subscreen_exit_entrance_number_lo[v2] = level.object_number();
+  misc.subscreen_exit_entrance_number_lo()[v2] = level.object_number();
   if (g_lunar_magic) {
-    misc_subscreen_exit_properties[v2] = loadlvl_R11 & 0xf;
-    flag_use_secondary_entrance = (loadlvl_R11 >> 1) & 1;
+    misc.subscreen_exit_properties()[v2] = loadlvl_R11 & 0xf;
+    game_flags.use_secondary_entrance() = (loadlvl_R11 >> 1) & 1;
   } else {
-    misc_subscreen_exit_properties[v2] = loadlvl_R11 & 1;
-    flag_use_secondary_entrance = loadlvl_R11 >> 1;
+    misc.subscreen_exit_properties()[v2] = loadlvl_R11 & 1;
+    game_flags.use_secondary_entrance() = loadlvl_R11 >> 1;
   }
 }
 
@@ -802,9 +804,9 @@ void ExtObjXX_Generic1TileObject_0DA57F(uint8 k, uint8 a) {  // 0da57f
     uint8 v2; v2 = overworld.level_number_lo() >> 3;
     uint8 v3; v3 = overworld.level_number_lo() & 7;
     if (r0 == 8) {
-      if ((kBitTable_Bank0D[v3] & flag_collected_moons[v2]) != 0)
+      if ((kBitTable_Bank0D[v3] & game_flags.collected_moons()[v2]) != 0)
         return;
-    } else if ((kBitTable_Bank0D[v3] & flag_collected1up_checkpoints[v2]) != 0) {
+    } else if ((kBitTable_Bank0D[v3] & game_flags.collected1up_checkpoints()[v2]) != 0) {
       return;
     }
   }
@@ -816,7 +818,7 @@ void ExtObjXX_Generic1TileObject_0DA57F(uint8 k, uint8 a) {  // 0da57f
   uint8 r12; r12 = kExtObjXX_Generic1TileObject_Tiles[v5];
   if (v5 == 1 || v5 == 7 || v5 == 50 || v5 == 38 ||
       v5 == 27 && ((v6 = v4 & 0xF, (v4 & 0xF) == 1) || v6 == 4 || v6 == 7 || v6 == 10 || v6 == 13)) {
-    uint16 r8; r8 = misc_item_memory_setting * 0x80 + 0x19f8;
+    uint16 r8; r8 = misc.item_memory_setting() * 0x80 + 0x19f8;
     uint8 r14; r14 = 4 * level.screen_to_place_next_object();
     if ((loadlvl_R10 & 0x10) != 0)
       r14 |= 2;
@@ -855,7 +857,7 @@ void ExtObjXX_PurpleTriangle(uint8 k) {  // 0da673
 }
 
 void ExtObj46_MidwayBar(uint8 k) {  // 0da68e
-  if ((overworld.level_tile_settings()[overworld.level_number_lo()] & 0x40) == 0 && !flag_got_midpoint) {
+  if ((overworld.level_tile_settings()[overworld.level_number_lo()] & 0x40) == 0 && !game_flags.got_midpoint()) {
     uint8 v1; v1 = level.sub_scr_pos() - 1;
     SetMap16HighByteForCurrentObject_Page00(level.sub_scr_pos() - 1);
     uint8 v2; v2 = HandleHorizontalSubScreenCrossingForCurrentObject(v1, 0x35);
@@ -1020,7 +1022,7 @@ void StdObj05_Coins(uint8 k) {  // 0da8c3
   while (1) {
     if (k != 4)
       goto LABEL_9;
-    uint16 r8; r8 = misc_item_memory_setting * 0x80 + 0x19f8;
+    uint16 r8; r8 = misc.item_memory_setting() * 0x80 + 0x19f8;
     uint8 r14; r14 = 4 * level.screen_to_place_next_object();
     if ((loadlvl_R10 & 0x10) != 0)
       r14 |= 2;
@@ -1781,8 +1783,8 @@ void StdObj15_MidwayAndGoalPoint(uint8 k) {  // 0db224
 }
 
 void ExtObj41_YoshiCoin(uint8 k) {  // 0db2ca
-  if ((kBitTable_Bank0D[overworld.level_number_lo() & 7] & flag_collected5_yoshi_coins[overworld.level_number_lo() >> 3]) == 0) {
-    uint16 r8; r8 = misc_item_memory_setting * 0x80 + 0x19f8;
+  if ((kBitTable_Bank0D[overworld.level_number_lo() & 7] & game_flags.collected5_yoshi_coins()[overworld.level_number_lo() >> 3]) == 0) {
+    uint16 r8; r8 = misc.item_memory_setting() * 0x80 + 0x19f8;
     uint8 r14; r14 = 4 * level.screen_to_place_next_object();
     if ((loadlvl_R10 & 0x10) != 0)
       r14 |= 2;
@@ -1806,7 +1808,7 @@ void StdObj16_PurpleCoins(uint8 k) {  // 0db336
   uint8 r1; r1 = level.size_or_type() >> 4;
   PreserveLevelDataPointerInObjects();
   while (1) {
-    uint16 r8; r8 = misc_item_memory_setting * 0x80 + 0x19f8;
+    uint16 r8; r8 = misc.item_memory_setting() * 0x80 + 0x19f8;
     uint8 r14; r14 = 4 * level.screen_to_place_next_object();
     if ((loadlvl_R10 & 0x10) != 0)
       r14 |= 2;
@@ -1992,7 +1994,7 @@ void ExtObj8E_YellowSwitchBlock_GreenSwitchBlockEntry(uint8 k) {  // 0db58b
 
 void ExtObj8E_YellowSwitchBlock_0DB58D(uint8 k) {  // 0db58d
   uint8 v1; v1 = level.sub_scr_pos();
-  if (flag_activated_switches[k]) {
+  if (game_flags.activated_switches()[k]) {
     SetMap16HighByteForCurrentObject_Page01(level.sub_scr_pos());
     SetMap16LowByte(v1, kExtObj8E_YellowSwitchBlock_ActiveTiles[k]);
   } else {
@@ -2285,7 +2287,7 @@ void GrassObj32_BlueSwitchBlocks_0DB920(uint8 k) {  // 0db920
     do {
       SetMap16HighByteForCurrentObject_Page00(v1);
       uint8 r15; r15 = kGrassObj32_BlueSwitchBlocks_InactiveTiles[k];
-      if (flag_activated_switches[k + 2]) {
+      if (game_flags.activated_switches()[k + 2]) {
         SetMap16HighByteForCurrentObject_Page01(v1);
         r15 = kGrassObj32_BlueSwitchBlocks_ActiveTiles[k];
       }
@@ -3762,7 +3764,7 @@ void ExtObj81_Seaweed(uint8 k) {  // 0dec68
 
 void ExtObj8D_SwitchPalaceSwitch(uint8 k) {  // 0dec8e
   uint8 v0; v0 = level.sub_scr_pos();
-  if (!flag_activated_switches[(uint8)(level.size_or_type() + 118)]) {
+  if (!game_flags.activated_switches()[(uint8)(level.size_or_type() + 118)]) {
     uint8 v1; v1 = 4 * (level.size_or_type() + 118);
     uint8 r0; r0 = 1;
     uint8 r1; r1 = 1;

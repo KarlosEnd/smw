@@ -1,5 +1,6 @@
 #include "smw_rtl.h"
 #include "variables.h"
+#include "misc_state.h"
 #include <time.h>
 #include "common_cpu_infra.h"
 #include "snes/snes.h"
@@ -16,6 +17,11 @@
 #include "bowser_battle.h"
 #include "mirror.h"
 #include "scroll_sprites.h"
+#include "timers.h"
+#include "game_flags.h"
+#include "counters.h"
+#include "misc_state.h"
+#include "sprite_state.h"
 
 Player_t player;
 LevelLoader_t level;
@@ -28,6 +34,11 @@ Io_t io;
 BowserBattle_t bowserbattle;
 Mirror_t mirror;
 ScrollSprites_t scroll_sprites;
+Timers_t timers;
+GameFlags_t game_flags;
+Counters_t counters;
+MiscState_t misc;
+SpriteState_t sprites;
 
 
 const uint8 *ptr_layer1_data;
@@ -76,7 +87,7 @@ void SetSprXYPos(uint8 k, uint16 x, uint16 y) {
 
 void SmwSavePlaythroughSnapshot() {
   char buf[128];
-  snprintf(buf, sizeof(buf), "playthrough/%d_%d_%d.sav", overworld.level_number_lo(), misc_exit_level_action, (int)time(NULL));
+  snprintf(buf, sizeof(buf), "playthrough/%d_%d_%d.sav", overworld.level_number_lo(), misc.exit_level_action(), (int)time(NULL));
   RtlSaveSnapshot(buf, false);
 }
 

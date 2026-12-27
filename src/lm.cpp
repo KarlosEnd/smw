@@ -2,6 +2,11 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "variables.h"
+#include "counters.h"
+#include "game_flags.h"
+#include "misc_state.h"
+#include "sprite_state.h"
+#include "timers.h"
 #include "smoke_sprite.h"
 #include "graphics.h"
 #include "io.h"
@@ -213,7 +218,7 @@ uint8 LmHook_ModifyMap16IDForSpecialBlocks(uint8 a) {
 }
 
 uint8 LmFunc20_ModifyMap16IDForSpecialBlocks(uint8 a) {
-  if (misc_level_mode_setting == 9 || misc_level_mode_setting == 11 || misc_level_mode_setting == 16)
+  if (misc.level_mode_setting() == 9 || misc.level_mode_setting() == 11 || misc.level_mode_setting() == 16)
     return a;  // lm returns twice...
 
   uint16 t = level.currently_processed_map16_tile_lo() | a << 8;
@@ -381,7 +386,7 @@ void Lm_ParseLevelSpriteList(uint8 k, const uint8 *p, PointU16 pt) {  // 02a82e
       goto read_next_sprite;
 
 found_sprite:
-    if (!sprites_load_status[k] && LoadOneSprite(p, k, PointU16{ .x = xx, .y = pt.y }))
+    if (!sprites.load_status()[k] && LoadOneSprite(p, k, PointU16{ .x = xx, .y = pt.y }))
       return;
   read_next_sprite:
     p += 3;
@@ -410,7 +415,7 @@ void LmHook_BE8A(uint16 x_base) {
   HIBYTE(lm_var_004A) &= ~a;
   LOBYTE(lm_var_004A) |= a;
 
-  k = misc_level_layout_flags & 1;
+  k = misc.level_layout_flags() & 1;
 
   lm_var_0045 = 0xa0;
   (&lm_var_0045)[k * 2] = 0;
@@ -509,7 +514,7 @@ void LmHook_LoadLevel(uint16 j) {
     L1_Screen_Hi[i].bank = 0x7f;
   }
 
-  if (misc_level_layout_flags & 1) {
+  if (misc.level_layout_flags() & 1) {
     lm_level_height = 0x1b0;
     lm_level_height_minus_16 = lm_level_height - 0x10;
     LmFunc_InitScreenTables(0, 0xc800);
@@ -543,7 +548,7 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
   uint8 r4 = kLm6FC00[level_number];
 
   uint16 r6;
-  if (!(misc_level_layout_flags & 1)) {
+  if (!(misc.level_layout_flags() & 1)) {
     r6 = lm_level_height - 0xf0 + (extra_flags_and_horiz_level_mode & 0x40 ? 15 : 0);
   } else {
     r6 = (uint8)(camera.last_screen_vert() - 1) << 8;
@@ -554,7 +559,7 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
   if (!sign8(k))
     return;
 
-  flag_layer1_vert_scroll_level_setting = 0;
+  game_flags.layer1_vert_scroll_level_setting() = 0;
   BYTE(mirror.current_layer1_ypos()) = 0;
   if (player_riding_yoshi_flag && (ptr_layer1_data[4] & 0x30) != 0x30) {
     BYTE(mirror.current_layer1_ypos()) = ptr_layer1_data[4] & 0x30;
@@ -571,9 +576,9 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
     t = 0;
   mirror.current_layer1_ypos() = t;
 
-  uint16 kk = flag_layer2_vert_scroll_level_setting;
+  uint16 kk = game_flags.layer2_vert_scroll_level_setting();
 
-  uint8 carry = misc_level_layout_flags & 1;
+  uint8 carry = misc.level_layout_flags() & 1;
   static const uint8 kShifts[] = { 0, 1, 5, 2, 3, 4, 6 };
   uint16 a;
 
@@ -649,7 +654,7 @@ void LmHook_UploadLevelAnimations(void) {
   LmFunc_UploadOneLevelAnimation(&ex_anim_info_2);
   LmFunc_UploadOneLevelAnimation(&ex_anim_info_3);
   if (!sign8(lm_varA)) {
-    RtlUpdatePalette(&kGlobalPalettes_Flashing[(counter_local_frames & 0x1c) >> 2], 0x64, 1);
+    RtlUpdatePalette(&kGlobalPalettes_Flashing[(counters.local_frames() & 0x1c) >> 2], 0x64, 1);
   }
   lm_var4 = lm_var19 >> 3;
 }
@@ -682,7 +687,7 @@ void LmHook_RestoreLevelDataPointerInObjects(void) {
 }
 
 uint8 LmHook_HandleHorizontalSubScreenCrossingForCurrentObject_Entry2(void) {
-  if (misc_level_layout_flags & 1) {
+  if (misc.level_layout_flags() & 1) {
     ptr_lo_map16_data += 256;
   } else {
     ptr_lo_map16_data += lm_level_height;
@@ -695,7 +700,7 @@ uint8 LmHook_HandleVerticalSubScreenCrossingForCurrentObject(void) {
   int j = level.sub_scr_pos() + 16;
   level.sub_scr_pos() = j;
   if (j >= 256) {
-    if (misc_level_layout_flags & 1) {
+    if (misc.level_layout_flags() & 1) {
       ptr_lo_map16_data += 512;
       level.screen_to_place_next_object()++;
     } else {
@@ -707,7 +712,7 @@ uint8 LmHook_HandleVerticalSubScreenCrossingForCurrentObject(void) {
 }
 
 void LmHook_UploadLevelLayer1And2Tilemaps(void) {
-  if (misc_game_mode == static_cast<uint8>(GameMode::ShowNintendoPresents)) {
+  if (misc.game_mode() == static_cast<uint8>(GameMode::ShowNintendoPresents)) {
     lm_vram_upload_enable_0 = 0;
     lm_vram_upload_enable_6 = 0;
     lm_vram_upload_enable_12 = 0;
@@ -715,7 +720,7 @@ void LmHook_UploadLevelLayer1And2Tilemaps(void) {
     return;
   }
 
-  if (misc_game_mode >= static_cast<uint8>(GameMode::FadeOutYoshisHouse)) {
+  if (misc.game_mode() >= static_cast<uint8>(GameMode::FadeOutYoshisHouse)) {
     UploadLevelLayer1And2Tilemaps();
     return;
   }
@@ -801,10 +806,10 @@ const uint16 *Lm_GetMap16RomAddr(uint16 addr) {
   assert(addr < 0x8000);
 
   if (addr < 0x200)
-    return GetMap16RomAddr(misc_level_tileset_setting < 16 ? 13 : 5, pointer_map16_tiles[addr]);
+    return GetMap16RomAddr(misc.level_tileset_setting() < 16 ? 13 : 5, pointer_map16_tiles[addr]);
   if (addr < 0x300 && kMap16_TS_SIZE != 0) {
     // tileset specific map16
-    int v2 = (4 * addr) & 0x3ff | ((misc_level_tileset_setting & 0xf) << 10);
+    int v2 = (4 * addr) & 0x3ff | ((misc.level_tileset_setting() & 0xf) << 10);
     return kMap16_TS + v2;
   }
   int part = (4 * addr) & 0x3fff;
@@ -922,7 +927,7 @@ void Lm_BufferTilemap_L1_0(void) {
   if (level.screen_to_place_current_object() & 0x10)
     return;
 
-  const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
+  const uint16 *r10 = GetLayerLayoutPtr(0, misc.level_mode_setting());
 
   uint16 t0 = (mirror.current_layer1_ypos() >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   if (sign16(t0))
@@ -954,7 +959,7 @@ void Lm_BufferTilemap_L1_1(void) {
   if (level.screen_to_place_current_object() & 0x10)
     return;
 
-  const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
+  const uint16 *r10 = GetLayerLayoutPtr(0, misc.level_mode_setting());
   uint16 t0 = (mirror.current_layer1_ypos() >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   if (sign16(t0))  // lm fix
     return;
@@ -997,9 +1002,9 @@ void LmHook_BufferScrollingTiles_L2_1(void) {
   if (level.screen_to_place_current_object() & 0x10)
     return;
 
-  const uint16 *r10 = GetLayerLayoutPtr(1, misc_level_mode_setting);
+  const uint16 *r10 = GetLayerLayoutPtr(1, misc.level_mode_setting());
 
-  uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
+  uint16 r3 = (misc.level_tileset_setting() == 3 ? 0x1000 : 0);
 
   uint16 t0 = (mirror.current_layer2_ypos() >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   if (sign16(t0))
@@ -1027,8 +1032,8 @@ void LmHook_BufferScrollingTiles_L2_7(void) {
   if (level.screen_to_place_current_object() & 0x10)
     return;
 
-  const uint16 *r10 = GetLayerLayoutPtr(1, misc_level_mode_setting);
-  uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
+  const uint16 *r10 = GetLayerLayoutPtr(1, misc.level_mode_setting());
+  uint16 r3 = (misc.level_tileset_setting() == 3 ? 0x1000 : 0);
 
   uint16 t0 = (mirror.current_layer2_ypos() >> 4) - 1 + (level.screen_to_place_current_object() & 0xf);
   lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
@@ -1044,7 +1049,7 @@ static const uint16 kLm10B483[2] = {0, 14};
 static const uint16 kLm10B487[2] = {0xFFFF, 0x11};
 
 void LmFunc_UpdateTilemapA_0(void) {
-  const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
+  const uint16 *r10 = GetLayerLayoutPtr(0, misc.level_mode_setting());
 
   uint16 v2 = kLm10B487[lm_arr1831b[0] >> 1] + (mirror.current_layer1_xpos() >> 4);
   lm_vram_upload_enable_12 = (2 * v2) & 0x1F | 0x3000 | (v2 & 0x10 ? 0x400 : 0);
@@ -1061,7 +1066,7 @@ void LmFunc_UpdateTilemapA_0(void) {
 }
 
 void LmFunc_UpdateTilemapB_0(void) {
-  const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
+  const uint16 *r10 = GetLayerLayoutPtr(0, misc.level_mode_setting());
   uint16 v0;
   uint16 v4 = kLm10B483[lm_arr1831b[1] >> 1] + (mirror.current_layer1_ypos() >> 4);
   lm_vram_upload_enable_0 = (v4 << 6) & 0x3FF | 0x3000;
@@ -1079,7 +1084,7 @@ void LmFunc_UpdateTilemapB_0(void) {
 }
 
 void LmFunc_UpdateTilemapB_7(void) {
-  const uint16 *r10 = GetLayerLayoutPtr(0, misc_level_mode_setting);
+  const uint16 *r10 = GetLayerLayoutPtr(0, misc.level_mode_setting());
   uint16 v0 = kLm10B483[lm_arr1831b[1] >> 1] + (mirror.current_layer1_ypos() >> 4);
   lm_vram_upload_enable_0 = (v0 << 6) & 0x3FF | 0x3000;
   Lm_SetupPipeTiles(v0 >> 4);
@@ -1091,8 +1096,8 @@ void LmFunc_UpdateTilemapB_7(void) {
 }
 
 void LmFunc_UpdateTilemapC_0(void) {
-  const uint16 *r10 = GetLayerLayoutPtr(1, misc_level_mode_setting);
-  uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
+  const uint16 *r10 = GetLayerLayoutPtr(1, misc.level_mode_setting());
+  uint16 r3 = (misc.level_tileset_setting() == 3 ? 0x1000 : 0);
   uint16 v2 = kLm10B487[lm_arr1831b[2] >> 1] + (mirror.current_layer2_xpos() >> 4);
   lm_vram_upload_enable_16 = (2 * v2) & 0x1F | 0x3800 | (v2 & 0x10 ? 0x400 : 0);
   Lm_SetupPipeTiles(v2 >> 4);
@@ -1117,9 +1122,9 @@ void LmFunc_UpdateTilemapD_0(void) {
 }
 
 void LmFunc_UpdateTilemapD_1(void) {
-  const uint16 *r10 = GetLayerLayoutPtr(1, misc_level_mode_setting);
+  const uint16 *r10 = GetLayerLayoutPtr(1, misc.level_mode_setting());
 
-  uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
+  uint16 r3 = (misc.level_tileset_setting() == 3 ? 0x1000 : 0);
 
   uint16 t0 = kLm10B483[lm_arr1831b[3] >> 1] + ((int16)mirror.current_layer2_ypos() >> 4);
   if (sign16(t0))
@@ -1140,8 +1145,8 @@ void LmFunc_UpdateTilemapD_1(void) {
 }
 
 void LmFunc_UpdateTilemapD_2(void) {
-  const uint16 *r10 = GetLayerLayoutPtr(1, misc_level_mode_setting);
-  uint16 r3 = (misc_level_tileset_setting == 3 ? 0x1000 : 0);
+  const uint16 *r10 = GetLayerLayoutPtr(1, misc.level_mode_setting());
+  uint16 r3 = (misc.level_tileset_setting() == 3 ? 0x1000 : 0);
   uint16 t0 = kLm10B483[lm_arr1831b[3] >> 1] + (mirror.current_layer2_ypos() >> 4);
   lm_vram_upload_enable_6 = (t0 << 6) & 0x3ff | 0x3800;
   const uint8 *plo = g_ram + r10[(t0 & 0x1f0) >> 4];
@@ -1358,33 +1363,33 @@ static FuncV *const kLmFunc_UpdateTilemapD[32] = {
 };
 
 void LmHook_BufferTilemap_L1(void) {
-  if (misc_game_mode >= static_cast<uint8>(GameMode::FadeOutYoshisHouse))
+  if (misc.game_mode() >= static_cast<uint8>(GameMode::FadeOutYoshisHouse))
     BufferScrollingTiles_Layer1_Init();
   else
-    kLmHook_BufferTilemap_L1[misc_level_mode_setting]();
+    kLmHook_BufferTilemap_L1[misc.level_mode_setting()]();
 }
 
 void LmHook_BufferTilemap_L2(void) {
-  if (misc_game_mode >= static_cast<uint8>(GameMode::FadeOutYoshisHouse))
+  if (misc.game_mode() >= static_cast<uint8>(GameMode::FadeOutYoshisHouse))
     BufferScrollingTiles_Layer2_Init();
   else
-    kLmHook_BufferTilemap_L2[misc_level_mode_setting]();
+    kLmHook_BufferTilemap_L2[misc.level_mode_setting()]();
 }
 
 void LmFunc_UpdateTilemapA() {
-  kLmFunc_UpdateTilemapA[misc_level_mode_setting]();
+  kLmFunc_UpdateTilemapA[misc.level_mode_setting()]();
 }
 
 void LmFunc_UpdateTilemapB() {
-  kLmFunc_UpdateTilemapB[misc_level_mode_setting]();
+  kLmFunc_UpdateTilemapB[misc.level_mode_setting()]();
 }
 
 void LmFunc_UpdateTilemapC() {
-  kLmFunc_UpdateTilemapC[misc_level_mode_setting]();
+  kLmFunc_UpdateTilemapC[misc.level_mode_setting()]();
 }
 
 void LmFunc_UpdateTilemapD() {
-  kLmFunc_UpdateTilemapD[misc_level_mode_setting]();
+  kLmFunc_UpdateTilemapD[misc.level_mode_setting()]();
 }
 
 
@@ -1505,7 +1510,7 @@ void LmHook_LevelTileAnimations(void) {
     HandleLevelTileAnimations();
     return;
   }
-  if (counter_local_frames == lm_var3) {
+  if (counters.local_frames() == lm_var3) {
     ex_anim_info_0.hdr_size = 0;
     ex_anim_info_1.hdr_size = 0;
     ex_anim_info_2.hdr_size = 0;
@@ -1520,7 +1525,7 @@ void LmHook_LevelTileAnimations(void) {
     return;
   }
 
-  lm_var3 = counter_local_frames;
+  lm_var3 = counters.local_frames();
   uint8 v1 = lm_varA;
   if ((lm_varA & 0x40) == 0) {
     HandleLevelTileAnimations();
@@ -1537,7 +1542,7 @@ void LmHook_LevelTileAnimations(void) {
     ex_anim_info_6.hdr_size = 0;
     ex_anim_info_7.hdr_size = 0;
     if ((lm_varA & 0x10) == 0) {
-      uint16 v3 = 2 * (counter_local_frames & 7);
+      uint16 v3 = 2 * (counters.local_frames() & 7);
       if (v3 < lm_varE) {
         LongPtr r0 = lm_ptr16;
         uint16 v0 = 4;
@@ -1553,7 +1558,7 @@ void LmHook_LevelTileAnimations(void) {
       }
     }
     if ((lm_varA & 0x20) == 0) {
-      uint16 v6 = 2 * (counter_local_frames & 7);
+      uint16 v6 = 2 * (counters.local_frames() & 7);
       if (v6 < lm_varC) {
         LongPtr r0 = lm_ptr0;
         uint16 v0 = 0;
@@ -1585,14 +1590,14 @@ int CheckExanimTrigger(ParseTileAnimCtx *ctx, uint8 a) {
   uint8 t;
   switch (a) {
   case 0: return 0;
-  case 1: return timer_blue_pswitch;
-  case 2: return timer_silver_pswitch;
-  case 3: return flag_on_off_switch;
-  case 4: return timer_star_power;
-  case 5: return counter_timer_hundreds == 0;
-  case 6: return (counter_timer_hundreds || *ctx->r8 == 0xff) ? -1 : (*ctx->r8 < *ctx->p) ? 0 : 1;
-  case 7: return counter_yoshi_coins_collected >= 5;
-  case 8: return (counter_yoshi_coins_collected < 5 || *ctx->r8 == 0xff) ? -1 : (*ctx->r8 < *ctx->p) ? 0 : 1;
+  case 1: return timers.blue_pswitch();
+  case 2: return timers.silver_pswitch();
+  case 3: return game_flags.on_off_switch();
+  case 4: return timers.star_power();
+  case 5: return counters.timer_hundreds() == 0;
+  case 6: return (counters.timer_hundreds() || *ctx->r8 == 0xff) ? -1 : (*ctx->r8 < *ctx->p) ? 0 : 1;
+  case 7: return counters.yoshi_coins_collected() >= 5;
+  case 8: return (counters.yoshi_coins_collected() < 5 || *ctx->r8 == 0xff) ? -1 : (*ctx->r8 < *ctx->p) ? 0 : 1;
   case 0xf: assert(0); return 1;
   case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17:
   case 0x18: case 0x19: case 0x1a: case 0x1b: case 0x1c: case 0x1d: case 0x1e: case 0x1f:
@@ -1779,16 +1784,16 @@ void LmHook_HandleStandardLevelCameraScroll() {
 void LmHook_HandleStandardLevelCameraScrollB(void) {
   uint8 kShifts[] = { 0, 1, 5, 2, 3, 4, 6 };
   uint16 x = mirror.current_layer1_xpos();
-  if (flag_layer2_horiz_scroll_level_setting != 0)
-    mirror.current_layer2_xpos() = mirror.current_layer1_xpos() >> kShifts[flag_layer2_horiz_scroll_level_setting - 1];
-  if (flag_layer2_vert_scroll_level_setting != 0)
-    mirror.current_layer2_ypos() = (mirror.current_layer1_ypos() >> kShifts[flag_layer2_vert_scroll_level_setting - 1]) + camera.layer2_ypos_relative_to_layer1();
+  if (game_flags.layer2_horiz_scroll_level_setting() != 0)
+    mirror.current_layer2_xpos() = mirror.current_layer1_xpos() >> kShifts[game_flags.layer2_horiz_scroll_level_setting() - 1];
+  if (game_flags.layer2_vert_scroll_level_setting() != 0)
+    mirror.current_layer2_ypos() = (mirror.current_layer1_ypos() >> kShifts[game_flags.layer2_vert_scroll_level_setting() - 1]) + camera.layer2_ypos_relative_to_layer1();
 }
 
 void LmHook_HandleStandardLevelCameraScrollC(void) {
   for (int i = 3; i >= 0; --i ) {
     uint16 v2 = (&mirror.current_layer1_xpos())[i];
-    get_PointU16(misc_layer1_pos, i * 2)->x = v2;
+    get_PointU16(misc.layer1_pos(), i * 2)->x = v2;
     if ( v2 != lm_arr1831f[i] ) {
       lm_arr1831b[i] = (int16)(v2 - lm_arr1831f[i]) < 0 ? 0 : 2;
     }
@@ -1814,10 +1819,10 @@ uint16 LmHook_HandleStandardLevelCameraScrollG(uint16 r2, uint16 r4) {
 uint16 LmHook_LoadStripeImage(uint16 r3) {
   uint16 r9, r11;
 
-  if (misc_game_mode != static_cast<uint8>(GameMode::InLevel) &&
-      misc_game_mode != static_cast<uint8>(GameMode::TitleScreenDemo) &&
-      misc_game_mode != static_cast<uint8>(GameMode::FadeInLevel) &&
-      misc_game_mode != static_cast<uint8>(GameMode::ShowTitleScreen))
+  if (misc.game_mode() != static_cast<uint8>(GameMode::InLevel) &&
+      misc.game_mode() != static_cast<uint8>(GameMode::TitleScreenDemo) &&
+      misc.game_mode() != static_cast<uint8>(GameMode::FadeInLevel) &&
+      misc.game_mode() != static_cast<uint8>(GameMode::ShowTitleScreen))
     return r3; // Org code
 
   if ((r3 & 0x7000) != 0x2000) {
@@ -1863,13 +1868,13 @@ bool LmHook_WantEraseSprite(uint16 k, uint16 y) {
   y -= mirror.current_layer1_ypos();
   if (sign16(y - max_y_offset_from_screen_to_spawn) && !sign16(y - min_y_offset_from_screen_to_spawn))
     return false;
-  if (spr_property_bits167a[k] & 4 || misc_nmito_use_flag == 0x80)
+  if (spr_property_bits167a[k] & 4 || misc.nmito_use_flag() == 0x80)
     return false;
   return true;
 }
 
 uint16 LmHook_LoadLevelInfo_C(uint16 a) {
-  if (misc_intro_level_flag)
+  if (misc.intro_level_flag())
     return a;
 
   a = overworld.level_number_lo();
@@ -1882,13 +1887,13 @@ uint16 LmHook_LoadLevelInfo_A(uint16 a, uint16 k) {
   if (!g_lunar_magic)
     return a;
 
-  uint8 f = misc_subscreen_exit_properties[k];
+  uint8 f = misc.subscreen_exit_properties()[k];
   if (!(f & 4)) {
-    misc_level_header_entrance_settings = 0;
+    misc.level_header_entrance_settings() = 0;
     return (a & 0xff) | (overworld.level_number_lo() >= 0x25) << 8;
   }
-  flag_use_secondary_entrance = (f >> 1) & 1;
-  misc_level_header_entrance_settings = (f & 8) << 3;
+  game_flags.use_secondary_entrance() = (f >> 1) & 1;
+  misc.level_header_entrance_settings() = (f & 8) << 3;
   return ((f & 1) | (f >> 4) << 1) << 8 | (a & 0xff);
 }
 
@@ -1899,7 +1904,7 @@ void LmHook_ExpandLvlHdr(uint16 j) {
   uint8 R4_ = kLm6FC00[j];
   lm_var13CD = kLm6FE00[j];
   uint8 v2 = kLm5DE00[j];
-  misc_level_header_entrance_settings |= v2 & 0xC0;
+  misc.level_header_entrance_settings() |= v2 & 0xC0;
   if ((v2 & 0x20) != 0) {
     uint8 v3 = 8 * (v2 & 0x18);
     LOBYTE(player_xpos) = 2 * v3;
@@ -1958,9 +1963,9 @@ void LmStdObj25(uint8 k) {
 
 void LmStdObj26_MusicBypass(uint8 k) {
   if (level.sub_scr_pos())
-    misc_music_register_backup = level.sub_scr_pos() - 1;
+    misc.music_register_backup() = level.sub_scr_pos() - 1;
   if (level.size_or_type())
-    misc_music_register_backup = level.size_or_type() - 1;
+    misc.music_register_backup() = level.size_or_type() - 1;
 }
 
 void LmStdObj27(uint8 k) {
@@ -2051,10 +2056,10 @@ void LmFunc_DF1C3(uint8 k, uint8 a) {
 }
 
 void LmStdObj28(uint8 k) {
-  if ((level.size_or_type() & 0x80) != 0 || !counter_sublevels_entered) {
-    counter_timer_ones = level.sub_scr_pos() & 0xF;
-    counter_timer_tens = level.sub_scr_pos() >> 4;
-    counter_timer_hundreds = level.size_or_type() & 0xF;
+  if ((level.size_or_type() & 0x80) != 0 || !counters.sublevels_entered()) {
+    counters.timer_ones() = level.sub_scr_pos() & 0xF;
+    counters.timer_tens() = level.sub_scr_pos() >> 4;
+    counters.timer_hundreds() = level.size_or_type() & 0xF;
   }
 }
 
@@ -2071,13 +2076,13 @@ bool LmHook_CustomTitleScreenDemo(void) {
   uint8 v1;
   uint8 v2;
 
-  if ( !misc_title_screen_movement_data_index ) {
+  if ( !misc.title_screen_movement_data_index() ) {
     lm_title_screen_var = 0;
-    misc_title_screen_movement_data_index = 1;
+    misc.title_screen_movement_data_index() = 1;
   }
   v0 = lm_title_screen_var;
-  if ( !--timer_title_screen_input_timer ) {
-    timer_title_screen_input_timer = kLmTitleScreenMoves[lm_title_screen_var + 2];
+  if ( !--timers.title_screen_input_timer() ) {
+    timers.title_screen_input_timer() = kLmTitleScreenMoves[lm_title_screen_var + 2];
     v0 = lm_title_screen_var + 3;
     lm_title_screen_var += 3;
   }
@@ -2104,7 +2109,7 @@ void LmFunc13_SwitchBlock(uint8 j) {
   char i; // di
   OamEnt *oam; // rbx
 
-  misc_color_of_palace_switch_pressed1 = j + 1;
+  misc.color_of_palace_switch_pressed1() = j + 1;
   v1 = 16 * j;
   uint16 r0 = 0;
   for ( i = 28; i >= 0; i -= 4 ) {
@@ -2127,7 +2132,7 @@ void LmHook_DisplayMessage(void) {
   uint16 v6; // [rsp+45h] [rbp-3h]
   uint8 r3 = 0; // wtf
 
-  if ( misc_display_message == 3 ) {
+  if ( misc.display_message() == 3 ) {
     v1 = 0;
     v0 = 1;
   } else {
@@ -2135,8 +2140,8 @@ void LmHook_DisplayMessage(void) {
     if ( overworld.level_number_lo() == kLmDisplayMessage_Tab1[0]) {
       v0 = player_riding_yoshi_flag != 0;
     } else {
-      v0 = misc_display_message - 1;
-      if ( misc_display_message == 1 ) {
+      v0 = misc.display_message() - 1;
+      if ( misc.display_message() == 1 ) {
         if ( overworld.level_number_lo() == kLmDisplayMessage_Tab1[1]
           || (v0 = 1, overworld.level_number_lo() == kLmDisplayMessage_Tab1[2])
           || (v0 = 2, overworld.level_number_lo() == kLmDisplayMessage_Tab1[3])
@@ -2178,11 +2183,11 @@ void LmHook_DisplayMessage(void) {
   stripe_image_upload = v2;
   mirror.layer3_xpos() = 0;
   mirror.layer3_ypos() = 0;
-  flag_disable_layer3_scroll = 1;
+  game_flags.disable_layer3_scroll() = 1;
 }
 
 void LmHook_OverworldPalette(void) {
-  uint16 v2 = (misc_level_tileset_setting & 0xF) - 1;
+  uint16 v2 = (misc.level_tileset_setting() & 0xF) - 1;
   if ( overworld.level_tile_settings()[73] & 0x80 )
     v2 += 7;
   MemCpy(palettes.palette_mirror(), kLmOverworldPal + v2 * 0x200, 0x200u);
@@ -2211,13 +2216,13 @@ void LmHook_LevelNamesPatch(uint16 a) {
 
 int LmHook_LoadLevelInfo_E(uint16 k, uint16 lvl, uint8 r0, uint8 r1) {
   uint8 f = kLm5FE00[k];
-  misc_level_header_entrance_settings |= f & 0x87;
+  misc.level_header_entrance_settings() |= f & 0x87;
   uint8 r15 = (f & 8) >> 3;
   uint8 r2 = kLmLevelData5DC85[k];
   uint8 r4 = r2 & 0x7F;
   uint8 g = kLmLevelData5DC8A[k];
   lm_var13CD = g & 0xC0;
-  misc_level_header_entrance_settings |= 2 * (g & 0x20);
+  misc.level_header_entrance_settings() |= 2 * (g & 0x20);
   r4 |= kLm6FC00[lvl] & 0x80;
   lm_var13CD = kLm6FE00[lvl] & 0x3F | g & 0xC0;
   if ((f & 0x40) != 0) {
@@ -2226,9 +2231,9 @@ int LmHook_LoadLevelInfo_E(uint16 k, uint16 lvl, uint8 r0, uint8 r1) {
     HIBYTE(player_ypos) = r2 & 0x3F;
   }
   if ((r2 & 0x80) != 0) {
-    misc_game_mode = static_cast<uint8>(GameMode::LoadOverworld);
+    misc.game_mode() = static_cast<uint8>(GameMode::LoadOverworld);
     mirror.screen_display_register() = 0;
-    misc_mosaic_direction = 0;
+    misc.mosaic_direction() = 0;
     mirror.mosaic_size_and_bgenable() = 0;
     if ((f & 0x10) != 0) {
       overworld.star_pipe_index() = r0;
@@ -2240,10 +2245,10 @@ int LmHook_LoadLevelInfo_E(uint16 k, uint16 lvl, uint8 r0, uint8 r1) {
     uint8 v3 = f & 7;
     if (v3 == 7)
       v3 = 0x80;
-    misc_exit_level_action = v3;
+    misc.exit_level_action() = v3;
     if (2 * v3) {
-      ++flag_got_midpoint;
-      ++counter_enemy_rollcall_screen;
+      ++game_flags.got_midpoint();
+      ++counters.enemy_rollcall_screen();
     }
     return -1;
   } else {
@@ -2314,7 +2319,7 @@ void HackHandleWalljump() {
     }
     if ((player_yspeed & 0x80u) == 0 &&
         !(player_riding_yoshi_flag |
-          (uint8)(timer_end_level | player_carrying_something_flag1 | player_spin_jump_flag | player_cape_flying_phase |
+          (uint8)(timers.end_level() | player_carrying_something_flag1 | player_spin_jump_flag | player_cape_flying_phase |
                             player_swimming_flag | player_climbing_flag | player_ducking_flag | player_current_state)) &&
         (uint8)player_on_screen_pos_x >= 9u && (uint8)player_on_screen_pos_x < 0xE8u &&
         (player_blocked_flags & (wallkick_flags >> 2)) == 0 && (io.controller_hold1() & 3) != 3 &&
@@ -2336,7 +2341,7 @@ void HackHandleWalljump() {
     io.sound_ch2() = 1;
   } else {
     if ((io.controller_press2() & 0x80u) == 0) {
-      if ((counter_local_frames & 7) == 0) {
+      if ((counters.local_frames() & 7) == 0) {
         v0 = player_facing_direction;
         v1 = 3;
         while (SmokeSprite(v1).spriteid()) {
@@ -2498,8 +2503,8 @@ void LmHook_InitializeLevelLayer3_GenerateInteractiveTideWater(void) {
   uint16 v1 = kword_10D776[r11];
   uint16 r7 = (uint8)(v1) * 0x101;
   uint16 r9 = (uint8)(v1 >> 8) * 0x101;
-  if (misc_level_layout_flags & 1) {
-    misc_level_layout_flags |= 2;
+  if (misc.level_layout_flags() & 1) {
+    misc.level_layout_flags() |= 2;
     LmFunc_10D7BC(0xd00, r1, r4, r7, r9);
     uint16 v2 = LmFunc_10D796(r11, &r7, &r9);
     if (v2)
@@ -2519,7 +2524,7 @@ void LmHook_InitializeLevelLayer3_GenerateInteractiveTideWater(void) {
     if (v2)
       LmFunc_10D7CF(v2, r1, r4, r7, r9);
   }
-  misc_level_layout_flags |= 0x80u;
+  misc.level_layout_flags() |= 0x80u;
 }
 
 void LmFunc_UpdateBG12NBA(void) {  // FF9E0

@@ -253,14 +253,17 @@
     <ClInclude Include="bowser_battle.h" />
     <ClInclude Include="camera.h" />
     <ClInclude Include="cluster_sprite.h" />
+    <ClInclude Include="counters.h" />
     <ClInclude Include="entity.h" />
     <ClInclude Include="ext_sprite.h" />
+    <ClInclude Include="game_flags.h" />
     <ClInclude Include="game_modes.h" />
     <ClInclude Include="graphics.h" />
     <ClInclude Include="io.h" />
     <ClInclude Include="level.h" />
     <ClInclude Include="minor_ext_sprite.h" />
     <ClInclude Include="mirror.h" />
+    <ClInclude Include="misc_state.h" />
     <ClInclude Include="overworld.h" />
     <ClInclude Include="overworld_sprite.h" />
     <ClInclude Include="palettes.h" />
@@ -270,6 +273,8 @@
     <ClInclude Include="shooter_sprite.h" />
     <ClInclude Include="smoke_sprite.h" />
     <ClInclude Include="sprite.h" />
+    <ClInclude Include="sprite_state.h" />
+    <ClInclude Include="timers.h" />
     <ClInclude Include="yoshi.h" />
   </ItemGroup>
   <ItemGroup>

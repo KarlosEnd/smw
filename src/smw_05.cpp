@@ -4,6 +4,11 @@
 #include "player.h"
 #include "sprite.h"
 #include "variables.h"
+#include "counters.h"
+#include "game_flags.h"
+#include "misc_state.h"
+#include "sprite_state.h"
+#include "timers.h"
 #include "scroll_sprites.h"
 #include "graphics.h"
 #include "io.h"
@@ -339,7 +344,7 @@ void LoadSublevel() {  // 05801e
         level.layer2_tiles_hi()[j] = v1;
     }
     unusedram_copy_of_level_tileset_setting = 0;
-    misc_level_tileset_setting = 0;
+    misc.level_tileset_setting() = 0;
     BufferBGTilemap(g_ram + 0xb900);
   }
   for (uint16 k = 0; k != 512; k++) {
@@ -348,7 +353,7 @@ void LoadSublevel() {  // 05801e
   }
   level.screen_to_place_current_object() = 0;
   BeginLoadingLevelData();
-  if (sign8(misc_game_mode - static_cast<uint8>(GameMode::FadeInEnemyRollcall)))
+  if (sign8(misc.game_mode() - static_cast<uint8>(GameMode::FadeInEnemyRollcall)))
     LoadSublevel_02A751();
 }
 
@@ -429,7 +434,7 @@ void InitializeMap16Pointers() {  // 0581fb
   level.lowest_number_solid_map16_tile_for_sprites() = -60;
   level.highest_number_solid_map16_tile_for_sprites() = -54;
   ptr_slope_steepness.addr = 0xe55e;
-  uint16 R0_W = kInitializeMap16Pointers_TilesetMap16Ptrs[misc_level_tileset_setting];
+  uint16 R0_W = kInitializeMap16Pointers_TilesetMap16Ptrs[misc.level_tileset_setting()];
   uint16 R2_W = 0x8000;  // bank 0xD
   const uint8 *r13; r13 = kInitializeMap16Pointers_DATA_0581BB;
 //  R4_W = 0;
@@ -455,7 +460,7 @@ void InitializeMap16Pointers() {  // 0581fb
     r11 = 0;
     ++v0;
   } while (v0 != 64);
-  if (!misc_level_tileset_setting || misc_level_tileset_setting == 7) {
+  if (!misc.level_tileset_setting() || misc.level_tileset_setting() == 7) {
     level.lowest_number_solid_map16_tile_for_sprites() = -1;
     level.highest_number_solid_map16_tile_for_sprites() = -1;
     ptr_slope_steepness.addr = 0xe5c8;
@@ -544,83 +549,83 @@ void BeginLoadingLevelData() {  // 0583ac
   if (g_lunar_magic)
     LmHook_InitExanimForLevel();
 
-  LOBYTE(misc_current_layer_being_processed) = 0;
+  LOBYTE(misc.current_layer_being_processed()) = 0;
   LoadLevelHeader();
   InitializeMap16Pointers();
   for(;;) {
     if (g_lunar_magic)
       LmHook_BeginLoadingLevelDataB();
-    if (misc_level_mode_setting == 9 || misc_level_mode_setting == 11 || misc_level_mode_setting == 16)
+    if (misc.level_mode_setting() == 9 || misc.level_mode_setting() == 11 || misc.level_mode_setting() == 16)
       break;
     if (*ptr_layer1_data != 0xFF)
       LoadLevelDataObject();
-    if (misc_level_mode_setting == 0 || misc_level_mode_setting == 10 || misc_level_mode_setting == 12 ||
-        misc_level_mode_setting == 13 || misc_level_mode_setting == 14 || misc_level_mode_setting == 17 || misc_level_mode_setting == 30) 
+    if (misc.level_mode_setting() == 0 || misc.level_mode_setting() == 10 || misc.level_mode_setting() == 12 ||
+        misc.level_mode_setting() == 13 || misc.level_mode_setting() == 14 || misc.level_mode_setting() == 17 || misc.level_mode_setting() == 30) 
       break;
-    LOBYTE(misc_current_layer_being_processed) = misc_current_layer_being_processed + 1;
-    if ((uint8)misc_current_layer_being_processed == 2)
+    LOBYTE(misc.current_layer_being_processed()) = misc.current_layer_being_processed() + 1;
+    if ((uint8)misc.current_layer_being_processed() == 2)
       break;
     ptr_layer1_data = ptr_layer2_data + 5;
     level.screen_to_place_current_object() = 0;
   }
-  LOBYTE(misc_current_layer_being_processed) = 0;
+  LOBYTE(misc.current_layer_being_processed()) = 0;
 }
 
 void LoadLevelHeader() {  // 0584e3
   const uint8 *hdr = ptr_layer1_data;
   uint8 v0; v0 = hdr[0];
-  misc_screens_in_lvl = (v0 & 0x1F) + 1;
-  misc_bgpalette_setting = v0 >> 5;
-  misc_level_mode_setting = hdr[1] & 0x1F;
-  sprites_tile_priority = kLoadLevelHeader_LevXYPPCCCTtbl[misc_level_mode_setting];
-  mirror.main_screen_layers() = kLoadLevelHeader_LevMainScrnTbl[misc_level_mode_setting];
-  mirror.sub_screen_layers() = kLoadLevelHeader_LevSubScrnTbl[misc_level_mode_setting];
-  mirror.color_math_select_and_enable() = kLoadLevelHeader_LevCGADSUBtable[misc_level_mode_setting];
-  misc_nmito_use_flag = kLoadLevelHeader_SpecialLevTable[misc_level_mode_setting];
-  misc_level_layout_flags = kLoadLevelHeader_VerticalTable[misc_level_mode_setting];
-  uint8 v1; v1 = misc_screens_in_lvl;
+  misc.screens_in_lvl() = (v0 & 0x1F) + 1;
+  misc.bgpalette_setting() = v0 >> 5;
+  misc.level_mode_setting() = hdr[1] & 0x1F;
+  sprites.tile_priority() = kLoadLevelHeader_LevXYPPCCCTtbl[misc.level_mode_setting()];
+  mirror.main_screen_layers() = kLoadLevelHeader_LevMainScrnTbl[misc.level_mode_setting()];
+  mirror.sub_screen_layers() = kLoadLevelHeader_LevSubScrnTbl[misc.level_mode_setting()];
+  mirror.color_math_select_and_enable() = kLoadLevelHeader_LevCGADSUBtable[misc.level_mode_setting()];
+  misc.nmito_use_flag() = kLoadLevelHeader_SpecialLevTable[misc.level_mode_setting()];
+  misc.level_layout_flags() = kLoadLevelHeader_VerticalTable[misc.level_mode_setting()];
+  uint8 v1; v1 = misc.screens_in_lvl();
   uint8 v2; v2 = 1;
-  if (misc_level_layout_flags & 1) {
-    v2 = misc_screens_in_lvl;
+  if (misc.level_layout_flags() & 1) {
+    v2 = misc.screens_in_lvl();
     v1 = 1;
   }
   camera.last_screen_horiz() = v1;
   camera.last_screen_vert() = v2;
-  misc_background_color_setting = hdr[1] >> 5;
+  misc.background_color_setting() = hdr[1] >> 5;
   uint8 r0; r0 = hdr[2];
   graphics.level_sprite_graphics_setting() = r0 & 0xF;
   uint8 v3; v3 = kLoadLevelHeader_LevelMusicTable[(r0 >> 4) & 7];
   if (HAS_LM_FEATURE(kLmFeature_MusicRegTweak)) {
-    if (misc_game_mode >= static_cast<uint8>(GameMode::TitleScreenDemo))
-      misc_music_register_backup = v3;
+    if (misc.game_mode() >= static_cast<uint8>(GameMode::TitleScreenDemo))
+      misc.music_register_backup() = v3;
   } else {
-    if ((misc_music_register_backup & 0x80) != 0)
+    if ((misc.music_register_backup() & 0x80) != 0)
       v3 |= 0x80;
-    if (v3 == misc_music_register_backup)
+    if (v3 == misc.music_register_backup())
       v3 |= 0x40;
-    misc_music_register_backup = v3;
+    misc.music_register_backup() = v3;
   }
   mirror.bgmode_and_tile_size_setting() = ((uint8)(r0 & 0x80) >> 4) | 1;
   r0 = hdr[3];
-  if (!counter_sublevels_entered) {
-    counter_timer_hundreds = kLoadLevelHeader_TimerTable[r0 >> 6];
+  if (!counters.sublevels_entered()) {
+    counters.timer_hundreds() = kLoadLevelHeader_TimerTable[r0 >> 6];
     if (HAS_LM_FEATURE(kLmFeature_TimerTweaks))
-      lm_timer_var = counter_timer_hundreds;
-    counter_timer_tens = 0;
-    counter_timer_ones = 0;
+      lm_timer_var = counters.timer_hundreds();
+    counters.timer_tens() = 0;
+    counters.timer_ones() = 0;
   }
-  misc_fgpalette_setting = r0 & 7;
-  misc_sprite_palette_setting = (uint8)(r0 & 0x38) >> 3;
-  misc_level_tileset_setting = hdr[4] & 0xF;
-  unusedram_copy_of_level_tileset_setting = misc_level_tileset_setting;
+  misc.fgpalette_setting() = r0 & 7;
+  misc.sprite_palette_setting() = (uint8)(r0 & 0x38) >> 3;
+  misc.level_tileset_setting() = hdr[4] & 0xF;
+  unusedram_copy_of_level_tileset_setting = misc.level_tileset_setting();
   int8 v4; v4 = hdr[4] & 0xC0;
-  misc_item_memory_setting = 2 * (4 * v4 + __CFSHL__(v4, 1)) + __CFSHL__(2 * v4, 1);
+  misc.item_memory_setting() = 2 * (4 * v4 + __CFSHL__(v4, 1)) + __CFSHL__(2 * v4, 1);
   uint8 v5; v5 = (uint8)(hdr[4] & 0x30) >> 4;
   if (v5 == 3) {
-    flag_layer1_horiz_scroll_level_setting = 0;
+    game_flags.layer1_horiz_scroll_level_setting() = 0;
     v5 = 0;
   }
-  flag_layer1_vert_scroll_level_setting = v5;
+  game_flags.layer1_vert_scroll_level_setting() = v5;
   ptr_layer1_data += 5;
 }
 
@@ -634,9 +639,9 @@ void LoadLevelDataObject() {  // 0585ff
     ptr_layer1_data += 3;
 
     level.object_number() = (b1 >> 4) | ((b0 & 0x60) >> 1);
-    int8 v1; v1 = misc_level_layout_flags;
-    if ((uint8)misc_current_layer_being_processed)
-      v1 = misc_level_layout_flags >> 1;
+    int8 v1; v1 = misc.level_layout_flags();
+    if ((uint8)misc.current_layer_being_processed())
+      v1 = misc.level_layout_flags() >> 1;
     if ((v1 & 1) != 0) {
       if (__PAIR16__(level.object_number(), level.size_or_type()) >= 2) {
         uint8 r0; r0 = b0 & 0xF;
@@ -646,8 +651,8 @@ void LoadLevelDataObject() {  // 0585ff
     }
     level.sub_scr_pos() = 16 * (b0 & 0xF);
     level.sub_scr_pos() |= b1 & 0xF;
-    int v2; v2 = misc_current_layer_being_processed;
-    uint8 v3; v3 = misc_level_mode_setting & 0x1F;
+    int v2; v2 = misc.current_layer_being_processed();
+    uint8 v3; v3 = misc.level_mode_setting() & 0x1F;
 
     const uint16 *r0; r0 = GetLayerLayoutPtr(v2, v3);
 
@@ -674,7 +679,7 @@ void CheckIfLevelTilemapsNeedScrollUpdate() {  // 0586f1
     return;
   }
 
-  if ((misc_level_layout_flags & 1) != 0) {
+  if ((misc.level_layout_flags() & 1) != 0) {
     v0 = camera.layer1_scrolling_direction();
     v1 = mirror.current_layer1_ypos() & 0xFFF0;
     if ((mirror.current_layer1_ypos() & 0xFFF0) !=
@@ -692,7 +697,7 @@ LABEL_5:
         *(uint16 *)((int8 *)&camera.xy_layer1_vramupd_left_up() + camera.layer1_scrolling_direction()))
       goto LABEL_5;
   }
-  if ((misc_level_layout_flags & 2) != 0) {
+  if ((misc.level_layout_flags() & 2) != 0) {
     v2 = camera.layer2_scrolling_direction();
     v3 = mirror.current_layer2_ypos() & 0xFFF0;
     if ((mirror.current_layer2_ypos() & 0xFFF0) ==
@@ -711,7 +716,7 @@ LABEL_5:
 }
 
 void CalculateRowOrColumnOfTilemapToUpdate() {  // 05877e
-  if ((misc_level_layout_flags & 1) != 0) {
+  if ((misc.level_layout_flags() & 1) != 0) {
     camera.layer1_row_column_to_update_left_up() = (mirror.current_layer1_ypos() >> 4) - 8;
     camera.layer1_row_column_to_update_right_down() = (mirror.current_layer1_ypos() >> 4) + 23;
   } else {
@@ -730,7 +735,7 @@ void CalculateRowOrColumnOfTilemapToUpdate() {  // 05877e
       } while ((--R0_W & 0x8000) == 0);
     }
   }
-  if ((misc_level_layout_flags & 2) != 0) {
+  if ((misc.level_layout_flags() & 2) != 0) {
     camera.layer2_row_column_to_update_left_up() = (mirror.current_layer2_ypos() >> 4) - 8;
     camera.layer2_row_column_to_update_right_down() = (mirror.current_layer2_ypos() >> 4) + 23;
   } else {
@@ -740,19 +745,19 @@ void CalculateRowOrColumnOfTilemapToUpdate() {  // 05877e
 }
 
 void BufferScrollingTiles_Layer1_Main() {  // 05881a
-  kBufferScrollingTiles_Layer1_Main_PtrsLong058823[misc_level_mode_setting]();
+  kBufferScrollingTiles_Layer1_Main_PtrsLong058823[misc.level_mode_setting()]();
 }
 
 void BufferScrollingTiles_Layer2_Main() {  // 058883
-  kBufferScrollingTiles_Layer2_Main_PtrsLong05888C[misc_level_mode_setting]();
+  kBufferScrollingTiles_Layer2_Main_PtrsLong05888C[misc.level_mode_setting()]();
 }
 
 void BufferScrollingTiles_Layer1_Init() {  // 0588ec
-  kBufferScrollingTiles_Layer1_Init_PtrsLong0588F5[misc_level_mode_setting]();
+  kBufferScrollingTiles_Layer1_Init_PtrsLong0588F5[misc.level_mode_setting()]();
 }
 
 void BufferScrollingTiles_Layer2_Init() {  // 058955
-  kBufferScrollingTiles_Layer2_Init_PtrsLong05895E[misc_level_mode_setting]();
+  kBufferScrollingTiles_Layer2_Init_PtrsLong05895E[misc.level_mode_setting()]();
 }
 
 static const uint16 kLevelDataLayout_StdHoriz[] = {
@@ -858,8 +863,8 @@ void BufferScrollingTiles_Layer1() {  // 0589ce
   LOBYTE(level.layer1_vramupload_address()) = v1;
   uint16 lm_mask = g_lunar_magic ? 0x3ff0 : 0x1f0;
   uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera.layer1_row_column_to_update_left_up() + v0) & lm_mask) >> 4;
-  const uint8 *plo = g_ram + kLevelDataLayoutTables_Layer1LoPtrs[misc_level_mode_setting][R0_W];
-  uint8 bank = sign8(misc_level_tileset_setting - 16) ? 13 : 5;
+  const uint8 *plo = g_ram + kLevelDataLayoutTables_Layer1LoPtrs[misc.level_mode_setting()][R0_W];
+  uint8 bank = sign8(misc.level_tileset_setting() - 16) ? 13 : 5;
   uint16 r8; r8 = *((uint8 *)&camera.layer1_row_column_to_update_left_up() + v0) & 0xF;
   uint16 v4; v4 = 0;
   do {
@@ -881,7 +886,7 @@ void BufferScrollingTiles_Layer1_NoScroll() {  // 058a9a
 }
 
 void BufferScrollingTiles_Layer1_VerticalLevel() {  // 058a9b
-  int lvl_setting = misc_level_mode_setting;
+  int lvl_setting = misc.level_mode_setting();
   int max_n = (lvl_setting == 7 || lvl_setting == 8 || lvl_setting == 10 || lvl_setting == 13) ? 28 : 16;
 
   const uint16 *r10; r10 = kLevelDataLayoutTables_Layer1LoPtrs[lvl_setting];
@@ -896,7 +901,7 @@ void BufferScrollingTiles_Layer1_VerticalLevel() {  // 058a9b
   uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera.layer1_row_column_to_update_left_up() + v0) & lm_mask) >> 4;
   uint16 v2; v2 = (R0_W < max_n) ? R0_W : 0;
   const uint8 *plo = g_ram + r10[v2];
-  uint8 bank = sign8(misc_level_tileset_setting - 16) ? 13 : 5;
+  uint8 bank = sign8(misc.level_tileset_setting() - 16) ? 13 : 5;
   uint16 r8; r8 = 16 * (*((uint8 *)&camera.layer1_row_column_to_update_left_up() + v0) & 0xF);
   uint16 v4; v4 = 0;
   do {
@@ -920,11 +925,11 @@ void BufferScrollingTiles_Layer1_VerticalLevel() {  // 058a9b
 
 void BufferScrollingTiles_Layer2() {  // 058b8d
   int16 v1; v1 = 0;
-  if (misc_level_tileset_setting == 3)
+  if (misc.level_tileset_setting() == 3)
     v1 = 0x1000;
   uint16 R3_W = v1;
 
-  const uint16 *r10; r10 = kLevelDataLayoutTables_Layer2LoPtrs[misc_level_mode_setting];
+  const uint16 *r10; r10 = kLevelDataLayoutTables_Layer2LoPtrs[misc.level_mode_setting()];
   
   uint16 v0; v0 = camera.layer2_scrolling_direction();
   HIBYTE(level.layer2_vramupload_address()) = 2 * (*((uint8 *)&camera.layer2_row_column_to_update_left_up() + v0) & 0xF);
@@ -936,7 +941,7 @@ void BufferScrollingTiles_Layer2() {  // 058b8d
   uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera.layer2_row_column_to_update_left_up() + v0) & lm_mask) >> 4;
   const uint8 *plo = g_ram + r10[R0_W];
 
-  uint8 bank = sign8(misc_level_tileset_setting - 16) ? 13 : 5;
+  uint8 bank = sign8(misc.level_tileset_setting() - 16) ? 13 : 5;
   uint16 r8; r8 = *((uint8 *)&camera.layer2_row_column_to_update_left_up() + v0) & 0xF;
   uint16 v5; v5 = 0;
   do {
@@ -958,15 +963,15 @@ void BufferScrollingTiles_Layer2_NoScroll() {  // 058c70
 }
 
 void BufferScrollingTiles_Layer2_VerticalLevel() {  // 058c71
-  int lvl_setting = misc_level_mode_setting;
+  int lvl_setting = misc.level_mode_setting();
   int max_n = (lvl_setting == 7 || lvl_setting == 8 || lvl_setting == 10 || lvl_setting == 13) ? 28 : 16;
 
   int16 v2; v2 = 0;
-  if (misc_level_tileset_setting == 3)
+  if (misc.level_tileset_setting() == 3)
     v2 = 0x1000;
   uint16 R3_W = v2;
 
-  const uint16 *r10; r10 = kLevelDataLayoutTables_Layer2LoPtrs[misc_level_mode_setting];
+  const uint16 *r10; r10 = kLevelDataLayoutTables_Layer2LoPtrs[misc.level_mode_setting()];
 
   uint16 v1; v1 = camera.layer2_scrolling_direction();
   uint8 v3; v3 = 48;
@@ -978,7 +983,7 @@ void BufferScrollingTiles_Layer2_VerticalLevel() {  // 058c71
   uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera.layer2_row_column_to_update_left_up() + v1) & lm_mask) >> 4;
   uint16 v4; v4 = (R0_W < max_n) ? R0_W : 0;
   const uint8 *plo = g_ram + r10[v4];
-  uint8 bank = sign8(misc_level_tileset_setting - 16) ? 13 : 5;
+  uint8 bank = sign8(misc.level_tileset_setting() - 16) ? 13 : 5;
   uint16 r8; r8 = 16 * (*((uint8 *)&camera.layer2_row_column_to_update_left_up() + v1) & 0xF);
   uint16 v6; v6 = 0;
   do {
@@ -1039,10 +1044,10 @@ void BufferScrollingTiles_Layer2_Background() {  // 058d7a
 void DisplayMessage() {  // 05b10c
   int16 v7;
 
-  if (timer_wait_before_message_window_size_change == kDisplayMessage_DATA_05B108[flag_message_window_size_change_direction]) {
-    if (flag_message_window_size_change_direction) {
-      misc_display_message = 0;
-      flag_message_window_size_change_direction = 0;
+  if (timers.wait_before_message_window_size_change() == kDisplayMessage_DATA_05B108[game_flags.message_window_size_change_direction()]) {
+    if (game_flags.message_window_size_change_direction()) {
+      misc.display_message() = 0;
+      game_flags.message_window_size_change_direction() = 0;
       mirror.bg1_and2_window_mask_settings() = 0;
       mirror.bg3_and4_window_mask_settings() = 0;
       mirror.object_and_color_window_settings() = 0;
@@ -1050,14 +1055,14 @@ void DisplayMessage() {  // 05b10c
       mirror.color_math_initial_settings() = 2;
       return;
     }
-    if ((misc_color_of_palace_switch_pressed1 | misc_intro_level_flag) && timer_title_screen_input_timer) {
-      if ((counter_global_frames & 3) != 0)
+    if ((misc.color_of_palace_switch_pressed1() | misc.intro_level_flag()) && timers.title_screen_input_timer()) {
+      if ((counters.global_frames() & 3) != 0)
         return;
-      if (--timer_title_screen_input_timer)
+      if (--timers.title_screen_input_timer())
         return;
-      if (misc_color_of_palace_switch_pressed1) {
-        ++counter_enemy_rollcall_screen;
-        flag_got_midpoint = 1;
+      if (misc.color_of_palace_switch_pressed1()) {
+        ++counters.enemy_rollcall_screen();
+        game_flags.got_midpoint() = 1;
         sub_5B165(1);
         return;
       }
@@ -1065,17 +1070,17 @@ void DisplayMessage() {  // 05b10c
     if ((io.controller_hold1() & 0xF0) != 0 &&
         (((io.controller_press1() ^ io.controller_hold1() & 0xF0) & 0xF0) == 0 ||
          (io.controller_hold2() & 0xC0) != 0 && ((io.controller_press2() ^ io.controller_hold2() & 0xC0) & 0xC0) == 0)) {
-      if (misc_intro_level_flag) {
+      if (misc.intro_level_flag()) {
         if (!HAS_LM_FEATURE(kLmFeature_DontSetYposForIntroMarch))
           LOBYTE(get_PointU16(overworld.players_pos(), 0)->y) = -114;
         DisplayMessage_ExitToOverworldNoEvent();
       } else {
-        ++flag_message_window_size_change_direction;
+        ++game_flags.message_window_size_change_direction();
       }
     }
   } else {
-    if (timer_wait_before_message_window_size_change == kDisplayMessage_DATA_05B106[flag_message_window_size_change_direction]) {
-      if (flag_message_window_size_change_direction) {
+    if (timers.wait_before_message_window_size_change() == kDisplayMessage_DATA_05B106[game_flags.message_window_size_change_direction()]) {
+      if (game_flags.message_window_size_change_direction()) {
         DisplayMessage_RemoveSwitchBlocks();
         graphics.stripe_image_to_upload() = 9;
       } else if (HAS_LM_FEATURE(kLmFeature_CustomDisplayMessage)) {
@@ -1089,14 +1094,14 @@ void DisplayMessage() {  // 05b10c
             v1 = 2;
             v2 &= ~0x80;
           }
-          if (v1 == misc_display_message && v2 == overworld.level_number_lo())
+          if (v1 == misc.display_message() && v2 == overworld.level_number_lo())
             break;
           --v0;
         } while (v0);
-        if (misc_display_message == 3)
+        if (misc.display_message() == 3)
           v0 = 24;
         if (v0 < 4) {
-          misc_color_of_palace_switch_pressed1 = v0 + 1;
+          misc.color_of_palace_switch_pressed1() = v0 + 1;
           DisplayMessage_DrawSwitchBlocks(v0);
         }
         if (v0 == 22 && player.riding_yoshi_flag())
@@ -1128,40 +1133,40 @@ void DisplayMessage() {  // 05b10c
         } while ((int16)v4 >= 0);
         *(uint16 *)&stripe_image_upload_data[v3] = 255;
         stripe_image_upload = v3;
-        flag_disable_layer3_scroll = 1;
+        game_flags.disable_layer3_scroll() = 1;
         mirror.layer3_xpos() = 0;
         mirror.layer3_ypos() = 0;
       }
     }
 
-    timer_wait_before_message_window_size_change += kDisplayMessage_DATA_05B10A[flag_message_window_size_change_direction];
-    HIBYTE(v7) = timer_wait_before_message_window_size_change + 0x80;
-    LOBYTE(v7) = 0x80 - timer_wait_before_message_window_size_change;
+    timers.wait_before_message_window_size_change() += kDisplayMessage_DATA_05B10A[game_flags.message_window_size_change_direction()];
+    HIBYTE(v7) = timers.wait_before_message_window_size_change() + 0x80;
+    LOBYTE(v7) = 0x80 - timers.wait_before_message_window_size_change();
     uint8 v8; v8 = 0;
     uint8 v9; v9 = 80;
     do {
-      if (v8 >= timer_wait_before_message_window_size_change)
+      if (v8 >= timers.wait_before_message_window_size_change())
         v7 = 255;
-      *(uint16 *)&misc_hdmawindow_effect_table[v9 + 76] = v7;
-      *(uint16 *)&misc_hdmawindow_effect_table[v8 + 156] = v7;
+      *(uint16 *)&misc.hdmawindow_effect_table()[v9 + 76] = v7;
+      *(uint16 *)&misc.hdmawindow_effect_table()[v8 + 156] = v7;
       v8 += 2;
       v9 -= 2;
     } while (v9);
     mirror.bg1_and2_window_mask_settings() = 34;
-    mirror.object_and_color_window_settings() = misc_color_of_palace_switch_pressed1 ? 32 : 34;
+    mirror.object_and_color_window_settings() = misc.color_of_palace_switch_pressed1() ? 32 : 34;
     mirror.color_math_initial_settings() = 34;
     mirror.hdmaenable() = 0x80;
   }
 }
 
 void DisplayMessage_ExitToOverworldNoEvent() {  // 05b160
-  misc_intro_level_flag = 0;
+  misc.intro_level_flag() = 0;
   sub_5B165(0);
 }
 
 void sub_5B165(uint8 a) {  // 05b165
-  misc_exit_level_action = a;
-  misc_game_mode = static_cast<uint8>(GameMode::FadeOutToOverworld);
+  misc.exit_level_action() = a;
+  misc.game_mode() = static_cast<uint8>(GameMode::FadeOutToOverworld);
 }
 
 void DisplayMessage_DrawSwitchBlocks(uint8 k) {  // 05b2eb
@@ -1189,18 +1194,18 @@ void GiveCoins_MultipleCoins(uint8 a) {  // 05b329
 
 void GiveCoins_MultipleCoins_NoCoinSound(uint8 a) {  // 05b330
   uint8 r0; r0 = a;
-  counter_coin_handler += a;
-  if (counter_green_star_block) {
-    uint8 v1; v1 = counter_green_star_block - r0;
-    counter_green_star_block = (int8)v1 < 0 ? 0 : v1;
+  counters.coin_handler() += a;
+  if (counters.green_star_block()) {
+    uint8 v1; v1 = counters.green_star_block() - r0;
+    counters.green_star_block() = (int8)v1 < 0 ? 0 : v1;
   }
 }
 
 void GiveCoins_OneCoin() {  // 05b34a
-  ++counter_coin_handler;
+  ++counters.coin_handler();
   io.sound_ch3() = 1;
-  if (counter_green_star_block)
-    --counter_green_star_block;
+  if (counters.green_star_block())
+    --counters.green_star_block();
 }
 
 uint8 UnusedOverworldEventPassedCheck(uint8 j) {  // 05b363
@@ -1219,8 +1224,8 @@ static const uint16 kLevelTileAnimationsAddrs[] = {
 };
 
 void HandleLevelTileAnimations() {  // 05bb39
-  uint8 v0; v0 = 3 * (counter_local_frames & 7);
-  uint16 R0_W = (uint8)(counter_local_frames & 0x18) >> 2;
+  uint8 v0; v0 = 3 * (counters.local_frames() & 7);
+  uint16 R0_W = (uint8)(counters.local_frames() & 0x18) >> 2;
   graphics.tile_anim_vramaddress3() = kLevelTileAnimationsAddrs[v0 + 0];
   graphics.tile_anim_vramaddress2() = kLevelTileAnimationsAddrs[v0 + 1];
   graphics.tile_anim_vramaddress1() = kLevelTileAnimationsAddrs[v0 + 2];
@@ -1230,10 +1235,10 @@ void HandleLevelTileAnimations() {  // 05bb39
     uint8 v3; v3 = v0;
     if (kLevelTileAnimations_DATA_05B96B[v0]) {
       if (kLevelTileAnimations_DATA_05B96B[v0] == 1) {
-        if (*(&timer_blue_pswitch + kLevelTileAnimations_DATA_05B97D[v0]))
+        if (*(&timers.blue_pswitch() + kLevelTileAnimations_DATA_05B97D[v0]))
           v3 = v0 + 38;
       } else {
-        v3 = kLevelTileAnimations_DATA_05B98B[misc_level_tileset_setting] + v0;
+        v3 = kLevelTileAnimations_DATA_05B98B[misc.level_tileset_setting()] + v0;
       }
     }
     *(uint16 *)((int8 *)&graphics.tile_anim_source_address1() + v2) = kLevelTileAnimations_FrameData[(uint16)(R0_W | (8 * v3)) >> 1];
@@ -1246,15 +1251,15 @@ void HandleScrollSpriteAndLayer3Scrolling() {  // 05bc00
   ProcessScrollSprites_Layer1();
   ProcessScrollSprites_Layer2();
   ScrollSecondInteractiveLayer();
-  PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
-  misc_layer1_xdisp += LOBYTE(pt->x) - mirror.current_layer1_xpos();
-  misc_layer1_ydisp += LOBYTE(pt->y) - mirror.current_layer1_ypos();
+  PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), 0);
+  misc.layer1_xdisp() += LOBYTE(pt->x) - mirror.current_layer1_xpos();
+  misc.layer1_ydisp() += LOBYTE(pt->y) - mirror.current_layer1_ypos();
   uint8 v1; v1 = LOBYTE(pt[1].x) - mirror.current_layer2_xpos();
   if (scroll_sprites.spriteid()[1] == 1)
     v1 = scroll_sprites.spriteid()[1] - 1;
-  misc_layer2_xdisp = v1;
-  misc_layer2_ydisp = LOBYTE(pt[1].y) - mirror.current_layer2_ypos();
-  if (!flag_disable_layer3_scroll)
+  misc.layer2_xdisp() = v1;
+  misc.layer2_ydisp() = LOBYTE(pt[1].y) - mirror.current_layer2_ypos();
+  if (!game_flags.disable_layer3_scroll())
     ScrollLayer3();
 }
 
@@ -1264,20 +1269,20 @@ void ProcessScrollSprites_Return() {  // 05bc49
 
 void ScrollSecondInteractiveLayer() {  // 05bc4a
   uint16 y;
-  if (flag_layer3_tide_level) {
-    misc_second_level_layer_xpos = mirror.layer3_xpos() - get_PointU16(misc_layer1_pos, 0)->x;
+  if (game_flags.layer3_tide_level()) {
+    misc.second_level_layer_xpos() = mirror.layer3_xpos() - get_PointU16(misc.layer1_pos(), 0)->x;
     y = mirror.layer3_ypos();
   } else {
-    PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
-    misc_second_level_layer_xpos = pt[1].x - pt->x;
+    PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), 0);
+    misc.second_level_layer_xpos() = pt[1].x - pt->x;
     y = pt[1].y;
   }
-  misc_second_level_layer_ypos = y - get_PointU16(misc_layer1_pos, 0)->y;
+  misc.second_level_layer_ypos() = y - get_PointU16(misc.layer1_pos(), 0)->y;
 }
 
 void ProcessScrollSprites_Layer1() {  // 05bc76
   scroll_spr_layer_index = 0;
-  if (!flag_sprites_locked) {
+  if (!game_flags.sprites_locked()) {
     if (scroll_sprites.spriteid()[0])
       kProcessScrollSprites_Ptrs05BC87[scroll_sprites.spriteid()[0]]();
   }
@@ -1286,7 +1291,7 @@ void ProcessScrollSprites_Layer1() {  // 05bc76
 void ProcessScrollSprites_Layer2() {  // 05bca5
   scroll_spr_layer_index = 4;
   if (scroll_sprites.spriteid()[1]) {
-    if (!flag_sprites_locked)
+    if (!game_flags.sprites_locked())
       kProcessScrollSprites_Ptrs05BCB8[scroll_sprites.spriteid()[1]]();
   }
 }
@@ -1312,7 +1317,7 @@ void InitializeScrollSprites_Return05BD35() {  // 05bd35
 }
 
 void Spr0E7_SpecialAutoScroll() {  // 05bd36
-  flag_layer1_horiz_scroll_level_setting = 0;
+  game_flags.layer1_horiz_scroll_level_setting() = 0;
   *(uint16 *)scroll_sprites.spriteid() =
       *(uint16 *)&kSpr0E7_SpecialAutoScroll_L1AndL2ScrollID[(uint8)(2 * scroll_sprites.scroll_type_index()[0])];
   *(uint16 *)scroll_sprites.scroll_type_index() =
@@ -1348,7 +1353,7 @@ void MostlyUnusedScrollSpriteRoutine() {  // 05bd7b
   if (v2)
     v2 = -v2;
   uint8 v3; v3 = scroll_spr_layer_index;
-  uint16 v4; v4 = (uint8)(LOBYTE(get_PointU16(misc_layer1_pos, scroll_spr_layer_index)->y) + v2);
+  uint16 v4; v4 = (uint8)(LOBYTE(get_PointU16(misc.layer1_pos(), scroll_spr_layer_index)->y) + v2);
   PointU16 *pt; pt = get_PointU16(scroll_sprites.sub_pos(), scroll_spr_layer_index);
   pt->x = v4;
   pt->y = 0;
@@ -1385,7 +1390,7 @@ void Spr0EB_UnusedSprite_05BDF0() {  // 05bdf0
   uint16 v4; v4 = R0_W;
   if (v2 != 1)
     v4 = -R0_W;
-  uint16 v5; v5 = get_PointU16(misc_layer1_pos, scroll_spr_layer_index)->y + v4;
+  uint16 v5; v5 = get_PointU16(misc.layer1_pos(), scroll_spr_layer_index)->y + v4;
   PointU16 *pt; pt = get_PointU16(scroll_sprites.sub_pos(), scroll_spr_layer_index);
   pt->x = v5;
   PointU16 *v7 = get_PointU16(scroll_sprites.speed(), v3);
@@ -1421,20 +1426,20 @@ void Spr0F1_UnusedSprite_05BE4D() {  // 05be4d
 }
 
 void GameMode12_PrepareLevel_InitializeLayer3RAM() {  // 05be8a
-  *(uint16 *)&flag_layer3_vert_scroll_direction = kSpr0F1_UnusedSprite_DATA_05CA26[0];
-  misc_layer3_xspeed = 0;
-  misc_layer3_yspeed = 0;
-  misc_layer3_tide_sub_ypos = 0;
+  *(uint16 *)&game_flags.layer3_vert_scroll_direction() = kSpr0F1_UnusedSprite_DATA_05CA26[0];
+  misc.layer3_xspeed() = 0;
+  misc.layer3_yspeed() = 0;
+  misc.layer3_tide_sub_ypos() = 0;
   mirror.layer3_ypos() = mirror.current_layer1_ypos();
 }
 
 void Spr0EF_Layer2ScrollSOrL() {  // 05bea6
-  flag_layer1_horiz_scroll_level_setting = 0;
+  game_flags.layer1_horiz_scroll_level_setting() = 0;
   int v0; v0 = (uint8)(2 * scroll_sprites.scroll_type_index()[0]) >> 1;
   *(uint16 *)scroll_sprites.spriteid() = kSpr0EF_Layer2ScrollSOrL_DATA_05CA3E[v0];
   *(uint16 *)scroll_sprites.scroll_type_index() = kSpr0EF_Layer2ScrollSOrL_DATA_05CA42[v0];
   mirror.current_layer1_xpos() = 0;
-  PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
+  PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), 0);
   pt->x = 0;
   mirror.current_layer2_xpos() = 0;
   pt[1].x = 0;
@@ -1452,7 +1457,7 @@ void Spr0EF_Layer2ScrollSOrL_05BEC6() {  // 05bec6
   if (v2 != 1)
     v3 = -v3;
   uint8 v4; v4 = scroll_spr_layer_index;
-  uint16 v5; v5 = (uint8)(LOBYTE(get_PointU16(misc_layer1_pos, scroll_spr_layer_index)->x) + v3);
+  uint16 v5; v5 = (uint8)(LOBYTE(get_PointU16(misc.layer1_pos(), scroll_spr_layer_index)->x) + v3);
   PointU16 *pt; pt = get_PointU16(scroll_sprites.sub_pos(), scroll_spr_layer_index);
   pt->y = v5;
   pt->x = 0;
@@ -1460,7 +1465,7 @@ void Spr0EF_Layer2ScrollSOrL_05BEC6() {  // 05bec6
 }
 
 void Spr0EA_Layer2Scroll() {  // 05bf0a
-  flag_layer2_vert_scroll_level_setting = 0;
+  game_flags.layer2_vert_scroll_level_setting() = 0;
   int v0; v0 = (uint8)(2 * scroll_sprites.scroll_type_index()[0]) >> 1;
   *(uint16 *)scroll_sprites.spriteid() = kSpr0EA_Layer2Scroll_DATA_05CA48[v0];
   *(uint16 *)scroll_sprites.scroll_type_index() = kSpr0EA_Layer2Scroll_DATA_05CA52[v0];
@@ -1478,7 +1483,7 @@ void Spr0EA_Layer2Scroll_05BF20() {  // 05bf20
   if (v2 != 1)
     v3 = -v3;
   uint8 v4; v4 = scroll_spr_layer_index;
-  uint16 v5; v5 = (uint8)(LOBYTE(get_PointU16(misc_layer1_pos, scroll_spr_layer_index)->y) + v3);
+  uint16 v5; v5 = (uint8)(LOBYTE(get_PointU16(misc.layer1_pos(), scroll_spr_layer_index)->y) + v3);
   PointU16 *pt; pt = get_PointU16(scroll_sprites.sub_pos(), scroll_spr_layer_index);
   pt->x = v5;
   pt->y = 0;
@@ -1494,13 +1499,13 @@ void Spr0E9_Layer2Smash() {  // 05bf6a
   scroll_sprites.scroll_type_index()[1] = kSpr0E9_Layer2Smash_DATA_05C952[v1];
   Spr0EC_UnusedSprite_05BFD2(0x200);
   Layer2SpecialScrolling02_Layer2Smash_05C95B(scroll_sprites.scroll_type_index()[0] + 10, 1);
-  mirror.current_layer2_ypos() = get_PointU16(misc_layer1_pos, 0)[1].y;
+  mirror.current_layer2_ypos() = get_PointU16(misc.layer1_pos(), 0)[1].y;
 }
 
 void Spr0ED_Layer2Falls() {  // 05bf97
-  flag_layer1_horiz_scroll_level_setting = 0;
+  game_flags.layer1_horiz_scroll_level_setting() = 0;
   mirror.current_layer1_xpos() = 0;
-  PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
+  PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), 0);
   pt->x = 0;
   mirror.current_layer2_xpos() = 0;
   pt[1].x = 0;
@@ -1511,9 +1516,9 @@ void Spr0ED_Layer2Falls() {  // 05bf97
 }
 
 void Spr0EC_UnusedSprite() {  // 05bfba
-  flag_layer1_horiz_scroll_level_setting = 0;
+  game_flags.layer1_horiz_scroll_level_setting() = 0;
   mirror.current_layer2_xpos() = 0;
-  PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
+  PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), 0);
   pt[1].x = 0;
   mirror.current_layer2_ypos() = 960;
   pt[1].y = 960;
@@ -1550,7 +1555,7 @@ void Spr0F2_Layer2OnOffControlled() {  // 05bff6
 }
 
 void Spr0F3_RegularAutoScroll() {  // 05c005
-  flag_layer1_horiz_scroll_level_setting = 0;
+  game_flags.layer1_horiz_scroll_level_setting() = 0;
   *(uint16 *)scroll_sprites.scroll_type_index() =
       kSpr0F3_RegularAutoScroll_DATA_05BFFD[(uint8)(2 * scroll_sprites.scroll_type_index()[0]) >> 1];
   Spr0EC_UnusedSprite_05BFD2(0xC);
@@ -1562,7 +1567,7 @@ void Spr0F4_FastBGScroll() {  // 05c01a
 }
 
 void Spr0F4_FastBGScroll_05C022() {  // 05c022
-  flag_layer2_horiz_scroll_level_setting = 0;
+  game_flags.layer2_horiz_scroll_level_setting() = 0;
   PointU16 *pt; pt = get_PointU16(scroll_sprites.speed(), 0);
   pt[1].x = 0;
   pt[1].y = 0;
@@ -1592,7 +1597,7 @@ void Layer1SpecialScrolling00_VariableScroll() {  // 05c04d
     uint8 v0; v0 = *(uint16 *)&scroll_sprites.current_state()[scroll_spr_layer_index >> 2];
     uint16 R4_W = kLayer1SpecialScrolling01_VariableScroll_DATA_05CA6F[v0 - 1];
     uint16 r6; r6 = kLayer1SpecialScrolling01_VariableScroll_DATA_05CABF[v0 - 1];
-    PointU16 *pt; pt = get_PointU16(misc_layer1_pos, scroll_spr_layer_index);
+    PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), scroll_spr_layer_index);
     R0_W = pt->x;
     R2_W = pt->y;
     uint8 v2; v2 = 2;
@@ -1621,7 +1626,7 @@ void Layer1SpecialScrolling00_VariableScroll() {  // 05c04d
       }
       r6 = v5;
     }
-    if (!(misc_level_layout_flags & 1))
+    if (!(misc.level_layout_flags() & 1))
       v4 = r8;
     camera.layer1_scrolling_direction() = v4;
     r8 = -1;
@@ -1680,7 +1685,7 @@ void Layer1SpecialScrolling00_VariableScroll() {  // 05c04d
 
 void Layer2SpecialScrolling01_VariableScroll() {  // 05c198
   Layer1SpecialScrolling00_VariableScroll();
-  PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
+  PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), 0);
   pt->x = pt[1].x;
   mirror.current_layer2_ypos() += shaking_layer1_disp_y;
 }
@@ -1689,7 +1694,7 @@ void UnusedScrollSpriteRoutine() {  // 05c1ae
   uint8 v0; v0 = scroll_spr_layer_index >> 2;
   if ((scroll_sprites.timer()[scroll_spr_layer_index >> 2] & 0x80) != 0) {
     uint16 x = get_PointU16(scroll_sprites.sub_pos(), scroll_spr_layer_index)->x;
-    PointU16 *pt; pt = get_PointU16(misc_layer1_pos, scroll_spr_layer_index);
+    PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), scroll_spr_layer_index);
     uint16 R2_W, R4_W;
     if (pt->y < x) {
       R2_W = pt->y;
@@ -1728,14 +1733,14 @@ void UnusedScrollSpriteRoutine() {  // 05c1ae
     }
     Layer2SpecialScrolling04_Unused_05C328(scroll_spr_layer_index + 2);
   } else if (--scroll_sprites.timer()[v0] >= 0x20) {
-    PointU16 *v1 = get_PointU16(misc_layer1_pos, scroll_spr_layer_index);
+    PointU16 *v1 = get_PointU16(misc.layer1_pos(), scroll_spr_layer_index);
     v1->y ^= 1;
   }
 }
 
 void Layer1SpecialScrolling04_Unused() {  // 05c283
   uint16 x = get_PointU16(scroll_sprites.sub_pos(), scroll_spr_layer_index)->x;
-  uint16 v1; v1 = x - get_PointU16(misc_layer1_pos, scroll_spr_layer_index)->y;
+  uint16 v1; v1 = x - get_PointU16(misc.layer1_pos(), scroll_spr_layer_index)->y;
   if (v1 < 0)
     v1 = -v1;
   uint16 R2_W = v1;
@@ -1745,7 +1750,7 @@ void Layer1SpecialScrolling04_Unused() {  // 05c283
     uint16 v3; v3 = 512;
     if (v2 == 1)
       v3 = -512;
-    PointU16 *pt; pt = get_PointU16(misc_layer1_pos, scroll_spr_layer_index);
+    PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), scroll_spr_layer_index);
     pt->y += v3;
   }
   uint8 v5; v5 = scroll_sprites.scroll_type_index()[0];
@@ -1770,7 +1775,7 @@ void Layer2SpecialScrolling04_Unused_05C328(uint8 k) {  // 05c328
 
 void Layer1SpecialScrolling0A_Unused() {  // 05c32e
   uint16 y; y = get_PointU16(scroll_sprites.sub_pos(), scroll_spr_layer_index)->y;
-  uint16 v1; v1 = y - get_PointU16(misc_layer1_pos, scroll_spr_layer_index)->x;
+  uint16 v1; v1 = y - get_PointU16(misc.layer1_pos(), scroll_spr_layer_index)->x;
   if (v1 < 0)
     v1 = -v1;
   uint16 R2_W = v1;
@@ -1780,7 +1785,7 @@ void Layer1SpecialScrolling0A_Unused() {  // 05c32e
     uint16 v4; v4 = 0x600;
     if ((uint8) * (uint16 *)&scroll_sprites.current_state()[scroll_spr_layer_index >> 2] == 1)
       v4 = 0xfa00;
-    PointU16 *pt; pt = get_PointU16(misc_layer1_pos, scroll_spr_layer_index);
+    PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), scroll_spr_layer_index);
     pt->x += v4;
     *(uint16 *)((int8 *)&camera.layer1_row_column_to_update_left_up() + v3) = -8;
     *(uint16 *)((int8 *)&camera.layer1_row_column_to_update_right_down() + v3) = 23;
@@ -1811,51 +1816,51 @@ void Layer1SpecialScrolling0A_Unused() {  // 05c32e
 }
 
 void ScrollLayer3() {  // 05c40c
-  if (flag_layer3_tide_level) {
-    if (flag_layer3_tide_level == 1 && !flag_sprites_locked) {
-      if ((counter_local_frames & 3) != 0) {
+  if (game_flags.layer3_tide_level()) {
+    if (game_flags.layer3_tide_level() == 1 && !game_flags.sprites_locked()) {
+      if ((counters.local_frames() & 3) != 0) {
 LABEL_26:
-        if ((uint8)mirror.layer3_ypos() == kScrollLayer3_TideMaxYPos[flag_layer3_vert_scroll_direction])
-          flag_layer3_vert_scroll_direction ^= 1;
-        uint16 t; t = misc_layer3_tide_sub_ypos + (uint8)(16 * misc_layer3_yspeed);
-        LOBYTE(misc_layer3_tide_sub_ypos) = t;
-        LOBYTE(mirror.layer3_ypos()) = mirror.layer3_ypos() + ((int8)misc_layer3_yspeed >> 4) + (t >> 8);
+        if ((uint8)mirror.layer3_ypos() == kScrollLayer3_TideMaxYPos[game_flags.layer3_vert_scroll_direction()])
+          game_flags.layer3_vert_scroll_direction() ^= 1;
+        uint16 t; t = misc.layer3_tide_sub_ypos() + (uint8)(16 * misc.layer3_yspeed());
+        LOBYTE(misc.layer3_tide_sub_ypos()) = t;
+        LOBYTE(mirror.layer3_ypos()) = mirror.layer3_ypos() + ((int8)misc.layer3_yspeed() >> 4) + (t >> 8);
         goto LABEL_31;
       }
-      if ((uint8)misc_layer3_yspeed ||
-          (--timer_wait_before_layer3_tide_moves_vertically, !timer_wait_before_layer3_tide_moves_vertically)) {
-        if ((uint8)misc_layer3_yspeed != kScrollLayer3_TideMaxYSpeed[flag_layer3_vert_scroll_direction])
-          LOBYTE(misc_layer3_yspeed) = kScrollLayer3_TideYAcceleration[flag_layer3_vert_scroll_direction] + misc_layer3_yspeed;
-        timer_wait_before_layer3_tide_moves_vertically = 75;
+      if ((uint8)misc.layer3_yspeed() ||
+          (--timers.wait_before_layer3_tide_moves_vertically(), !timers.wait_before_layer3_tide_moves_vertically())) {
+        if ((uint8)misc.layer3_yspeed() != kScrollLayer3_TideMaxYSpeed[game_flags.layer3_vert_scroll_direction()])
+          LOBYTE(misc.layer3_yspeed()) = kScrollLayer3_TideYAcceleration[game_flags.layer3_vert_scroll_direction()] + misc.layer3_yspeed();
+        timers.wait_before_layer3_tide_moves_vertically() = 75;
         goto LABEL_26;
       }
     }
 LABEL_31:
-    LOBYTE(mirror.layer3_xpos()) = misc_layer1_xdisp + mirror.layer3_xpos() + 1;
+    LOBYTE(mirror.layer3_xpos()) = misc.layer1_xdisp() + mirror.layer3_xpos() + 1;
     HIBYTE(mirror.layer3_xpos()) = 1;
     return;
   }
-  if (misc_level_tileset_setting == 1 || misc_level_tileset_setting == 3) {
+  if (misc.level_tileset_setting() == 1 || misc.level_tileset_setting() == 3) {
     mirror.layer3_xpos() = mirror.current_layer1_xpos() >> 1;
   } else {
-    if (!flag_sprites_locked) {
+    if (!game_flags.sprites_locked()) {
       uint16 v0; v0 = 16 * kScrollLayer3_DATA_05CBEB[0];
-      if (flag_layer3_vert_scroll_direction != 1)
+      if (game_flags.layer3_vert_scroll_direction() != 1)
         v0 = -16 * kScrollLayer3_DATA_05CBEB[0];
       uint8 v1; v1 = 0;
-      if (v0 != misc_layer3_xspeed) {
-        if ((int16)(v0 - misc_layer3_xspeed) < 0)
+      if (v0 != misc.layer3_xspeed()) {
+        if ((int16)(v0 - misc.layer3_xspeed()) < 0)
           v1 = 2;
-        misc_layer3_xspeed += kScrollLayer3_DATA_05CBBB[v1 >> 1];
+        misc.layer3_xspeed() += kScrollLayer3_DATA_05CBBB[v1 >> 1];
       }
-      misc_layer3_tide_sub_ypos = misc_layer3_xspeed + (uint8)misc_layer3_tide_sub_ypos;
-      uint16 v2; v2 = misc_layer3_tide_sub_ypos & 0xFF00;
-      if ((misc_layer3_tide_sub_ypos & 0x8000) != 0)
+      misc.layer3_tide_sub_ypos() = misc.layer3_xspeed() + (uint8)misc.layer3_tide_sub_ypos();
+      uint16 v2; v2 = misc.layer3_tide_sub_ypos() & 0xFF00;
+      if ((misc.layer3_tide_sub_ypos() & 0x8000) != 0)
         v2 |= 0xFF;
       mirror.layer3_xpos() += swap16(v2);
-      uint16 v5; v5 = misc_layer1_xdisp;
-      if (misc_layer1_xdisp >= 0x80)
-        v5 = misc_layer1_xdisp | 0xFF00;
+      uint16 v5; v5 = misc.layer1_xdisp();
+      if (misc.layer1_xdisp() >= 0x80)
+        v5 = misc.layer1_xdisp() | 0xFF00;
       mirror.layer3_xpos() += v5;
     }
     mirror.layer3_ypos() = mirror.current_layer1_ypos();
@@ -1866,14 +1871,14 @@ void UpdateLayerPositionWithScrollSprite(uint8 k) {  // 05c4f9
   PointU16 *pt; pt = get_PointU16(scroll_sprites.sub_pos(), k);
   uint16 v2; v2 = get_PointU16(scroll_sprites.speed(), k)->x + LOBYTE(pt->x);
   pt->x = v2;
-  PointU16 *v6 = get_PointU16(misc_layer1_pos, k);
+  PointU16 *v6 = get_PointU16(misc.layer1_pos(), k);
   v6->x += (int8)(v2 >> 8);
   //R8_W = -R8_W;
 }
 
 void Layer1SpecialScrolling08_Layer2ScrollSOrL() {  // 05c51f
   uint16 y; y = get_PointU16(scroll_sprites.sub_pos(), scroll_spr_layer_index)->y;
-  PointU16 *pt; pt = get_PointU16(misc_layer1_pos, scroll_spr_layer_index);
+  PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), scroll_spr_layer_index);
   uint16 R2_W, R4_W;
   if (pt->x < y) {
     R2_W = pt->x;
@@ -1909,7 +1914,7 @@ void Layer1SpecialScrolling08_Layer2ScrollSOrL() {  // 05c51f
 
 void Layer2SpecialScrolling03_Layer2Scroll() {  // 05c5bb
   uint16 x = get_PointU16(scroll_sprites.sub_pos(), scroll_spr_layer_index)->x;
-  PointU16 *pt; pt = get_PointU16(misc_layer1_pos, scroll_spr_layer_index);
+  PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), scroll_spr_layer_index);
   uint16 R2_W, R4_W;
   if (pt->y < x) {
     R2_W = pt->y;
@@ -1949,8 +1954,8 @@ void Layer2SpecialScrolling06_Unused() {  // 05c659
   uint8 v0; v0 = scroll_sprites.scroll_type_index()[1];
   if (scroll_sprites.scroll_type_index()[1]) {
     --scroll_sprites.scroll_type_index()[1];
-    if (v0 < 0x20 && (counter_local_frames & 1) == 0) {
-      PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
+    if (v0 < 0x20 && (counters.local_frames() & 1) == 0) {
+      PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), 0);
       LOBYTE(pt->y) ^= 1;
     }
   } else {
@@ -1959,7 +1964,7 @@ void Layer2SpecialScrolling06_Unused() {  // 05c659
     PointU16 *v3 = v2;
     if (v2[1].y != 0xFFC0)
       --v2[1].y;
-    PointU16 *v4 = get_PointU16(misc_layer1_pos, 0);
+    PointU16 *v4 = get_PointU16(misc.layer1_pos(), 0);
     if (sign16(v4[1].y - 49))
       v3[1].y = 0;
     if (v4[1].y == 49)
@@ -1981,7 +1986,7 @@ void Layer1SpecialScrolling05_Unused() {  // 05c69e
       --y;
     pt[1].y = y;
     pt->y = y;
-    if (!get_PointU16(misc_layer1_pos, 0)[1].y) {
+    if (!get_PointU16(misc.layer1_pos(), 0)[1].y) {
       pt[1].y = 0;
       pt->y = 0;
     }
@@ -1992,7 +1997,7 @@ void Layer1SpecialScrolling05_Unused() {  // 05c69e
     if (v0->x != 128)
       ++x;
     v0->x = x;
-    if ((uint8)(camera.last_screen_horiz() - 1) == HIBYTE(get_PointU16(misc_layer1_pos, 0)->x)) {
+    if ((uint8)(camera.last_screen_horiz() - 1) == HIBYTE(get_PointU16(misc.layer1_pos(), 0)->x)) {
       ++*(uint16 *)scroll_sprites.scroll_type_index();
       v1->x = 0;
       unusedram_unknown_scroll_function_flag = -784;
@@ -2000,7 +2005,7 @@ void Layer1SpecialScrolling05_Unused() {  // 05c69e
   }
   for (int i = 6; i >= 0; i -= 2)
     UpdateLayerPositionWithScrollSprite(i);
-  PointU16 *v7 = get_PointU16(misc_layer1_pos, 0);
+  PointU16 *v7 = get_PointU16(misc.layer1_pos(), 0);
   HIBYTE(v8) = HIBYTE(v7->x) - camera.last_screen_horiz() + 2;
   LOBYTE(v8) = v7->x;
   uint8 v9; v9 = -126;
@@ -2010,21 +2015,21 @@ void Layer1SpecialScrolling05_Unused() {  // 05c69e
   }
   v7[1].x = v8;
   mirror.current_layer2_xpos() = v8;
-  misc_level_layout_flags = v9;
+  misc.level_layout_flags() = v9;
 }
 
 void Layer1SpecialScrolling0B_Layer2OnOffControlled() {  // 05c727
-  uint8 v0; v0 = flag_on_off_switch;
-  if (flag_on_off_switch)
+  uint8 v0; v0 = game_flags.on_off_switch();
+  if (game_flags.on_off_switch())
     v0 = 2;
   if (v0 == scroll_sprites.current_state()[1]) {
     scroll_sprites.timer()[1] = 16;
-    if (get_PointU16(misc_layer1_pos, 0)[1].y == kLayer2SpecialScrolling0B_Layer2OnOffControlled_DATA_05C71B[v0 >> 1]) {
+    if (get_PointU16(misc.layer1_pos(), 0)[1].y == kLayer2SpecialScrolling0B_Layer2OnOffControlled_DATA_05C71B[v0 >> 1]) {
       if (!v0) {
         *(uint16 *)&io.sound_ch3() = 9;
-        *(uint16 *)&timer_shake_layer1 = 32;
+        *(uint16 *)&timers.shake_layer1() = 32;
       }
-      flag_on_off_switch = 0;
+      game_flags.on_off_switch() = 0;
     } else {
       PointU16 *pt; pt = get_PointU16(scroll_sprites.speed(), 0);
       uint16 y; y = pt[1].y;
@@ -2036,7 +2041,7 @@ void Layer1SpecialScrolling0B_Layer2OnOffControlled() {  // 05c727
   } else {
     if ((--scroll_sprites.timer()[1] & 0x80) != 0)
       scroll_sprites.current_state()[1] = v0;
-    PointU16 *v1 = get_PointU16(misc_layer1_pos, 0);
+    PointU16 *v1 = get_PointU16(misc.layer1_pos(), 0);
     LOBYTE(v1[1].y) ^= 1;
     get_PointU16(scroll_sprites.speed(), 0)[1].y = 0;
   }
@@ -2051,13 +2056,13 @@ void Layer1SpecialScrolling0C_RegularAutoScroll() {  // 05c787
   if (pt->x != kSpr0F3_RegularAutoScroll_MaxXSpeed[scroll_sprites.scroll_type_index()[scroll_spr_layer_index >> 2] >> 1])
     ++x;
   pt->x = x;
-  if ((uint16)((camera.last_screen_horiz() - 1) << 8) == get_PointU16(misc_layer1_pos, v0)->x)
+  if ((uint16)((camera.last_screen_horiz() - 1) << 8) == get_PointU16(misc.layer1_pos(), v0)->x)
     pt->x = 0;
   UpdateLayerPositionWithScrollSprite(v0);
 }
 
 void Layer2SpecialScrolling0D_FastBGScroll_Flagged() {  // 05c7bc
-  if (flag_active_fast_background_scroll_generator)
+  if (game_flags.active_fast_background_scroll_generator())
     Layer2SpecialScrolling0D_FastBGScroll_NonFlagged();
 }
 
@@ -2069,10 +2074,10 @@ void Layer2SpecialScrolling0D_FastBGScroll_NonFlagged() {  // 05c7c1
     ++x;
   pt[1].x = x;
   UpdateLayerPositionWithScrollSprite(4);
-  uint16 v2; v2 = misc_layer1_xdisp;
-  if (misc_layer1_xdisp >= 0x80)
-    v2 = misc_layer1_xdisp | 0xFF00;
-  PointU16 *v3 = get_PointU16(misc_layer1_pos, 0);
+  uint16 v2; v2 = misc.layer1_xdisp();
+  if (misc.layer1_xdisp() >= 0x80)
+    v2 = misc.layer1_xdisp() | 0xFF00;
+  PointU16 *v3 = get_PointU16(misc.layer1_pos(), 0);
   v3[1].x += v2;
 }
 
@@ -2084,7 +2089,7 @@ void Layer2SpecialScrolling0E_Layer2ScrollWhenTouched() {  // 05c81c
   if (scroll_sprites.timer()[0] >= 8)
     v0 = 2;
   do {
-    PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
+    PointU16 *pt; pt = get_PointU16(misc.layer1_pos(), 0);
     v3 = pt;
     uint16 x = pt[1].x;
     int v5; v5 = v1 >> 1;
@@ -2098,7 +2103,7 @@ void Layer2SpecialScrolling0E_Layer2ScrollWhenTouched() {  // 05c81c
     v1 += 2;
     --R0_W;
   } while (R0_W);
-  scroll_sprites.current_state()[0] |= sprites_layer2_is_touched_flag;
+  scroll_sprites.current_state()[0] |= sprites.layer2_is_touched_flag();
   if (scroll_sprites.current_state()[0]) {
     int v6; v6 = v0 >> 1;
     if (v3[1].y != kLayer2SpecialScrolling0E_Layer2ScrollWhenTouched_DATA_05C810[v6]) {
@@ -2118,7 +2123,7 @@ void Layer2SpecialScrolling02_Layer2Smash() {  // 05c955
 void Layer2SpecialScrolling02_Layer2Smash_05C95B(uint8 k, uint8 j) {  // 05c95b
   PointU16 *pt;
   do {
-    pt = get_PointU16(misc_layer1_pos, 0);
+    pt = get_PointU16(misc.layer1_pos(), 0);
     uint16 x = pt[1].x;
     int v4; v4 = k >> 1;
     if (x >= kLayer2SpecialScrolling02_Layer2Smash_DATA_05C880[v4] && x < kLayer2SpecialScrolling02_Layer2Smash_DATA_05C8A4[v4]) {
@@ -2140,7 +2145,7 @@ void Layer2SpecialScrolling02_Layer2Smash_05C95B(uint8 k, uint8 j) {  // 05c95b
       uint8 v7; v7 = scroll_sprites.current_state()[1] + 18;
       if ((uint8)(scroll_sprites.current_state()[1] + 18) >= 0x36) {
         io.sound_ch3() = 9;
-        timer_shake_layer1 = 32;
+        timers.shake_layer1() = 32;
         v7 = 0;
       }
       scroll_sprites.current_state()[1] = v7;
@@ -2164,9 +2169,9 @@ void ShowCourseClearText() {  // 05cc66
     v1 -= (v1 < 0xA) + 10;
     ++v0;
   }
-  if (v0 == counter_timer_tens && v0 == counter_timer_ones)
-    ++misc_1up_handler;
-  flag_disable_layer3_scroll = 1;
+  if (v0 == counters.timer_tens() && v0 == counters.timer_ones())
+    ++misc._1up_handler();
+  game_flags.disable_layer3_scroll() = 1;
   mirror.bgmode_and_tile_size_setting() |= 8;
   mirror.layer3_xpos() = 0;
   mirror.layer3_ypos() = 0;
@@ -2189,7 +2194,7 @@ void ShowCourseClearText() {  // 05cc66
   LOBYTE(v4) = stripe_image_upload + 4;
   int16 v8; v8 = v4;
   do {
-    stripe_image_upload_data[(uint16)v8 + 50] = *(&counter_timer_hundreds + v7--);
+    stripe_image_upload_data[(uint16)v8 + 50] = *(&counters.timer_hundreds() + v7--);
     v8 -= 2;
   } while (v8 >= 0);
   LOBYTE(v4) = stripe_image_upload;
@@ -2202,7 +2207,7 @@ void ShowCourseClearText() {  // 05cc66
   } while (v9 != 4);
   uint16 R2_W = CalculateTimeBonusDigits();
   uint16 R0_W = 0;
-  counter_level_end_score_tally = R2_W;
+  counters.level_end_score_tally() = R2_W;
   AdjustTimeBonusDisplay(0x42, 0, R0_W, R2_W);
   for (uint8 j = 0; j != 8; j += 2) {
     if ((stripe_image_upload_data[j + 64] & 0xF) != 0)
@@ -2210,13 +2215,13 @@ void ShowCourseClearText() {  // 05cc66
     *(uint16 *)&stripe_image_upload_data[j + 64] = 0x38fc;
   }
   ++pointer_current_overworld_process;
-  timer_display_bonus_stars = 40;
+  timers.display_bonus_stars() = 40;
   LOBYTE(stripe_image_upload) = stripe_image_upload + 75;
 }
 
 void DisplayCourseClearTextBonusStars() {  // 05cd76
-  if (counter_bonus_stars_earned) {
-    if ((--timer_display_bonus_stars & 0x80) == 0)
+  if (counters.bonus_stars_earned()) {
+    if ((--timers.display_bonus_stars() & 0x80) == 0)
       return;
     int8 v0; v0 = 34;
     uint8 v1; v1 = stripe_image_upload + 34;
@@ -2224,18 +2229,18 @@ void DisplayCourseClearTextBonusStars() {  // 05cd76
       stripe_image_upload_data[v1--] = kGotBonusStarsText_Bonus[(uint8)v0--];
     while (v0 >= 0);
     uint8 v2; v2 = stripe_image_upload;
-    uint8 v3; v3 = 2 * (counter_bonus_stars_earned & 0xF);
+    uint8 v3; v3 = 2 * (counters.bonus_stars_earned() & 0xF);
     stripe_image_upload_data[(uint8)stripe_image_upload + 24] = kDisplayCourseClearTextBonusStars_DATA_05CD62[v3 + 1];
     stripe_image_upload_data[v2 + 32] = kDisplayCourseClearTextBonusStars_DATA_05CD62[v3];
-    if ((uint8)(counter_bonus_stars_earned & 0xF0) >> 4) {
-      uint8 v4; v4 = 2 * ((uint8)(counter_bonus_stars_earned & 0xF0) >> 4);
+    if ((uint8)(counters.bonus_stars_earned() & 0xF0) >> 4) {
+      uint8 v4; v4 = 2 * ((uint8)(counters.bonus_stars_earned() & 0xF0) >> 4);
       stripe_image_upload_data[v2 + 22] = kDisplayCourseClearTextBonusStars_DATA_05CD62[v4 + 1];
       stripe_image_upload_data[v2 + 30] = kDisplayCourseClearTextBonusStars_DATA_05CD62[v4];
     }
     LOBYTE(stripe_image_upload) = stripe_image_upload + 35;
   }
-  if ((--timer_wait_before_score_tally & 0x80) != 0) {
-    timer_display_bonus_stars = counter_bonus_stars_earned;
+  if ((--timers.wait_before_score_tally() & 0x80) != 0) {
+    timers.display_bonus_stars() = counters.bonus_stars_earned();
     ++pointer_current_overworld_process;
     io.sound_ch3() = 17;
   }
@@ -2260,9 +2265,9 @@ void AdjustTimeBonusDisplay(uint8 k, uint8 j, uint16 R0_W_, uint16 R2_W) {  // 0
 }
 
 uint16 CalculateTimeBonusDigits() {  // 05ce4c
-  uint16 R0_W = kCalculateTimeBonusDigits_DATA_05CE3A[counter_timer_hundreds];
-  R0_W += kCalculateTimeBonusDigits_DATA_05CE42[counter_timer_tens];
-  R0_W += counter_timer_ones;
+  uint16 R0_W = kCalculateTimeBonusDigits_DATA_05CE3A[counters.timer_hundreds()];
+  R0_W += kCalculateTimeBonusDigits_DATA_05CE42[counters.timer_tens()];
+  R0_W += counters.timer_ones();
   uint16 mult = Mult8x8(R0_W, 0x32);
   uint8 R2_ = mult;
   uint8 R3_ = mult >> 8;
@@ -2278,25 +2283,25 @@ void GiveTimeBonusAndBonusStars() {  // 05ceca
   if (player.current_character())
     v0 = 3;
   uint8 v1; v1 = 2;
-  if (counter_level_end_score_tally) {
-    if (counter_level_end_score_tally < 0x63)
+  if (counters.level_end_score_tally()) {
+    if (counters.level_end_score_tally() < 0x63)
       v1 = 0;
-    counter_level_end_score_tally -= *(uint16 *)&kGiveTimeBonusAndBonusStars_DATA_05CEC2[v1];
-    R2_W = counter_level_end_score_tally;
+    counters.level_end_score_tally() -= *(uint16 *)&kGiveTimeBonusAndBonusStars_DATA_05CEC2[v1];
+    R2_W = counters.level_end_score_tally();
     uint16 v2; v2 = *(uint16 *)&kGiveTimeBonusAndBonusStars_DATA_05CEC6[v1];
     uint32 t; t = (*(uint16 *)(&player.mario_score_hi() + v0) << 16 | *(uint16 *)(&player.mario_score_lo() + v0)) + v2;
     *(uint16 *)(&player.mario_score_lo() + v0) = t;
     *(uint16 *)(&player.mario_score_hi() + v0) = t >> 16;
   }
-  if (counter_bonus_stars_earned) {
-    if ((counter_global_frames & 3) == 0) {
+  if (counters.bonus_stars_earned()) {
+    if ((counters.global_frames() & 3) == 0) {
       ++*(&player.mario_bonus_stars() + player.current_character());
-      if ((--counter_bonus_stars_earned & 0xF) == 15)
-        counter_bonus_stars_earned -= 6;
+      if ((--counters.bonus_stars_earned() & 0xF) == 15)
+        counters.bonus_stars_earned() -= 6;
     }
   }
-  if (!counter_level_end_score_tally && !counter_bonus_stars_earned) {
-    timer_wait_before_score_tally = 48;
+  if (!counters.level_end_score_tally() && !counters.bonus_stars_earned()) {
+    timers.wait_before_score_tally() = 48;
     ++*(uint16 *)&pointer_current_overworld_process;
     io.sound_ch3() = 18;
   }
@@ -2308,7 +2313,7 @@ void GiveTimeBonusAndBonusStars() {  // 05ceca
     v5 -= 2;
     v4 -= 2;
   } while ((v4 & 0x80) == 0);
-  if (counter_level_end_score_tally) {
+  if (counters.level_end_score_tally()) {
     uint16 R0_W = 0;
     AdjustTimeBonusDisplay(stripe_image_upload + 6, 0, R0_W, R2_W);
     R0_W = stripe_image_upload + 8;
@@ -2320,14 +2325,14 @@ void GiveTimeBonusAndBonusStars() {  // 05ceca
       v6 += 2;
     } while (v6 != (uint8)R0_W);
   }
-  v7 = timer_display_bonus_stars;
-  if (timer_display_bonus_stars) {
+  v7 = timers.display_bonus_stars();
+  if (timers.display_bonus_stars()) {
     LOBYTE(v7) = stripe_image_upload;
     uint16 v8; v8 = v7;
-    LOBYTE(v7) = 2 * (counter_bonus_stars_earned & 0xF);
+    LOBYTE(v7) = 2 * (counters.bonus_stars_earned() & 0xF);
     stripe_image_upload_data[v8 + 20] = kDisplayCourseClearTextBonusStars_DATA_05CD62[v7];
     stripe_image_upload_data[v8 + 28] = kDisplayCourseClearTextBonusStars_DATA_05CD62[v7 + 1];
-    LOBYTE(v7) = (uint8)(counter_bonus_stars_earned & 0xF0) >> 3;
+    LOBYTE(v7) = (uint8)(counters.bonus_stars_earned() & 0xF0) >> 3;
     if ((uint8)v7) {
       stripe_image_upload_data[v8 + 18] = kDisplayCourseClearTextBonusStars_DATA_05CD62[v7];
       stripe_image_upload_data[v8 + 26] = kDisplayCourseClearTextBonusStars_DATA_05CD62[v7 + 1];
@@ -2352,16 +2357,16 @@ bool LoadLevel() {  // 05d796
   uint8 r1; r1 = 0;
   uint8 r2; r2 = 0;  // todo: what is R2 here?
 
-  flag_override_no_yoshi_intro_for_midway_entrance = 0;
-  if (in_yoshi_wings_bonus_area || flag_active_bonus_game)
+  game_flags.override_no_yoshi_intro_for_midway_entrance() = 0;
+  if (in_yoshi_wings_bonus_area || game_flags.active_bonus_game())
     LoadLevel_05DBAC();
-  if (counter_sublevels_entered) {
-    uint8 v0; v0 = ((misc_level_layout_flags & 1) != 0) ? HIBYTE(player.ypos()) : HIBYTE(player.xpos());
-    r14w = (overworld.players_map()[(uint8)player.current_characterx4() >> 2] != 0) << 8 | misc_subscreen_exit_entrance_number_lo[v0];
+  if (counters.sublevels_entered()) {
+    uint8 v0; v0 = ((misc.level_layout_flags() & 1) != 0) ? HIBYTE(player.ypos()) : HIBYTE(player.xpos());
+    r14w = (overworld.players_map()[(uint8)player.current_characterx4() >> 2] != 0) << 8 | misc.subscreen_exit_entrance_number_lo()[v0];
    
     r14w = LmHook_LoadLevelInfo_A(r14w, v0);
 
-    if (flag_use_secondary_entrance) {
+    if (game_flags.use_secondary_entrance()) {
       uint16 j = r14w;
       r14w = (r14w & ~0xff) | kLevelInfo_05F800[j];
       uint8 r0; r0 = kLevelInfo_05FA00[j];
@@ -2378,13 +2383,13 @@ bool LoadLevel() {  // 05d796
           return true;
         r2 = tt;
       } else {
-        misc_level_header_entrance_settings = kLm5FE00[j] & 7;
+        misc.level_header_entrance_settings() = kLm5FE00[j] & 7;
       }
     }
   } else {
     v1 = 0;
-    uint8 v2; v2 = misc_intro_level_flag;
-    if (!misc_intro_level_flag) {
+    uint8 v2; v2 = misc.intro_level_flag();
+    if (!misc.intro_level_flag()) {
       mirror.current_layer1_xpos() = 0;
       mirror.current_layer2_xpos() = 0;
       PointU16 *pt; pt = get_PointU16(overworld.players_grid_aligned_pos(), player.current_characterx4());
@@ -2417,24 +2422,24 @@ bool LoadLevel() {  // 05d796
     .bank = kLmSpritePtrBankByte[r14w]
   };
   uint8 sprite_hdr = *GetSpriteListPtr();
-  sprites_sprite_memory_setting = sprite_hdr & 0x1F;
-  sprites_sprite_buoyancy_settings = sprite_hdr & 0xC0;
+  sprites.sprite_memory_setting() = sprite_hdr & 0x1F;
+  sprites.sprite_buoyancy_settings() = sprite_hdr & 0xC0;
   uint8 v6; v6 = kLevelInfo_05F000[r14w] >> 4;
-  flag_layer2_horiz_scroll_level_setting = kLoadLevel_L2HorzScrollSettings[v6];
-  flag_layer2_vert_scroll_level_setting = kLoadLevel_L2VertScrollSettings[v6];
-  flag_layer1_horiz_scroll_level_setting = 1;
-  misc_level_layer3_settings = (kLevelInfo_05F200[r14w] & 0xC0) >> 6;
+  game_flags.layer2_horiz_scroll_level_setting() = kLoadLevel_L2HorzScrollSettings[v6];
+  game_flags.layer2_vert_scroll_level_setting() = kLoadLevel_L2VertScrollSettings[v6];
+  game_flags.layer1_horiz_scroll_level_setting() = 1;
+  misc.level_layer3_settings() = (kLevelInfo_05F200[r14w] & 0xC0) >> 6;
   HIBYTE(mirror.current_layer1_ypos()) = 0;
   HIBYTE(mirror.current_layer2_ypos()) = 0;
-  flag_disable_no_yoshi_intro = kLevelInfo_05F600[r14w] & 0x80;
-  misc_level_layout_flags = (uint8)(kLevelInfo_05F600[r14w] & 0x60) >> 5;
-  if (!flag_use_secondary_entrance) {
+  game_flags.disable_no_yoshi_intro() = kLevelInfo_05F600[r14w] & 0x80;
+  misc.level_layout_flags() = (uint8)(kLevelInfo_05F600[r14w] & 0x60) >> 5;
+  if (!game_flags.use_secondary_entrance()) {
     v10 = kLevelInfo_05F000[r14w] & 0xF;
     player.ypos() = PAIR16(kLoadLevel_DATA_05D740[v10], kLoadLevel_DATA_05D730[v10]);
     r2 = kLevelInfo_05F200[r14w];
     v10 = r2 & 7;
     player.xpos() = PAIR16(kLoadLevel_DATA_05D758[v10], kLoadLevel_DATA_05D750[v10]);
-    misc_level_header_entrance_settings = (uint8)(r2 & 0x38) >> 3;
+    misc.level_header_entrance_settings() = (uint8)(r2 & 0x38) >> 3;
     LmHook_ExpandLvlHdr(r14w);
     r2 = kLevelInfo_05F400[r14w];
     v10 = r2 & 3;
@@ -2444,27 +2449,27 @@ bool LoadLevel() {  // 05d796
     r1 = kLevelInfo_05F600[r14w];
   }
   LmHook_LoadLevel(r14w);
-  if ((misc_level_layout_flags & 1) != 0) {
+  if ((misc.level_layout_flags() & 1) != 0) {
     HIBYTE(player.ypos()) = *ptr_layer1_data & 0x1F;
     camera.last_screen_vert() = HIBYTE(player.ypos()) + 1;
-    flag_layer1_vert_scroll_level_setting = 1;
+    game_flags.layer1_vert_scroll_level_setting() = 1;
   }
   // disable the write to var13CD if LM
-  if (counter_sublevels_entered || ((g_lunar_magic || (lm_var13CD = r2 >> 4)), flag_got_midpoint = 0,
+  if (counters.sublevels_entered() || ((g_lunar_magic || (lm_var13CD = r2 >> 4)), game_flags.got_midpoint() = 0,
                                     overworld.current_event_number() = kLoadLevel_DATA_05D608[overworld.level_number_lo()],
                                     (overworld.level_tile_settings()[overworld.level_number_lo()] & 0x40) == 0)) {
     r1 &= 0x1F;
-    if ((misc_level_layout_flags & 1) != 0) {
+    if ((misc.level_layout_flags() & 1) != 0) {
       HIBYTE(player.ypos()) = r1;
       HIBYTE(mirror.current_layer1_ypos()) = r1;
-      if (flag_layer2_vert_scroll_level_setting != 3)
+      if (game_flags.layer2_vert_scroll_level_setting() != 3)
         HIBYTE(mirror.current_layer2_ypos()) = r1;
-      flag_layer1_vert_scroll_level_setting = 1;
+      game_flags.layer1_vert_scroll_level_setting() = 1;
     } else {
       HIBYTE(player.xpos()) = r1;
     }
   } else {
-    flag_override_no_yoshi_intro_for_midway_entrance = overworld.level_tile_settings()[overworld.level_number_lo()] & 0x40;
+    game_flags.override_no_yoshi_intro_for_midway_entrance() = overworld.level_tile_settings()[overworld.level_number_lo()] & 0x40;
     HIBYTE(player.xpos()) = r2 >> 4;
   }
   uint8 v11;
@@ -2481,36 +2486,36 @@ bool LoadLevel() {  // 05d796
   } else {
     v11 = 3;
   }
-  if (!counter_sublevels_entered && !flag_show_player_start && !flag_disable_no_yoshi_intro) {
+  if (!counters.sublevels_entered() && !game_flags.show_player_start() && !game_flags.disable_no_yoshi_intro()) {
     if (overworld.level_number_lo() == 49 || overworld.level_number_lo() == 50 || overworld.level_number_lo() == 52 || overworld.level_number_lo() == 53 ||
         overworld.level_number_lo() == 64) {
       v11 = 5;
     }
-    if (!flag_override_no_yoshi_intro_for_midway_entrance) {
+    if (!game_flags.override_no_yoshi_intro_for_midway_entrance()) {
       LOBYTE(player.ypos()) = kLoadLevel_LevelEntranceYPos[v11];
       HIBYTE(player.ypos()) = 1;
       player.xpos() = 48;
       LOBYTE(mirror.current_layer1_ypos()) = -64;
       LOBYTE(mirror.current_layer2_ypos()) = -64;
-      misc_level_header_entrance_settings = 0;
+      misc.level_header_entrance_settings() = 0;
       ptr_sprite_list_data = LongPtr{ .addr = 0xc3ee, .bank = 7 };
       LmHook_LoadLevelInfo();
       uint8 sprite_hdr = *GetSpriteListPtr();
-      sprites_sprite_memory_setting = sprite_hdr & 0x1F;
-      sprites_sprite_buoyancy_settings = sprite_hdr & 0xC0;
-      flag_layer2_horiz_scroll_level_setting = 0;
-      flag_layer2_vert_scroll_level_setting = 0;
-      flag_layer1_horiz_scroll_level_setting = 0;
-      misc_level_layout_flags = 0;
-      misc_level_layer3_settings = kLoadLevel_LevelEntranceLayer3[v11];
+      sprites.sprite_memory_setting() = sprite_hdr & 0x1F;
+      sprites.sprite_buoyancy_settings() = sprite_hdr & 0xC0;
+      game_flags.layer2_horiz_scroll_level_setting() = 0;
+      game_flags.layer2_vert_scroll_level_setting() = 0;
+      game_flags.layer1_horiz_scroll_level_setting() = 0;
+      misc.level_layout_flags() = 0;
+      misc.level_layer3_settings() = kLoadLevel_LevelEntranceLayer3[v11];
       ptr_layer1_data = kEntranceData_Layer1(v11).ptr;
       ptr_layer2_data = kEntranceData_Layer2(v11).ptr;
       ptr_layer2_is_bg = kEntranceData_Layer2_IsBg[v11];
     }
-    misc_level_tileset_setting = kLoadLevel_LevelEntranceTileset[v11];
+    misc.level_tileset_setting() = kLoadLevel_LevelEntranceTileset[v11];
   }
 LABEL_47:
-  if (counter_sublevels_entered && !flag_active_bonus_game && overworld.level_number_lo() == 36)
+  if (counters.sublevels_entered() && !game_flags.active_bonus_game() && overworld.level_number_lo() == 36)
     LoadLevel_HandleChocolateIsland2Gimmick();
 
   return false;
@@ -2522,9 +2527,9 @@ void LoadLevel_HandleChocolateIsland2Gimmick() {  // 05daef
   if (v1) {
     if (v1 == 1) {
       v2 = 10;
-      if (sign8(counter_green_star_block - 22)) {
+      if (sign8(counters.green_star_block() - 22)) {
         v2 = 8;
-        if (sign8(counter_green_star_block - 10))
+        if (sign8(counters.green_star_block() - 10))
           v2 = 6;
       }
     } else {
@@ -2533,15 +2538,15 @@ void LoadLevel_HandleChocolateIsland2Gimmick() {  // 05daef
         return;
       }
       v2 = 12;
-      if (!sign8(counter_timer_hundreds - 2) && (int8)(counter_timer_tens - 3) >= 0 &&
-          (counter_timer_tens != 3 || !sign8(counter_timer_ones - 5))) {
+      if (!sign8(counters.timer_hundreds() - 2) && (int8)(counters.timer_tens() - 3) >= 0 &&
+          (counters.timer_tens() != 3 || !sign8(counters.timer_ones() - 5))) {
         v2 = 14;
-        if (!sign8(counter_timer_tens - 5))
+        if (!sign8(counters.timer_tens() - 5))
           v2 = 16;
       }
     }
   } else {
-    v2 = (counter_yoshi_coins_to_display != 4) ? 2 : 0;
+    v2 = (counters.yoshi_coins_to_display() != 4) ? 2 : 0;
   }
 
   int v3; v3 = v2 >> 1;
@@ -2551,16 +2556,16 @@ void LoadLevel_HandleChocolateIsland2Gimmick() {  // 05daef
   ptr_layer2_is_bg = kChoclateIsland2_Layer2_IsBg[v3];
   LmHook_LoadLevelInfo();
   uint8 sprite_hdr = *GetSpriteListPtr();
-  sprites_sprite_memory_setting = sprite_hdr & 0x1F;
-  sprites_sprite_buoyancy_settings = sprite_hdr & 0x80;
+  sprites.sprite_memory_setting() = sprite_hdr & 0x1F;
+  sprites.sprite_buoyancy_settings() = sprite_hdr & 0x80;
 }
 
 void LoadLevel_05DBAC() {  // 05dbac
   uint8 v0; v0 = HIBYTE(player.xpos());
-  if ((misc_level_layout_flags & 1) != 0)
+  if ((misc.level_layout_flags() & 1) != 0)
     v0 = HIBYTE(player.ypos());
-  misc_subscreen_exit_entrance_number_lo[v0] = kLoadLevel_BonusLevelSublevelsLo[in_yoshi_wings_bonus_area != 0];
-  ++counter_sublevels_entered;
+  misc.subscreen_exit_entrance_number_lo()[v0] = kLoadLevel_BonusLevelSublevelsLo[in_yoshi_wings_bonus_area != 0];
+  ++counters.sublevels_entered();
 }
 
 void LoadOverworldLifeCounter() {  // 05dbf2
@@ -2608,8 +2613,8 @@ uint8 Spr07B_GoalTape_07F200(uint8 k, uint8 j, uint16 R2, uint16 R4_) {  // 07f2
     if (R4_ < 0x10)
       v4 = kSpr07B_GoalTape_DATA_07F24E[R4_ >> 2];
     oam->charnum = v4;
-    oam->flags = (counter_global_frames >> 1) & 0xE | 0x30;
-    sprites_oamtile_size_buffer[j >> 2] = 0;
+    oam->flags = (counters.global_frames() >> 1) & 0xE | 0x30;
+    sprites.oamtile_size_buffer()[j >> 2] = 0;
     j += 4;
     ++k;
   }
@@ -2617,8 +2622,8 @@ uint8 Spr07B_GoalTape_07F200(uint8 k, uint8 j, uint16 R2, uint16 R4_) {  // 07f2
 }
 
 void Spr07B_GoalTape_GiveBonusStars(uint8 k) {  // 07f252
-  counter_bonus_stars_earned = kSpr07B_GoalTape_BonusStarsEarned[Sprite(k).table1594() >> 2];
-  if (counter_bonus_stars_earned == 80)
+  counters.bonus_stars_earned() = kSpr07B_GoalTape_BonusStarsEarned[Sprite(k).table1594() >> 2];
+  if (counters.bonus_stars_earned() == 80)
     GivePoints(k, 0xA);
 }
 

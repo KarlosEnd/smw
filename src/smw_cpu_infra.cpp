@@ -4,6 +4,7 @@
 #include "entity.h"
 #include "snes/snes.h"
 #include "variables.h"
+#include "misc_state.h"
 #include "mirror.h"
 #include "overworld_sprite.h"
 #include "funcs.h"
@@ -92,7 +93,7 @@ uint32 PatchBugs_SMW1(void) {
     return 0x9A8A;
   } else if (FixBugHook(0x058AFB) || FixBugHook(0x58CE0)) {
 
-    int lvl_setting = misc_level_mode_setting;
+    int lvl_setting = misc.level_mode_setting();
     int max_n = (lvl_setting == 7 || lvl_setting == 8 || lvl_setting == 10 || lvl_setting == 13) ? 28 : 16;
     // BufferScrollingTiles_Layer1_VerticalLevel reads oob
     if ((uint8)g_cpu->a >= max_n)
