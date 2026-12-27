@@ -248,6 +248,7 @@
     <ClInclude Include="types.h" />
     <ClInclude Include="util.h" />
     <ClInclude Include="variables.h" />
+    <ClInclude Include="block_coin_sprite.h" />
     <ClInclude Include="bounce_sprite.h" />
     <ClInclude Include="bowser_battle.h" />
     <ClInclude Include="camera.h" />
@@ -264,6 +265,10 @@
     <ClInclude Include="overworld_sprite.h" />
     <ClInclude Include="palettes.h" />
     <ClInclude Include="player.h" />
+    <ClInclude Include="score_sprite.h" />
+    <ClInclude Include="scroll_sprites.h" />
+    <ClInclude Include="shooter_sprite.h" />
+    <ClInclude Include="smoke_sprite.h" />
     <ClInclude Include="sprite.h" />
     <ClInclude Include="yoshi.h" />
   </ItemGroup>

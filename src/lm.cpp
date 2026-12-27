@@ -2,6 +2,7 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "variables.h"
+#include "smoke_sprite.h"
 #include "graphics.h"
 #include "io.h"
 #include "mirror.h"
@@ -2338,15 +2339,15 @@ void HackHandleWalljump() {
       if ((counter_local_frames & 7) == 0) {
         v0 = player_facing_direction;
         v1 = 3;
-        while (smoke_spr_spriteid[v1]) {
+        while (SmokeSprite(v1).spriteid()) {
           if ((--v1 & 0x80u) != 0)
             goto LABEL_27;
         }
-        smoke_spr_spriteid[v1] = 3;
+        SmokeSprite(v1).spriteid() = 3;
         static const uint8 kWallKickSmokeXOffs[2] = {12, -2};
-        smoke_spr_xpos_lo[v1] = kWallKickSmokeXOffs[v0] + player_xpos;
-        smoke_spr_ypos_lo[v1] = player_ypos + 16;
-        smoke_spr_timer[v1] = 19;
+        SmokeSprite(v1).xpos_lo() = kWallKickSmokeXOffs[v0] + player_xpos;
+        SmokeSprite(v1).ypos_lo() = player_ypos + 16;
+        SmokeSprite(v1).timer() = 19;
       }
 LABEL_27:
       player_current_pose = 13;
@@ -2374,14 +2375,14 @@ LABEL_27:
   wallkick_flags *= 4;
   wallkick_no_back_timer = 16;
   v4 = 3;
-  while (smoke_spr_spriteid[v4]) {
+  while (SmokeSprite(v4).spriteid()) {
     if ((--v4 & 0x80u) != 0)
       return;
   }
-  smoke_spr_spriteid[v4] = 1;
-  smoke_spr_xpos_lo[v4] = player_xpos;
-  smoke_spr_ypos_lo[v4] = player_ypos + 16;
-  smoke_spr_timer[v4] = 16;
+  SmokeSprite(v4).spriteid() = 1;
+  SmokeSprite(v4).xpos_lo() = player_xpos;
+  SmokeSprite(v4).ypos_lo() = player_ypos + 16;
+  SmokeSprite(v4).timer() = 16;
 }
 
 uint8 LmFunc_ReadLevelInfoByte(const uint8 *p) {

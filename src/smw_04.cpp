@@ -3,6 +3,7 @@
 #include "smw_rtl.h"
 #include "player.h"
 #include "variables.h"
+#include "scroll_sprites.h"
 #include "graphics.h"
 #include "io.h"
 #include "mirror.h"
@@ -660,7 +661,7 @@ uint8 DrawOverworldPlayer_DrawCurrentPlayer(uint8 k_in, uint8 j, PointU8 pt, uin
 
 void GameMode0C_LoadOverworld_048D91() {  // 048d91
   flag_change_submap_music_on_player_switch = 0;
-  LOBYTE(get_PointU16(l1_l2_scroll_spr_sub_pos, 0)->x) = 15;
+  LOBYTE(get_PointU16(scroll_sprites.sub_pos(), 0)->x) = 15;
   int8 v0; v0 = 2;
   if (LOBYTE(overworld.players_animation()[0]) == 18 || (overworld.players_animation()[0] & 8) != 0)
     v0 = 10;
@@ -897,7 +898,7 @@ LABEL_18:;
     misc_exit_level_action = 0;
     LOBYTE(v10) = io.controller_press1() & 0xF;
     if ((io.controller_press1() & 0xF) == 0) {
-      PointU16 *v11 = get_PointU16(l1_l2_scroll_spr_sub_pos, 0);
+      PointU16 *v11 = get_PointU16(scroll_sprites.sub_pos(), 0);
       if ((int8)--LOBYTE(v11->x) < 0) {
         LOBYTE(v11->x) = 0;
         *((uint8 *)overworld.players_animation() + (((uint8)player.current_characterx4() >> 1) & 2)) =
@@ -964,9 +965,9 @@ LABEL_62:;
         r0w = j;
         int v28; v28 = (uint16)((v26 >> 1) & 2) >> 1;
         overworld.players_animation()[v28] = j | overworld.players_animation()[v28] & 8;
-        get_PointU16(l1_l2_scroll_spr_sub_pos, 0)->x = 15;
+        get_PointU16(scroll_sprites.sub_pos(), 0)->x = 15;
         ++*(uint16 *)&pointer_current_overworld_process;
-        *(uint16 *)l1_l2_scroll_spr_timer = 0;
+        *(uint16 *)scroll_sprites.timer() = 0;
         goto LABEL_63;
       }
     }
@@ -1066,7 +1067,7 @@ void OwProcess04_PlayerIsMoving() {  // 04945d
       v9 = 2;
     if ((v9 ? r2w : r0w))
       break;
-    if (*(uint16 *)l1_l2_scroll_spr_timer) {
+    if (*(uint16 *)scroll_sprites.timer()) {
       overworld.process_hardcoded_path_flag() = 0;
       PointU16 *pt; pt = get_PointU16(overworld.players_grid_aligned_pos(), player.current_characterx4());
       uint16 r0w = pt->x;
@@ -1159,7 +1160,7 @@ LABEL_42:
         int v22; v22 = (uint16)((player.current_characterx4() >> 1) & 2) >> 1;
         overworld.players_animation()[v22] = overworld.players_animation()[v22] & 0xF7;
       }
-      *(uint16 *)l1_l2_scroll_spr_timer = 1;
+      *(uint16 *)scroll_sprites.timer() = 1;
       if (overworld.tile_player_is_standing_on() != 95 && overworld.tile_player_is_standing_on() != 91 && overworld.tile_player_is_standing_on() != 130) {
         *(uint16 *)&io.sound_ch3() = 35;
       }

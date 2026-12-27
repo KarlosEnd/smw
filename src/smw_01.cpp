@@ -7,6 +7,7 @@
 #include "ext_sprite.h"
 #include "cluster_sprite.h"
 #include "variables.h"
+#include "smoke_sprite.h"
 #include "graphics.h"
 #include "io.h"
 #include "mirror.h"
@@ -775,14 +776,14 @@ void SpawnNormalSpriteTurnAroundSmoke(uint8 k) {  // 01804e
 void SpawnNormalSpriteTurnAroundSmoke_Entry2(uint8 k, uint8 r0, uint8 r1) {  // 018063
   if (!CheckIfNormalSpriteOffScreen(k)) {
     uint8 j = 3;
-    while (smoke_spr_spriteid[j]) {
+    while (SmokeSprite(j).spriteid()) {
       if ((--j & 0x80) != 0)
         return;
     }
-    smoke_spr_spriteid[j] = 3;
-    smoke_spr_xpos_lo[j] = r0 + Sprite(k).xpos_lo();
-    smoke_spr_ypos_lo[j] = r1 + Sprite(k).ypos_lo();
-    smoke_spr_timer[j] = 19;
+    SmokeSprite(j).spriteid() = 3;
+    SmokeSprite(j).xpos_lo() = r0 + Sprite(k).xpos_lo();
+    SmokeSprite(j).ypos_lo() = r1 + Sprite(k).ypos_lo();
+    SmokeSprite(j).timer() = 19;
   }
 }
 
@@ -3652,32 +3653,32 @@ void SpawnContactEffectFromSide(uint8 k) {  // 01ab6f
 void SpawnContactEffectFromSide_NoKickSound(uint8 k) {  // 01ab72
   if (!CheckIfNormalSpriteOffScreen(k)) {
     uint8 j = 3;
-    while (smoke_spr_spriteid[j]) {
+    while (SmokeSprite(j).spriteid()) {
       if ((--j & 0x80) != 0) {
         ++j;
         break;
       }
     }
-    smoke_spr_spriteid[j] = 2;
-    smoke_spr_xpos_lo[j] = Sprite(k).xpos_lo();
-    smoke_spr_ypos_lo[j] = Sprite(k).ypos_lo();
-    smoke_spr_timer[j] = 8;
+    SmokeSprite(j).spriteid() = 2;
+    SmokeSprite(j).xpos_lo() = Sprite(k).xpos_lo();
+    SmokeSprite(j).ypos_lo() = Sprite(k).ypos_lo();
+    SmokeSprite(j).timer() = 8;
   }
 }
 
 void SpawnContactEffectFromAbove(uint8 k) {  // 01ab99
   if (!CheckIfNormalSpriteOffScreen(k)) {
     uint8 j = 3;
-    while (smoke_spr_spriteid[j]) {
+    while (SmokeSprite(j).spriteid()) {
       if ((--j & 0x80) != 0) {
         ++j;
         break;
       }
     }
-    smoke_spr_spriteid[j] = 2;
-    smoke_spr_xpos_lo[j] = player.xpos();
-    smoke_spr_ypos_lo[j] = player.ypos() + (player.riding_yoshi_flag() ? 30 : 20);
-    smoke_spr_timer[j] = 8;
+    SmokeSprite(j).spriteid() = 2;
+    SmokeSprite(j).xpos_lo() = player.xpos();
+    SmokeSprite(j).ypos_lo() = player.ypos() + (player.riding_yoshi_flag() ? 30 : 20);
+    SmokeSprite(j).timer() = 8;
   }
 }
 
@@ -4927,14 +4928,14 @@ void Spr020_Magic_Draw(uint8 k) {  // 01bcf0
 
 void Spr020_Magic_01BD98(uint8 k) {  // 01bd98
   uint8 v1; v1 = 3;
-  while (smoke_spr_spriteid[v1]) {
+  while (SmokeSprite(v1).spriteid()) {
     if ((--v1 & 0x80) != 0)
       return;
   }
-  smoke_spr_spriteid[v1] = 1;
-  smoke_spr_xpos_lo[v1] = Sprite(k).xpos_lo();
-  smoke_spr_ypos_lo[v1] = Sprite(k).ypos_lo();
-  smoke_spr_timer[v1] = 27;
+  SmokeSprite(v1).spriteid() = 1;
+  SmokeSprite(v1).xpos_lo() = Sprite(k).xpos_lo();
+  SmokeSprite(v1).ypos_lo() = Sprite(k).ypos_lo();
+  SmokeSprite(v1).timer() = 27;
 }
 
 void Spr01F_MagiKoopa_Init(uint8 k) {  // 01bdb8
@@ -5475,14 +5476,14 @@ void SprXXX_PowerUps_01C4BF(uint8 k) {  // 01c4bf
 
 void SprXXX_PowerUps_01C4F0(uint8 k) {  // 01c4f0
   uint8 v1; v1 = 3;
-  while (smoke_spr_spriteid[v1]) {
+  while (SmokeSprite(v1).spriteid()) {
     if ((--v1 & 0x80) != 0)
       return;
   }
-  smoke_spr_spriteid[v1] = 5;
-  smoke_spr_xpos_lo[v1] = Sprite(k).xpos_lo();
-  smoke_spr_ypos_lo[v1] = Sprite(k).ypos_lo();
-  smoke_spr_timer[v1] = 16;
+  SmokeSprite(v1).spriteid() = 5;
+  SmokeSprite(v1).xpos_lo() = Sprite(k).xpos_lo();
+  SmokeSprite(v1).ypos_lo() = Sprite(k).ypos_lo();
+  SmokeSprite(v1).timer() = 16;
 }
 
 void SprXXX_PowerUps_01C538(uint8 k, uint8 a) {  // 01c538
@@ -5535,7 +5536,7 @@ void SprXXX_PowerUps_01C5AE() {  // 01c5ae
     player.current_state() = 3;
     player.anim_timer() = 24;
     uint8 v0; v0 = 3;
-    while (smoke_spr_spriteid[v0]) {
+    while (SmokeSprite(v0).spriteid()) {
       if ((--v0 & 0x80) != 0) {
         if ((--smoke_spr_slot_to_overwrite_when_slots_full & 0x80) != 0)
           smoke_spr_slot_to_overwrite_when_slots_full = 3;
@@ -5543,10 +5544,10 @@ void SprXXX_PowerUps_01C5AE() {  // 01c5ae
         break;
       }
     }
-    smoke_spr_spriteid[v0] = -127;
-    smoke_spr_timer[v0] = 27;
-    smoke_spr_ypos_lo[v0] = player.ypos() + 8;
-    smoke_spr_xpos_lo[v0] = player.xpos();
+    SmokeSprite(v0).spriteid() = -127;
+    SmokeSprite(v0).timer() = 27;
+    SmokeSprite(v0).ypos_lo() = player.ypos() + 8;
+    SmokeSprite(v0).xpos_lo() = player.xpos();
   }
 }
 
@@ -6183,10 +6184,10 @@ void Spr029_KoopaKid_MortonRoyLudwig_State04_Dying(uint8 k) {  // 01cfe0
   }
   if (HIBYTE(misc_m7_angle) >= 0xA0) {
     if (!Sprite(k).xoffscreen_flag()) {
-      smoke_spr_spriteid[0] = 1;
-      smoke_spr_xpos_lo[0] = Sprite(k).xpos_lo() - 8;
-      smoke_spr_ypos_lo[0] = Sprite(k).ypos_lo() + 8;
-      smoke_spr_timer[0] = 27;
+      SmokeSprite(0).spriteid() = 1;
+      SmokeSprite(0).xpos_lo() = Sprite(k).xpos_lo() - 8;
+      SmokeSprite(0).ypos_lo() = Sprite(k).ypos_lo() + 8;
+      SmokeSprite(0).timer() = 27;
     }
     Sprite(k).ypos_lo() = -48;
     UpdateMode7SpriteAnimations(k);

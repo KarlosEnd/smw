@@ -15,6 +15,7 @@
 #include "io.h"
 #include "bowser_battle.h"
 #include "mirror.h"
+#include "scroll_sprites.h"
 
 Player_t player;
 LevelLoader_t level;
@@ -26,6 +27,7 @@ Palettes_t palettes;
 Io_t io;
 BowserBattle_t bowserbattle;
 Mirror_t mirror;
+ScrollSprites_t scroll_sprites;
 
 
 const uint8 *ptr_layer1_data;

@@ -5,6 +5,9 @@
 #include "sprite.h"
 #include "ext_sprite.h"
 #include "variables.h"
+#include "score_sprite.h"
+#include "scroll_sprites.h"
+#include "smoke_sprite.h"
 #include "graphics.h"
 #include "io.h"
 #include "mirror.h"
@@ -3530,7 +3533,7 @@ void PlayerState0C_CastleDestructionMoves() {  // 00c6e7
       if ((uint8)player.xpos() < 0x60) {
         if ((uint8)player.ypos() >= 0x4C) {
           io.sound_ch3() = 27;
-          ++l1_l2_scroll_spr_spriteid[0];
+          ++scroll_sprites.spriteid()[0];
           v0 = 76;
           v2 = -12;
           v1 = -64;
@@ -3578,24 +3581,24 @@ LABEL_15:;
       int8 v5; v5 = v4 - 1;
       if (v5 >= 0) {
         if (!v5) {
-          ++l1_l2_scroll_spr_timer[1];
+          ++scroll_sprites.timer()[1];
           goto LABEL_40;
         }
         int8 v6; v6 = v5 - 1;
         if (!v6) {
           io.sound_ch1() = 14;
-          PointU16 *pt; pt = get_PointU16(l1_l2_scroll_spr_speed, 0);
+          PointU16 *pt; pt = get_PointU16(scroll_sprites.speed(), 0);
           ++LOBYTE(pt->x);
           goto LABEL_40;
         }
         int8 v8; v8 = v6 - 1;
         if (!v8) {
-          l1_l2_scroll_spr_timer[1] = -120;
+          scroll_sprites.timer()[1] = -120;
           goto LABEL_40;
         }
         int8 v9; v9 = v8 - 1;
         if (!v9) {
-          LOBYTE(get_PointU16(l1_l2_scroll_spr_speed, 0)->x) = 56;
+          LOBYTE(get_PointU16(scroll_sprites.speed(), 0)->x) = 56;
           LOBYTE(player.xpos()) = player.xpos() & 0xF8;
           goto LABEL_40;
         }
@@ -3606,11 +3609,11 @@ LABEL_15:;
         }
         io.sound_ch3() = 9;
         player.xspeed() = -40;
-        ++l1_l2_scroll_spr_spriteid[0];
+        ++scroll_sprites.spriteid()[0];
       } else if (timer_display_player_pick_up_pose) {
         io.sound_ch1() = 9;
       }
-      ++l1_l2_scroll_spr_spriteid[0];
+      ++scroll_sprites.spriteid()[0];
     } else {
       io.controller_hold1() = v10;
       io.controller_press1() = v10 & 0xBF;
@@ -5186,10 +5189,10 @@ void HandlePlayerLevelColl_00E9C8(uint8 j, uint8 sign) {  // 00e9c8
   if (sign) {
     if (!flag_layer1_horiz_scroll_level_setting) {
       player.blocked_flags() |= 0x80;
-      uint8 r0; r0 = get_PointU16(l1_l2_scroll_spr_speed, 0)->x >> 4;
+      uint8 r0; r0 = get_PointU16(scroll_sprites.speed(), 0)->x >> 4;
       if (((kHandlePlayerLevelColl_DATA_00E90D[j + 1] ^ (r0 - player.xspeed())) & 0x80) == 0) {
         player.xspeed() = r0;
-        player.sub_xpos() = get_PointU16(l1_l2_scroll_spr_sub_pos, 0)->x;
+        player.sub_xpos() = get_PointU16(scroll_sprites.sub_pos(), 0)->x;
       }
     }
     player.blocked_flags() |= kHandlePlayerLevelColl_DATA_00E90A[j];
@@ -5999,11 +6002,11 @@ void SpawnScoreSpriteAtPlayerPosition_LakituEntry() {  // 00f388
 
 void SpawnScoreSpriteAtPlayerPosition(uint8 a) {  // 00f38a
   uint8 v1; v1 = CheckAvailableScoreSpriteSlot();
-  score_spr_spriteid[v1] = a;
-  SetHiLo(&score_spr_xpos_hi[v1], &score_spr_xpos_lo[v1], player.xpos());
-  SetHiLo(&score_spr_ypos_hi[v1], &score_spr_ypos_lo[v1], player.ypos());
-  score_spr_yspeed[v1] = 48;
-  score_spr_layer_index[v1] = 0;
+  ScoreSprite(v1).spriteid() = a;
+  SetHiLo(&ScoreSprite(v1).xpos_hi(), &ScoreSprite(v1).xpos_lo(), player.xpos());
+  SetHiLo(&ScoreSprite(v1).ypos_hi(), &ScoreSprite(v1).ypos_lo(), player.ypos());
+  ScoreSprite(v1).yspeed() = 48;
+  ScoreSprite(v1).layer_index() = 0;
 }
 
 void RunPlayerBlockCode_CheckIfEnteringHorizontalPipe(uint8 k, uint8 j, uint8 a) {  // 00f3c4
@@ -6541,14 +6544,14 @@ LABEL_11:
   Sprite(j).decrementing_table154c() = 32;
   io.sound_ch1() = 12;
   uint8 v4; v4 = 3;
-  while (smoke_spr_spriteid[v4]) {
+  while (SmokeSprite(v4).spriteid()) {
     if ((--v4 & 0x80) != 0)
       return;
   }
-  smoke_spr_spriteid[v4] = 1;
-  smoke_spr_ypos_lo[v4] = Sprite(j).ypos_lo();
-  smoke_spr_xpos_lo[v4] = Sprite(j).xpos_lo();
-  smoke_spr_timer[v4] = 27;
+  SmokeSprite(v4).spriteid() = 1;
+  SmokeSprite(v4).ypos_lo() = Sprite(j).ypos_lo();
+  SmokeSprite(v4).xpos_lo() = Sprite(j).xpos_lo();
+  SmokeSprite(v4).timer() = 27;
 }
 
 void SprStatus06_GoalCoins(uint8 k) {  // 00fbb4
@@ -6660,18 +6663,18 @@ void SpawnPlayerBreathBubble() {  // 00fd08
 void SpawnGlitterEffectForCoin() {  // 00fd5a
   if (!(HIBYTE(player.on_screen_pos_y()) | HIBYTE(player.on_screen_pos_x()))) {
     uint8 v0; v0 = 3;
-    while (smoke_spr_spriteid[v0]) {
+    while (SmokeSprite(v0).spriteid()) {
       if ((--v0 & 0x80) != 0)
         return;
     }
-    smoke_spr_spriteid[v0] = 5;
-    smoke_spr_xpos_lo[v0] = level.xpos() & 0xF0;
-    smoke_spr_ypos_lo[v0] = level.ypos() & 0xF0;
+    SmokeSprite(v0).spriteid() = 5;
+    SmokeSprite(v0).xpos_lo() = level.xpos() & 0xF0;
+    SmokeSprite(v0).ypos_lo() = level.ypos() & 0xF0;
     if ((uint8)misc_current_layer_being_processed) {
-      smoke_spr_xpos_lo[v0] = (level.xpos() - misc_second_level_layer_xpos) & 0xF0;
-      smoke_spr_ypos_lo[v0] = (level.ypos() - misc_second_level_layer_ypos) & 0xF0;
+      SmokeSprite(v0).xpos_lo() = (level.xpos() - misc_second_level_layer_xpos) & 0xF0;
+      SmokeSprite(v0).ypos_lo() = (level.ypos() - misc_second_level_layer_ypos) & 0xF0;
     }
-    smoke_spr_timer[v0] = 16;
+    SmokeSprite(v0).timer() = 16;
   }
 }
 
@@ -6717,7 +6720,7 @@ void SpawnPlayerTurnAroundSmoke() {  // 00fe4a
         counter_global_frames & 3) &&
       ((io.controller_hold1() & 4) == 0 || (uint8)(player.xspeed() + 8) >= 0x10)) {
     uint8 v0; v0 = 3;
-    while (smoke_spr_spriteid[v0]) {
+    while (SmokeSprite(v0).spriteid()) {
       if (!--v0)
         return;
     }
@@ -6726,10 +6729,10 @@ void SpawnPlayerTurnAroundSmoke() {  // 00fe4a
 }
 
 void SpawnPlayerTurnAroundSmoke_00FE72(uint8 j) {  // 00fe72
-  smoke_spr_spriteid[j] = 3;
-  smoke_spr_xpos_lo[j] = player.xpos() + 4;
-  smoke_spr_ypos_lo[j] = player.ypos() + 26 + (player.riding_yoshi_flag() ? 16 : 0);
-  smoke_spr_timer[j] = 19;
+  SmokeSprite(j).spriteid() = 3;
+  SmokeSprite(j).xpos_lo() = player.xpos() + 4;
+  SmokeSprite(j).ypos_lo() = player.ypos() + 26 + (player.riding_yoshi_flag() ? 16 : 0);
+  SmokeSprite(j).timer() = 19;
 }
 
 void SpawnPlayerFireball() {  // 00fea8

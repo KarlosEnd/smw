@@ -5,6 +5,7 @@
 #include "sprite.h"
 #include "ext_sprite.h"
 #include "variables.h"
+#include "smoke_sprite.h"
 #include "bowser_battle.h"
 #include "graphics.h"
 #include "io.h"
@@ -1032,14 +1033,14 @@ void Spr0BD_SlidingNakedBlueKoopa_0389FF(uint8 k) {  // 0389ff
       uint8 r1; r1 = 10;
       if (!CheckIfNormalSpriteOffScreen(k)) {
         uint8 v1; v1 = 3;
-        while (smoke_spr_spriteid[v1]) {
+        while (SmokeSprite(v1).spriteid()) {
           if ((--v1 & 0x80) != 0)
             return;
         }
-        smoke_spr_spriteid[v1] = 3;
-        smoke_spr_xpos_lo[v1] = r0 + Sprite(k).xpos_lo();
-        smoke_spr_ypos_lo[v1] = r1 + Sprite(k).ypos_lo();
-        smoke_spr_timer[v1] = 19;
+        SmokeSprite(v1).spriteid() = 3;
+        SmokeSprite(v1).xpos_lo() = r0 + Sprite(k).xpos_lo();
+        SmokeSprite(v1).ypos_lo() = r1 + Sprite(k).ypos_lo();
+        SmokeSprite(v1).timer() = 19;
       }
     }
   }
