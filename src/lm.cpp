@@ -2,10 +2,12 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "variables.h"
+#include "camera.h"
 #include "assets/smw_assets.h"
 #include "snes/ppu.h"
 #include "level.h"
 #include "overworld.h"
+#include "game_modes.h"
 
 void LmHook_InitExanimForLevel(void) {
   if (!HAS_LM_FEATURE(kLmFeature_Exanim))
@@ -539,7 +541,7 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
   if (!(misc_level_layout_flags & 1)) {
     r6 = lm_level_height - 0xf0 + (extra_flags_and_horiz_level_mode & 0x40 ? 15 : 0);
   } else {
-    r6 = (uint8)(camera_last_screen_vert - 1) << 8;
+    r6 = (uint8)(camera.last_screen_vert() - 1) << 8;
   }
   mirror_current_layer2_xpos = 0;
 
@@ -584,11 +586,11 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
       endif_8:
         a -= 0xe;
         if (a < mirror_current_layer2_ypos) {
-          camera_layer2_ypos_relative_to_layer1 = ((uint16)((mirror_current_layer2_ypos - a) * 16) >> kShifts[kk - 1]);
+          camera.layer2_ypos_relative_to_layer1() = ((uint16)((mirror_current_layer2_ypos - a) * 16) >> kShifts[kk - 1]);
         } else {
-          camera_layer2_ypos_relative_to_layer1 = -(((uint16)((a - mirror_current_layer2_ypos) * 16) >> kShifts[kk - 1]));
+          camera.layer2_ypos_relative_to_layer1() = -(((uint16)((a - mirror_current_layer2_ypos) * 16) >> kShifts[kk - 1]));
         }
-        mirror_current_layer2_ypos = (mirror_current_layer1_ypos >> kShifts[kk - 1]) + camera_layer2_ypos_relative_to_layer1;
+        mirror_current_layer2_ypos = (mirror_current_layer1_ypos >> kShifts[kk - 1]) + camera.layer2_ypos_relative_to_layer1();
       } else {
         mirror_current_layer2_ypos = k * 16;
       }
@@ -596,7 +598,7 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
       k -= 0xe;
       if (kk) {
         mirror_current_layer2_ypos = k << kShifts[kk - 1];
-        a = camera_last_screen_vert * 16 - 2;
+        a = camera.last_screen_vert() * 16 - 2;
         goto endif_8;
       } else {
         mirror_current_layer2_ypos = k * 16;
@@ -614,7 +616,7 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
       k = (k & 0xf0) + mirror_current_layer1_ypos;
     }
     mirror_current_layer2_ypos = k;
-    camera_layer2_ypos_relative_to_layer1 = -(mirror_current_layer1_ypos >> kShifts[kk - 1]) + mirror_current_layer2_ypos;
+    camera.layer2_ypos_relative_to_layer1() = -(mirror_current_layer1_ypos >> kShifts[kk - 1]) + mirror_current_layer2_ypos;
   }
 }
 
@@ -648,7 +650,7 @@ void LmHook_UploadLevelAnimations(void) {
 }
 
 bool LmHook_GameMode11_LoadSublevel(void) {
-  camera_last_screen_horiz = (ptr_layer1_data[0] & 0x1f) + 1;
+  camera.last_screen_horiz() = (ptr_layer1_data[0] & 0x1f) + 1;
   uint8 a = lm_var13CD;
   lm_var13CD = 0;
   if (a & 0x40) {
@@ -700,7 +702,7 @@ uint8 LmHook_HandleVerticalSubScreenCrossingForCurrentObject(void) {
 }
 
 void LmHook_UploadLevelLayer1And2Tilemaps(void) {
-  if (misc_game_mode == 1) {
+  if (misc_game_mode == static_cast<uint8>(GameMode::ShowNintendoPresents)) {
     lm_vram_upload_enable_0 = 0;
     lm_vram_upload_enable_6 = 0;
     lm_vram_upload_enable_12 = 0;
@@ -708,7 +710,7 @@ void LmHook_UploadLevelLayer1And2Tilemaps(void) {
     return;
   }
 
-  if (misc_game_mode >= 0x20) {
+  if (misc_game_mode >= static_cast<uint8>(GameMode::FadeOutYoshisHouse)) {
     UploadLevelLayer1And2Tilemaps();
     return;
   }
@@ -1351,14 +1353,14 @@ static FuncV *const kLmFunc_UpdateTilemapD[32] = {
 };
 
 void LmHook_BufferTilemap_L1(void) {
-  if (misc_game_mode >= 0x20)
+  if (misc_game_mode >= static_cast<uint8>(GameMode::FadeOutYoshisHouse))
     BufferScrollingTiles_Layer1_Init();
   else
     kLmHook_BufferTilemap_L1[misc_level_mode_setting]();
 }
 
 void LmHook_BufferTilemap_L2(void) {
-  if (misc_game_mode >= 0x20)
+  if (misc_game_mode >= static_cast<uint8>(GameMode::FadeOutYoshisHouse))
     BufferScrollingTiles_Layer2_Init();
   else
     kLmHook_BufferTilemap_L2[misc_level_mode_setting]();
@@ -1775,7 +1777,7 @@ void LmHook_HandleStandardLevelCameraScrollB(void) {
   if (flag_layer2_horiz_scroll_level_setting != 0)
     mirror_current_layer2_xpos = mirror_current_layer1_xpos >> kShifts[flag_layer2_horiz_scroll_level_setting - 1];
   if (flag_layer2_vert_scroll_level_setting != 0)
-    mirror_current_layer2_ypos = (mirror_current_layer1_ypos >> kShifts[flag_layer2_vert_scroll_level_setting - 1]) + camera_layer2_ypos_relative_to_layer1;
+    mirror_current_layer2_ypos = (mirror_current_layer1_ypos >> kShifts[flag_layer2_vert_scroll_level_setting - 1]) + camera.layer2_ypos_relative_to_layer1();
 }
 
 void LmHook_HandleStandardLevelCameraScrollC(void) {
@@ -1807,7 +1809,10 @@ uint16 LmHook_HandleStandardLevelCameraScrollG(uint16 r2, uint16 r4) {
 uint16 LmHook_LoadStripeImage(uint16 r3) {
   uint16 r9, r11;
 
-  if (misc_game_mode != 20 && misc_game_mode != 7 && misc_game_mode != 19 && misc_game_mode != 5)
+  if (misc_game_mode != static_cast<uint8>(GameMode::InLevel) &&
+      misc_game_mode != static_cast<uint8>(GameMode::TitleScreenDemo) &&
+      misc_game_mode != static_cast<uint8>(GameMode::FadeInLevel) &&
+      misc_game_mode != static_cast<uint8>(GameMode::ShowTitleScreen))
     return r3; // Org code
 
   if ((r3 & 0x7000) != 0x2000) {
@@ -2216,7 +2221,7 @@ int LmHook_LoadLevelInfo_E(uint16 k, uint16 lvl, uint8 r0, uint8 r1) {
     HIBYTE(player_ypos) = r2 & 0x3F;
   }
   if ((r2 & 0x80) != 0) {
-    misc_game_mode = 12;
+    misc_game_mode = static_cast<uint8>(GameMode::LoadOverworld);
     mirror_screen_display_register = 0;
     misc_mosaic_direction = 0;
     mirror_mosaic_size_and_bgenable = 0;
@@ -2354,7 +2359,7 @@ LABEL_27:
     ++player_spin_jump_flag;
     io_sound_ch3 = 4;
   }
-  ++camera_bounce_off_spring_flag;
+  ++camera.bounce_off_spring_flag();
   io_sound_ch1 = 1;
   player_in_air_flag = 11;
   player_yspeed = -72;

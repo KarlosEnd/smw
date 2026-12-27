@@ -4,6 +4,7 @@
 #include "entity.h"
 #include "snes/snes.h"
 #include "variables.h"
+#include "overworld_sprite.h"
 #include "funcs.h"
 #include "assets/smw_assets.h"
 
@@ -105,7 +106,7 @@ uint32 PatchBugs_SMW1(void) {
       return 0xCC34;
     }
   } else if (FixBugHook(0x04FC00)) {  // OWSpr06_KoopaKid uninited Y
-    g_cpu->y = owspr_table0df5[(uint8)g_cpu->x];
+    g_cpu->y = OverworldSprite((uint8)g_cpu->x).table0df5();
   } else if (FixBugHook(0x03B830)) {  //  CheckPlayerPositionRelativeToSprite_Y in bank 3 writes to R15 instead of R14
     g_ram[0xe] = g_cpu->a;
     return 0x3b832;

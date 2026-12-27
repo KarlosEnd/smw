@@ -8,10 +8,14 @@
 #include "player.h"
 #include "level.h"
 #include "overworld.h"
+#include "camera.h"
+#include "yoshi.h"
 
 Player_t player;
 LevelLoader_t level;
 Overworld_t overworld;
+Camera_t camera;
+Yoshi_t yoshi;
 
 
 const uint8 *ptr_layer1_data;

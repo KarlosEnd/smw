@@ -5,6 +5,9 @@
 #include "sprite.h"
 #include "ext_sprite.h"
 #include "variables.h"
+#include "camera.h"
+#include "yoshi.h"
+#include "minor_ext_sprite.h"
 #include "assets/smw_assets.h"
 #include "level.h"
 #include "overworld.h"
@@ -1375,7 +1378,7 @@ void SprXXX_ReflectingEnemy_ReflectingPodobooDraw(uint8 k) {  // 038ff2
 
 void SprXXX_ReflectingEnemy_SpawnTrailingBoo(uint8 k) {  // 039020
   uint8 v1; v1 = 11;
-  while (mextspr_spriteid[v1]) {
+  while (MinorExtSprite(v1).spriteid()) {
     if ((--v1 & 0x80) != 0) {
       if ((--mextspr_slot_to_overwrite_when_slots_full & 0x80) != 0)
         mextspr_slot_to_overwrite_when_slots_full = 11;
@@ -1383,11 +1386,11 @@ void SprXXX_ReflectingEnemy_SpawnTrailingBoo(uint8 k) {  // 039020
       break;
     }
   }
-  mextspr_spriteid[v1] = 10;
-  SetHiLo(&mextspr_xpos_hi[v1], &mextspr_xpos_lo[v1], GetSprXPos(k));
-  SetHiLo(&mextspr_ypos_hi[v1], &mextspr_ypos_lo[v1], GetSprYPos(k));
-  mextspr_timer[v1] = 48;
-  mextspr_xspeed[v1] = Sprite(k).xspeed();
+  MinorExtSprite(v1).spriteid() = 10;
+  SetHiLo(&MinorExtSprite(v1).xpos_hi(), &MinorExtSprite(v1).xpos_lo(), GetSprXPos(k));
+  SetHiLo(&MinorExtSprite(v1).ypos_hi(), &MinorExtSprite(v1).ypos_lo(), GetSprYPos(k));
+  MinorExtSprite(v1).timer() = 48;
+  MinorExtSprite(v1).xspeed() = Sprite(k).xspeed();
 }
 
 void Spr0AE_FishinBoo(uint8 k) {  // 039065
@@ -2946,16 +2949,16 @@ void Spr07C_PrincessPeach_FloatingDown(uint8 k) {  // 03ad37
   }
   if ((counter_global_frames & 7) == 0) {
     uint8 j = 11;
-    while (mextspr_spriteid[j]) {
+    while (MinorExtSprite(j).spriteid()) {
       if ((--j & 0x80) != 0)
         return;
     }
-    mextspr_spriteid[j] = 5;
+    MinorExtSprite(j).spriteid() = 5;
     uint8 r = GetRand();
-    SetHiLo(&mextspr_xpos_hi[j], &mextspr_xpos_lo[j], GetSprXPos(k) + (r & 0x1F) - 8);
-    SetHiLo(&mextspr_ypos_hi[j], &mextspr_ypos_lo[j], GetSprYPos(k) + (misc_random_byte2 & 0x1F));
-    mextspr_yspeed[j] = 0;
-    mextspr_timer[j] = 23;
+    SetHiLo(&MinorExtSprite(j).xpos_hi(), &MinorExtSprite(j).xpos_lo(), GetSprXPos(k) + (r & 0x1F) - 8);
+    SetHiLo(&MinorExtSprite(j).ypos_hi(), &MinorExtSprite(j).ypos_lo(), GetSprYPos(k) + (misc_random_byte2 & 0x1F));
+    MinorExtSprite(j).yspeed() = 0;
+    MinorExtSprite(j).timer() = 23;
   }
 }
 
@@ -3532,8 +3535,8 @@ void CheckIfBabyYoshiCanEatNormalSprite1(uint8 k) {  // 03c02f
   bool v3; v3 = v5 >= 5;
   if (v5 == 5) {
 LABEL_6:
-    yoshi_swallow_timer = 0;
-    yoshi_yoshi_has_wings = 0;
+    yoshi.swallow_timer() = 0;
+    yoshi.yoshi_has_wings() = 0;
     Sprite(k).spriteid() = 53;
     Sprite(k).current_status() = 8;
     io_sound_ch3 = 31;
@@ -4417,7 +4420,7 @@ void InitializeMode7TilemapsAndPalettes(uint8 k) {  // 03dd7d
     misc_m7_angle = 0x1414;
   }
   misc_screens_in_lvl = -1;
-  camera_last_screen_horiz = 0;
+  camera.last_screen_horiz() = 0;
   uint8 v1; v1 = kInitializeMode7TilemapsAndPalettes_GFXFile[misc_currently_active_boss];
   const uint8 *p0 = (const uint8 *)kInitializeMode7TilemapsAndPalettes_Pals[misc_currently_active_boss];
   for (uint8 i = 11; (i & 0x80) == 0; --i)

@@ -4,10 +4,12 @@
 #include "player.h"
 #include "sprite.h"
 #include "variables.h"
+#include "camera.h"
 #include "assets/smw_assets.h"
 #include "snes/snes.h"
 #include "level.h"
 #include "overworld.h"
+#include "game_modes.h"
 void (*kBufferScrollingTiles_Layer1_Main_PtrsLong058823[32])(void) = {
     &BufferScrollingTiles_Layer1,
     &BufferScrollingTiles_Layer1,
@@ -342,36 +344,36 @@ void LoadSublevel() {  // 05801e
   }
   level.screen_to_place_current_object() = 0;
   BeginLoadingLevelData();
-  if (sign8(misc_game_mode - 34))
+  if (sign8(misc_game_mode - static_cast<uint8>(GameMode::FadeInEnemyRollcall)))
     LoadSublevel_02A751();
 }
 
 void InitializeLevelLayer1And2Tilemaps() {  // 05809e
   level.screen_to_place_current_object() = 0;
-  camera_xy_layer1_vramupd_left_up = -1;
-  camera_xy_layer1_vramupd_right_down = -1;
+  camera.xy_layer1_vramupd_left_up() = -1;
+  camera.xy_layer1_vramupd_right_down() = -1;
   if (g_lunar_magic)
     LmHook_InitializeLevelLayer1And2Tilemaps();
   CalculateRowOrColumnOfTilemapToUpdate();
-  camera_layer1_row_column_to_update_right_down = camera_layer1_row_column_to_update_left_up;
-  camera_layer2_row_column_to_update_right_down = camera_layer2_row_column_to_update_left_up;
-  *(uint16 *)&camera_layer1_scrolling_direction = 514;
+  camera.layer1_row_column_to_update_right_down() = camera.layer1_row_column_to_update_left_up();
+  camera.layer2_row_column_to_update_right_down() = camera.layer2_row_column_to_update_left_up();
+  *(uint16 *)&camera.layer1_scrolling_direction() = 514;
   do {
     if (g_lunar_magic) {
       LmHook_BufferTilemap_L1();
       LmHook_BufferTilemap_L2();
       LmHook_UploadLevelLayer1And2Tilemaps();
-      ++camera_layer1_row_column_to_update_right_down;
-      ++camera_layer2_row_column_to_update_right_down;
+      ++camera.layer1_row_column_to_update_right_down();
+      ++camera.layer2_row_column_to_update_right_down();
     } else {
       BufferScrollingTiles_Layer1_Init();
       BufferScrollingTiles_Layer2_Init();
       UploadLevelLayer1And2Tilemaps();
-      ++camera_layer1_row_column_to_update_right_down;
-      ++camera_layer2_row_column_to_update_right_down;
+      ++camera.layer1_row_column_to_update_right_down();
+      ++camera.layer2_row_column_to_update_right_down();
       uint16 v0; v0 = 614;
       uint16 R0_W = 7;
-      uint16 v1; v1 = kCalculateRowOrColumnOfTilemapToUpdate_PipeMap16Ptrs[(camera_layer1_row_column_to_update_right_down >> 4) & 3];
+      uint16 v1; v1 = kCalculateRowOrColumnOfTilemapToUpdate_PipeMap16Ptrs[(camera.layer1_row_column_to_update_right_down() >> 4) & 3];
       do {
         pointer_map16_tiles[v0 >> 1] = v1;
         v0 += 2;
@@ -386,10 +388,10 @@ void InitializeLevelLayer1And2Tilemaps() {  // 05809e
   uint8 v3; v3 = mirror_sub_screen_layers;
   RtlPpuWrite(TS, mirror_sub_screen_layers);
   RtlPpuWrite(TSW, v3);
-  camera_xy_layer1_vramupd_left_up = -1;
-  camera_xy_layer1_vramupd_right_down = -1;
-  camera_xy_layer2_vramupd_left_up = -1;
-  camera_xy_layer2_vramupd_right_down = -1;
+  camera.xy_layer1_vramupd_left_up() = -1;
+  camera.xy_layer1_vramupd_right_down() = -1;
+  camera.xy_layer2_vramupd_left_up() = -1;
+  camera.xy_layer2_vramupd_right_down() = -1;
 }
 
 void BufferBGTilemap(uint8 *r13) {  // 058126
@@ -578,14 +580,14 @@ void LoadLevelHeader() {  // 0584e3
     v2 = misc_screens_in_lvl;
     v1 = 1;
   }
-  camera_last_screen_horiz = v1;
-  camera_last_screen_vert = v2;
+  camera.last_screen_horiz() = v1;
+  camera.last_screen_vert() = v2;
   misc_background_color_setting = hdr[1] >> 5;
   uint8 r0; r0 = hdr[2];
   graphics_level_sprite_graphics_setting = r0 & 0xF;
   uint8 v3; v3 = kLoadLevelHeader_LevelMusicTable[(r0 >> 4) & 7];
   if (HAS_LM_FEATURE(kLmFeature_MusicRegTweak)) {
-    if (misc_game_mode >= 7)
+    if (misc_game_mode >= static_cast<uint8>(GameMode::TitleScreenDemo))
       misc_music_register_backup = v3;
   } else {
     if ((misc_music_register_backup & 0x80) != 0)
@@ -669,51 +671,51 @@ void CheckIfLevelTilemapsNeedScrollUpdate() {  // 0586f1
   }
 
   if ((misc_level_layout_flags & 1) != 0) {
-    v0 = camera_layer1_scrolling_direction;
+    v0 = camera.layer1_scrolling_direction();
     v1 = mirror_current_layer1_ypos & 0xFFF0;
     if ((mirror_current_layer1_ypos & 0xFFF0) !=
-        *(uint16 *)((int8 *)&camera_xy_layer1_vramupd_left_up + camera_layer1_scrolling_direction)) {
+        *(uint16 *)((int8 *)&camera.xy_layer1_vramupd_left_up() + camera.layer1_scrolling_direction())) {
 LABEL_5:
-      *(uint16 *)((int8 *)&camera_xy_layer1_vramupd_left_up + v0) = v1;
-      *(uint16 *)((int8 *)&camera_xy_layer1_vramupd_left_up + (v0 ^ 2)) = -1;
+      *(uint16 *)((int8 *)&camera.xy_layer1_vramupd_left_up() + v0) = v1;
+      *(uint16 *)((int8 *)&camera.xy_layer1_vramupd_left_up() + (v0 ^ 2)) = -1;
       BufferScrollingTiles_Layer1_Main();
       return;
     }
   } else {
-    v0 = camera_layer1_scrolling_direction;
+    v0 = camera.layer1_scrolling_direction();
     v1 = mirror_current_layer1_xpos & 0xFFF0;
     if ((mirror_current_layer1_xpos & 0xFFF0) !=
-        *(uint16 *)((int8 *)&camera_xy_layer1_vramupd_left_up + camera_layer1_scrolling_direction))
+        *(uint16 *)((int8 *)&camera.xy_layer1_vramupd_left_up() + camera.layer1_scrolling_direction()))
       goto LABEL_5;
   }
   if ((misc_level_layout_flags & 2) != 0) {
-    v2 = camera_layer2_scrolling_direction;
+    v2 = camera.layer2_scrolling_direction();
     v3 = mirror_current_layer2_ypos & 0xFFF0;
     if ((mirror_current_layer2_ypos & 0xFFF0) ==
-        *(uint16 *)((int8 *)&camera_xy_layer2_vramupd_left_up + camera_layer2_scrolling_direction))
+        *(uint16 *)((int8 *)&camera.xy_layer2_vramupd_left_up() + camera.layer2_scrolling_direction()))
       return;
   } else {
-    v2 = camera_layer2_scrolling_direction;
+    v2 = camera.layer2_scrolling_direction();
     v3 = mirror_current_layer2_xpos & 0xFFF0;
     if ((mirror_current_layer2_xpos & 0xFFF0) ==
-        *(uint16 *)((int8 *)&camera_xy_layer2_vramupd_left_up + camera_layer2_scrolling_direction))
+        *(uint16 *)((int8 *)&camera.xy_layer2_vramupd_left_up() + camera.layer2_scrolling_direction()))
       return;
   }
-  *(uint16 *)((int8 *)&camera_xy_layer2_vramupd_left_up + v2) = v3;
-  *(uint16 *)((int8 *)&camera_xy_layer2_vramupd_left_up + (v2 ^ 2)) = -1;
+  *(uint16 *)((int8 *)&camera.xy_layer2_vramupd_left_up() + v2) = v3;
+  *(uint16 *)((int8 *)&camera.xy_layer2_vramupd_left_up() + (v2 ^ 2)) = -1;
   BufferScrollingTiles_Layer2_Main();
 }
 
 void CalculateRowOrColumnOfTilemapToUpdate() {  // 05877e
   if ((misc_level_layout_flags & 1) != 0) {
-    camera_layer1_row_column_to_update_left_up = (mirror_current_layer1_ypos >> 4) - 8;
-    camera_layer1_row_column_to_update_right_down = (mirror_current_layer1_ypos >> 4) + 23;
+    camera.layer1_row_column_to_update_left_up() = (mirror_current_layer1_ypos >> 4) - 8;
+    camera.layer1_row_column_to_update_right_down() = (mirror_current_layer1_ypos >> 4) + 23;
   } else {
-    camera_layer1_row_column_to_update_left_up = (mirror_current_layer1_xpos >> 4) - 8;
-    camera_layer1_row_column_to_update_right_down = (mirror_current_layer1_xpos >> 4) + 23;
+    camera.layer1_row_column_to_update_left_up() = (mirror_current_layer1_xpos >> 4) - 8;
+    camera.layer1_row_column_to_update_right_down() = (mirror_current_layer1_xpos >> 4) + 23;
 
     if (!g_lunar_magic) {
-      uint16 v0; v0 = (*((uint8 *)&camera_layer1_row_column_to_update_left_up + camera_layer1_scrolling_direction) >> 3) & 6;
+      uint16 v0; v0 = (*((uint8 *)&camera.layer1_row_column_to_update_left_up() + camera.layer1_scrolling_direction()) >> 3) & 6;
       uint16 v1; v1 = 614;
       uint16 R0_W = 7;
       uint16 v2; v2 = kCalculateRowOrColumnOfTilemapToUpdate_PipeMap16Ptrs[v0 >> 1];
@@ -725,11 +727,11 @@ void CalculateRowOrColumnOfTilemapToUpdate() {  // 05877e
     }
   }
   if ((misc_level_layout_flags & 2) != 0) {
-    camera_layer2_row_column_to_update_left_up = (mirror_current_layer2_ypos >> 4) - 8;
-    camera_layer2_row_column_to_update_right_down = (mirror_current_layer2_ypos >> 4) + 23;
+    camera.layer2_row_column_to_update_left_up() = (mirror_current_layer2_ypos >> 4) - 8;
+    camera.layer2_row_column_to_update_right_down() = (mirror_current_layer2_ypos >> 4) + 23;
   } else {
-    camera_layer2_row_column_to_update_left_up = (mirror_current_layer2_xpos >> 4) - 8;
-    camera_layer2_row_column_to_update_right_down = (mirror_current_layer2_xpos >> 4) + 23;
+    camera.layer2_row_column_to_update_left_up() = (mirror_current_layer2_xpos >> 4) - 8;
+    camera.layer2_row_column_to_update_right_down() = (mirror_current_layer2_xpos >> 4) + 23;
   }
 }
 
@@ -844,17 +846,17 @@ const uint16 *GetLayerLayoutPtr(int layer, int top) {
 }
 
 void BufferScrollingTiles_Layer1() {  // 0589ce
-  uint16 v0; v0 = camera_layer1_scrolling_direction;
-  HIBYTE(level.layer1_vramupload_address()) = 2 * (*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 0xF);
+  uint16 v0; v0 = camera.layer1_scrolling_direction();
+  HIBYTE(level.layer1_vramupload_address()) = 2 * (*((uint8 *)&camera.layer1_row_column_to_update_left_up() + v0) & 0xF);
   int8 v1; v1 = 32;
-  if ((*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 0x10) != 0)
+  if ((*((uint8 *)&camera.layer1_row_column_to_update_left_up() + v0) & 0x10) != 0)
     v1 = 36;
   LOBYTE(level.layer1_vramupload_address()) = v1;
   uint16 lm_mask = g_lunar_magic ? 0x3ff0 : 0x1f0;
-  uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera_layer1_row_column_to_update_left_up + v0) & lm_mask) >> 4;
+  uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera.layer1_row_column_to_update_left_up() + v0) & lm_mask) >> 4;
   const uint8 *plo = g_ram + kLevelDataLayoutTables_Layer1LoPtrs[misc_level_mode_setting][R0_W];
   uint8 bank = sign8(misc_level_tileset_setting - 16) ? 13 : 5;
-  uint16 r8; r8 = *((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 0xF;
+  uint16 r8; r8 = *((uint8 *)&camera.layer1_row_column_to_update_left_up() + v0) & 0xF;
   uint16 v4; v4 = 0;
   do {
     uint16 v5; v5 = r8;
@@ -880,18 +882,18 @@ void BufferScrollingTiles_Layer1_VerticalLevel() {  // 058a9b
 
   const uint16 *r10; r10 = kLevelDataLayoutTables_Layer1LoPtrs[lvl_setting];
 
-  uint16 v0; v0 = camera_layer1_scrolling_direction;
+  uint16 v0; v0 = camera.layer1_scrolling_direction();
   uint8 v1; v1 = 32;
-  if ((*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 0x10) != 0)
+  if ((*((uint8 *)&camera.layer1_row_column_to_update_left_up() + v0) & 0x10) != 0)
     v1 = 40;
-  LOBYTE(level.layer1_vramupload_address()) = v1 | (*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) >> 2) & 3;
-  HIBYTE(level.layer1_vramupload_address()) = (*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 3) << 6;
+  LOBYTE(level.layer1_vramupload_address()) = v1 | (*((uint8 *)&camera.layer1_row_column_to_update_left_up() + v0) >> 2) & 3;
+  HIBYTE(level.layer1_vramupload_address()) = (*((uint8 *)&camera.layer1_row_column_to_update_left_up() + v0) & 3) << 6;
   uint16 lm_mask = g_lunar_magic ? 0x3ff0 : 0x1f0;
-  uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera_layer1_row_column_to_update_left_up + v0) & lm_mask) >> 4;
+  uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera.layer1_row_column_to_update_left_up() + v0) & lm_mask) >> 4;
   uint16 v2; v2 = (R0_W < max_n) ? R0_W : 0;
   const uint8 *plo = g_ram + r10[v2];
   uint8 bank = sign8(misc_level_tileset_setting - 16) ? 13 : 5;
-  uint16 r8; r8 = 16 * (*((uint8 *)&camera_layer1_row_column_to_update_left_up + v0) & 0xF);
+  uint16 r8; r8 = 16 * (*((uint8 *)&camera.layer1_row_column_to_update_left_up() + v0) & 0xF);
   uint16 v4; v4 = 0;
   do {
     uint16 v5; v5 = r8;
@@ -920,18 +922,18 @@ void BufferScrollingTiles_Layer2() {  // 058b8d
 
   const uint16 *r10; r10 = kLevelDataLayoutTables_Layer2LoPtrs[misc_level_mode_setting];
   
-  uint16 v0; v0 = camera_layer2_scrolling_direction;
-  HIBYTE(level.layer2_vramupload_address()) = 2 * (*((uint8 *)&camera_layer2_row_column_to_update_left_up + v0) & 0xF);
+  uint16 v0; v0 = camera.layer2_scrolling_direction();
+  HIBYTE(level.layer2_vramupload_address()) = 2 * (*((uint8 *)&camera.layer2_row_column_to_update_left_up() + v0) & 0xF);
   int8 v2; v2 = 48;
-  if ((*((uint8 *)&camera_layer2_row_column_to_update_left_up + v0) & 0x10) != 0)
+  if ((*((uint8 *)&camera.layer2_row_column_to_update_left_up() + v0) & 0x10) != 0)
     v2 = 52;
   LOBYTE(level.layer2_vramupload_address()) = v2;
   uint16 lm_mask = g_lunar_magic ? 0x3ff0 : 0x1f0;
-  uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera_layer2_row_column_to_update_left_up + v0) & lm_mask) >> 4;
+  uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera.layer2_row_column_to_update_left_up() + v0) & lm_mask) >> 4;
   const uint8 *plo = g_ram + r10[R0_W];
 
   uint8 bank = sign8(misc_level_tileset_setting - 16) ? 13 : 5;
-  uint16 r8; r8 = *((uint8 *)&camera_layer2_row_column_to_update_left_up + v0) & 0xF;
+  uint16 r8; r8 = *((uint8 *)&camera.layer2_row_column_to_update_left_up() + v0) & 0xF;
   uint16 v5; v5 = 0;
   do {
     uint16 v6; v6 = r8;
@@ -962,18 +964,18 @@ void BufferScrollingTiles_Layer2_VerticalLevel() {  // 058c71
 
   const uint16 *r10; r10 = kLevelDataLayoutTables_Layer2LoPtrs[misc_level_mode_setting];
 
-  uint16 v1; v1 = camera_layer2_scrolling_direction;
+  uint16 v1; v1 = camera.layer2_scrolling_direction();
   uint8 v3; v3 = 48;
-  if ((*((uint8 *)&camera_layer2_row_column_to_update_left_up + v1) & 0x10) != 0)
+  if ((*((uint8 *)&camera.layer2_row_column_to_update_left_up() + v1) & 0x10) != 0)
     v3 = 56;
-  LOBYTE(level.layer2_vramupload_address()) = v3 | (*((uint8 *)&camera_layer2_row_column_to_update_left_up + v1) >> 2) & 3;
-  HIBYTE(level.layer2_vramupload_address()) = (*((uint8 *)&camera_layer2_row_column_to_update_left_up + v1) & 3) << 6;
+  LOBYTE(level.layer2_vramupload_address()) = v3 | (*((uint8 *)&camera.layer2_row_column_to_update_left_up() + v1) >> 2) & 3;
+  HIBYTE(level.layer2_vramupload_address()) = (*((uint8 *)&camera.layer2_row_column_to_update_left_up() + v1) & 3) << 6;
   uint16 lm_mask = g_lunar_magic ? 0x3ff0 : 0x1f0;
-  uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera_layer2_row_column_to_update_left_up + v1) & lm_mask) >> 4;
+  uint16 R0_W = (uint16)(*(uint16 *)((int8 *)&camera.layer2_row_column_to_update_left_up() + v1) & lm_mask) >> 4;
   uint16 v4; v4 = (R0_W < max_n) ? R0_W : 0;
   const uint8 *plo = g_ram + r10[v4];
   uint8 bank = sign8(misc_level_tileset_setting - 16) ? 13 : 5;
-  uint16 r8; r8 = 16 * (*((uint8 *)&camera_layer2_row_column_to_update_left_up + v1) & 0xF);
+  uint16 r8; r8 = 16 * (*((uint8 *)&camera.layer2_row_column_to_update_left_up() + v1) & 0xF);
   uint16 v6; v6 = 0;
   do {
     uint16 v7; v7 = r8;
@@ -1155,7 +1157,7 @@ void DisplayMessage_ExitToOverworldNoEvent() {  // 05b160
 
 void sub_5B165(uint8 a) {  // 05b165
   misc_exit_level_action = a;
-  misc_game_mode = 11;
+  misc_game_mode = static_cast<uint8>(GameMode::FadeOutToOverworld);
 }
 
 void DisplayMessage_DrawSwitchBlocks(uint8 k) {  // 05b2eb
@@ -1617,7 +1619,7 @@ void Layer1SpecialScrolling00_VariableScroll() {  // 05c04d
     }
     if (!(misc_level_layout_flags & 1))
       v4 = r8;
-    camera_layer1_scrolling_direction = v4;
+    camera.layer1_scrolling_direction() = v4;
     r8 = -1;
     r10 = R4_W;
     r12 = r6;
@@ -1776,8 +1778,8 @@ void Layer1SpecialScrolling0A_Unused() {  // 05c32e
       v4 = 0xfa00;
     PointU16 *pt; pt = get_PointU16(misc_layer1_pos, scroll_spr_layer_index);
     pt->x += v4;
-    *(uint16 *)((int8 *)&camera_layer1_row_column_to_update_left_up + v3) = -8;
-    *(uint16 *)((int8 *)&camera_layer1_row_column_to_update_right_down + v3) = 23;
+    *(uint16 *)((int8 *)&camera.layer1_row_column_to_update_left_up() + v3) = -8;
+    *(uint16 *)((int8 *)&camera.layer1_row_column_to_update_right_down() + v3) = 23;
     *(uint16 *)((int8 *)&player.xpos() + 1) = 0;
   }
   uint8 v12; v12 = l1_l2_scroll_spr_current_state[scroll_spr_layer_index >> 2];
@@ -1787,7 +1789,7 @@ void Layer1SpecialScrolling0A_Unused() {  // 05c32e
     v6 = 0;
     v7 = 1;
   }
-  *(&camera_layer1_scrolling_direction + v7) = v6;
+  *(&camera.layer1_scrolling_direction() + v7) = v6;
   uint8 v8; v8 = l1_l2_scroll_spr_scroll_type_index[0];
   if (scroll_spr_layer_index)
     v8 = l1_l2_scroll_spr_scroll_type_index[1];
@@ -1948,7 +1950,7 @@ void Layer2SpecialScrolling06_Unused() {  // 05c659
       LOBYTE(pt->y) ^= 1;
     }
   } else {
-    camera_layer2_scrolling_direction = 0;
+    camera.layer2_scrolling_direction() = 0;
     PointU16 *v2 = get_PointU16(l1_l2_scroll_spr_speed, 0);
     PointU16 *v3 = v2;
     if (v2[1].y != 0xFFC0)
@@ -1965,8 +1967,8 @@ void Layer2SpecialScrolling06_Unused() {  // 05c659
 void Layer1SpecialScrolling05_Unused() {  // 05c69e
   uint16 v8;
 
-  camera_layer1_scrolling_direction = 2;
-  camera_layer2_scrolling_direction = 0;
+  camera.layer1_scrolling_direction() = 2;
+  camera.layer2_scrolling_direction() = 0;
   if (l1_l2_scroll_spr_scroll_type_index[0]) {
     RtlPpuWrite(TM, 0x16);
     PointU16 *pt; pt = get_PointU16(l1_l2_scroll_spr_speed, 0);
@@ -1986,7 +1988,7 @@ void Layer1SpecialScrolling05_Unused() {  // 05c69e
     if (v0->x != 128)
       ++x;
     v0->x = x;
-    if ((uint8)(camera_last_screen_horiz - 1) == HIBYTE(get_PointU16(misc_layer1_pos, 0)->x)) {
+    if ((uint8)(camera.last_screen_horiz() - 1) == HIBYTE(get_PointU16(misc_layer1_pos, 0)->x)) {
       ++*(uint16 *)l1_l2_scroll_spr_scroll_type_index;
       v1->x = 0;
       unusedram_unknown_scroll_function_flag = -784;
@@ -1995,7 +1997,7 @@ void Layer1SpecialScrolling05_Unused() {  // 05c69e
   for (int i = 6; i >= 0; i -= 2)
     UpdateLayerPositionWithScrollSprite(i);
   PointU16 *v7 = get_PointU16(misc_layer1_pos, 0);
-  HIBYTE(v8) = HIBYTE(v7->x) - camera_last_screen_horiz + 2;
+  HIBYTE(v8) = HIBYTE(v7->x) - camera.last_screen_horiz() + 2;
   LOBYTE(v8) = v7->x;
   uint8 v9; v9 = -126;
   if (sign16(v8)) {
@@ -2037,15 +2039,15 @@ void Layer1SpecialScrolling0B_Layer2OnOffControlled() {  // 05c727
 }
 
 void Layer1SpecialScrolling0C_RegularAutoScroll() {  // 05c787
-  camera_layer1_scrolling_direction = 2;
-  camera_layer2_scrolling_direction = 2;
+  camera.layer1_scrolling_direction() = 2;
+  camera.layer2_scrolling_direction() = 2;
   uint8 v0; v0 = scroll_spr_layer_index;
   PointU16 *pt; pt = get_PointU16(l1_l2_scroll_spr_speed, scroll_spr_layer_index);
   uint16 x = pt->x;
   if (pt->x != kSpr0F3_RegularAutoScroll_MaxXSpeed[l1_l2_scroll_spr_scroll_type_index[scroll_spr_layer_index >> 2] >> 1])
     ++x;
   pt->x = x;
-  if ((uint16)((camera_last_screen_horiz - 1) << 8) == get_PointU16(misc_layer1_pos, v0)->x)
+  if ((uint16)((camera.last_screen_horiz() - 1) << 8) == get_PointU16(misc_layer1_pos, v0)->x)
     pt->x = 0;
   UpdateLayerPositionWithScrollSprite(v0);
 }
@@ -2056,7 +2058,7 @@ void Layer2SpecialScrolling0D_FastBGScroll_Flagged() {  // 05c7bc
 }
 
 void Layer2SpecialScrolling0D_FastBGScroll_NonFlagged() {  // 05c7c1
-  camera_layer2_scrolling_direction = 2;
+  camera.layer2_scrolling_direction() = 2;
   PointU16 *pt; pt = get_PointU16(l1_l2_scroll_spr_speed, 0);
   uint16 x = pt[1].x;
   if (x != 0x400)
@@ -2440,7 +2442,7 @@ bool LoadLevel() {  // 05d796
   LmHook_LoadLevel(r14w);
   if ((misc_level_layout_flags & 1) != 0) {
     HIBYTE(player.ypos()) = *ptr_layer1_data & 0x1F;
-    camera_last_screen_vert = HIBYTE(player.ypos()) + 1;
+    camera.last_screen_vert() = HIBYTE(player.ypos()) + 1;
     flag_layer1_vert_scroll_level_setting = 1;
   }
   // disable the write to var13CD if LM

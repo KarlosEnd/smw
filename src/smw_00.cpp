@@ -5,9 +5,13 @@
 #include "sprite.h"
 #include "ext_sprite.h"
 #include "variables.h"
+#include "camera.h"
+#include "yoshi.h"
+#include "minor_ext_sprite.h"
 #include "assets/smw_assets.h"
 #include "level.h"
 #include "overworld.h"
+#include "game_modes.h"
 
 static FuncV *const kInitAndMainLoop_GameModePtrs[42] = {
     &GameMode00_LoadNintendoPresents,
@@ -322,7 +326,7 @@ void SmwVectorReset() {
   } while ((v0 & 0x8000) == 0);
   reset_sprites_y_function_in_ram[386] = 107;
   HandleSPCUploads_UploadSPCEngine();
-  misc_game_mode = 0;
+  misc_game_mode = static_cast<uint8>(GameMode::LoadNintendoPresents);
   misc_intro_level_flag = 0;
   InitializeFirst8KBOfRAM();
   HandleSPCUploads_UploadSamples();
@@ -1314,7 +1318,7 @@ void GameMode11_LoadSublevel_0096D5() {  // 0096d5
   if (g_lunar_magic)
     skip_it = LmHook_GameMode11_LoadSublevel();
   else
-    camera_last_screen_horiz = 32;
+    camera.last_screen_horiz() = 32;
   if (!skip_it)
     GameMode11_LoadSublevel_00A796();
   ++flag_scroll_up_to_player;
@@ -1356,7 +1360,7 @@ void GameMode17_ShowDeathMessage() {  // 009759
     v0 = timer_display_death_message_animation - 4;
   } else if (!--timer_time_to_display_death_message) {
     if ((player.current_life_count() & 0x80) != 0) {
-      yoshi_carry_over_levels_flag = 0;
+      yoshi.carry_over_levels_flag() = 0;
       if (((players_lives[1] | players_lives[0]) & 0x80) != 0) {
         for (uint8 i = 12; (i & 0x80) == 0; --i) {
           flag_collected5_yoshi_coins[i] = 0;
@@ -1754,7 +1758,7 @@ void GameMode07_TitleScreenDemo() {  // 009c64
       if (LmHook_CustomTitleScreenDemo())
         GameMode14_InLevel();
       else
-        misc_game_mode = 2;
+        misc_game_mode = static_cast<uint8>(GameMode::FadeToTitleScreen);
       return;
     }
 
@@ -1779,7 +1783,7 @@ void GameMode07_TitleScreenDemo() {  // 009c64
 }
 
 void GameMode07_TitleScreenDemo_FadeOutToTitleScreen() {  // 009c89
-  misc_game_mode = 2;
+  misc_game_mode = static_cast<uint8>(GameMode::FadeToTitleScreen);
 }
 
 void GameMode07_TitleScreenDemo_InitializeFileSelect() {  // 009c9f
@@ -1954,7 +1958,7 @@ void GameMode0A_PlayerSelect_Entry2() {  // 009e17
   while ((v0 & 0x80) == 0);
   player.current_life_count() = 4;
   player.current_coin_count() = 0;
-  yoshi_carry_over_levels_flag = 0;
+  yoshi.carry_over_levels_flag() = 0;
   player.current_power_up() = 0;
   flag_show_continue_and_end = 0;
   *(uint16 *)players_coins = 0;
@@ -1973,7 +1977,7 @@ void GameMode0A_PlayerSelect_Entry2() {  // 009e17
 
 void GameMode0A_PlayerSelect_009E62() {  // 009e62
   SetKeepGameModeActiveTimer_OneFrame();
-  misc_game_mode = 11;
+  misc_game_mode = static_cast<uint8>(GameMode::FadeOutToOverworld);
 }
 
 void HandleMenuCursor_009E82(uint8 j) {  // 009e82
@@ -2138,7 +2142,7 @@ void GameMode0C_LoadOverworld() {  // 00a087
     if (!HAS_LM_FEATURE(kLmFeature_DontResetOwPlayersMap))
       overworld.players_map()[0] = 0;
     mirror_mosaic_size_and_bgenable = -16;
-    misc_game_mode = 16;
+    misc_game_mode = static_cast<uint8>(GameMode::BufferLevelLoadMessage);
     return;
   }
   ClearLayer3Tilemap();
@@ -2151,9 +2155,9 @@ void GameMode0C_LoadOverworld() {  // 00a087
   players_lives[player.current_character()] = player.current_life_count();
   players_power_up[v0] = player.current_power_up();
   players_coins[v0] = player.current_coin_count();
-  uint8 v1; v1 = yoshi_carry_over_levels_flag;
-  if (yoshi_carry_over_levels_flag)
-    v1 = yoshi_current_yoshi_color;
+  uint8 v1; v1 = yoshi.carry_over_levels_flag();
+  if (yoshi.carry_over_levels_flag())
+    v1 = yoshi.current_yoshi_color();
   players_has_yoshi[v0] = v1;
   players_item_box[v0] = player.current_item_box();
   mirror_color_math_initial_settings = 3;
@@ -2265,7 +2269,7 @@ void GameMode14_InLevel() {  // 00a1da
       if ((io_controller_hold1 & 0x20) != 0 && (overworld.level_tile_settings()[overworld.level_number_lo()] & 0x80) && (int8)misc_exit_level_action <= 0) {
         misc_exit_level_action = 0x80;
         ++counter_enemy_rollcall_screen;
-        misc_game_mode = 11;
+        misc_game_mode = static_cast<uint8>(GameMode::FadeOutToOverworld);
       }
     } else {
       if ((misc_nmito_use_flag & 0x80) == 0) {
@@ -2489,7 +2493,7 @@ LABEL_6:
   timer_display_player_kicking_pose = 0;
   timer_display_player_pick_up_pose = 0;
   timer_level_end_fade = 0;
-  yoshi_in_pipe = 0;
+  yoshi.in_pipe() = 0;
   if (misc_level_tileset_setting < 0x10 && kInitializeLevelRAM_DATA_00A625[misc_level_tileset_setting] >> 1 &&
       !(flag_disable_no_yoshi_intro | (uint8)(counter_sublevels_entered | flag_show_player_start))) {
     if (flag_override_no_yoshi_intro_for_midway_entrance) {
@@ -2504,7 +2508,7 @@ LABEL_6:
       }
       player.facing_direction() = 1;
       player.pipe_action() = 1;
-      if (yoshi_carry_over_levels_flag)
+      if (yoshi.carry_over_levels_flag())
         InitializeLevelRAM_00A6C7(0xA, 0xF);
       else
         InitializeLevelRAM_00A6C7(0xA, 0);
@@ -2551,7 +2555,7 @@ LABEL_8:
     if (misc_level_header_entrance_settings == 6) {
       player.facing_direction() = j;
       player.cape_image() = j;
-      yoshi_in_pipe = -1;
+      yoshi.in_pipe() = -1;
       LOBYTE(player.xpos()) = player.xpos() | 8;
       LOBYTE(player.ypos()) = player.ypos() | 2;
       InitializeLevelRAM_00A6C7(7, 0x20);
@@ -2563,7 +2567,7 @@ LABEL_8:
     v1 = 4;
   }
   player.pipe_action() = v1 + 3;
-  yoshi_in_pipe = ((uint8)(v1 + 3) >> 1) - 1;
+  yoshi.in_pipe() = ((uint8)(v1 + 3) >> 1) - 1;
   player.facing_direction() = kInitializeLevelRAM_DATA_00A60D[v1 - 1];
   uint8 v3; v3 = 5;
   if ((uint8)(v1 + 3) < 6 ||
@@ -2590,7 +2594,7 @@ void GameMode11_LoadSublevel_00A796() {  // 00a796
         v1 = mirror_current_layer1_ypos >> 3;
       v0 = mirror_current_layer2_ypos - v1;
     }
-    camera_layer2_ypos_relative_to_layer1 = v0;
+    camera.layer2_ypos_relative_to_layer1() = v0;
   }
   player.relative_position_needed_to_scroll_screen() = 128;
 }
@@ -3453,7 +3457,7 @@ LABEL_11:
           if (timer_bonus_game_end == 68)
             io_music_ch1 = 20;
           if (timer_bonus_game_end == 1)
-            misc_game_mode = 11;
+            misc_game_mode = static_cast<uint8>(GameMode::FadeOutToOverworld);
         }
         uint8 v3; v3 = timer_blue_pswitch;
         if (timer_blue_pswitch < timer_silver_pswitch)
@@ -3492,7 +3496,7 @@ void PlayerState0B_RescuedPeach() {  // 00c5b5
   player.sliding_on_ground() = 0;
   if (timer_end_level) {
     CreditsFadeOut();
-    if (misc_game_mode != 20) {
+    if (misc_game_mode != static_cast<uint8>(GameMode::InLevel)) {
       PlayerState00_00C95B();
       return;
     }
@@ -3667,9 +3671,9 @@ void PlayerState0A_NoYoshiCutscene() {  // 00c870
   if (kPlayerState0A_NoYoshiCutscene_DATA_00C848[v1 - 2] == 0xFF) {
 LABEL_23:
     ++flag_show_player_start;
-    misc_game_mode = 15;
+    misc_game_mode = static_cast<uint8>(GameMode::FadeOutToLevel);
     if (v1 >= 0x11)
-      ++yoshi_carry_over_levels_flag;
+      ++yoshi.carry_over_levels_flag();
     PlayerState0A_NoYoshiCutscene_00C90A();
   } else {
     uint8 v3; v3 = kPlayerState0A_NoYoshiCutscene_DATA_00C848[v1 - 2] & 0xDF;
@@ -3998,7 +4002,7 @@ void PlayerState00_00CD8F() {  // 00cd8f
     if (v0 == 1 && player.ducking_flag())
       v1 = 29;
     player.current_pose() = v1;
-    if (yoshi_yoshi_has_wings == 1 && (io_controller_press1 & 0x40) != 0) {
+    if (yoshi.yoshi_has_wings() == 1 && (io_controller_press1 & 0x40) != 0) {
       unusedram_7e18db = 8;
       SpawnPlayerFireball();
     }
@@ -4023,8 +4027,8 @@ void PlayerState00_HandleLRScrolling() {  // 00cddd
     flag_sprites_locked = flag_lrscroll_flag;
     if (flag_lrscroll_flag)
       goto LABEL_17;
-    uint8 v1; v1 = camera_lrscroll_move_flag;
-    if (camera_lrscroll_move_flag) {
+    uint8 v1; v1 = camera.lrscroll_move_flag();
+    if (camera.lrscroll_move_flag()) {
       misc_lrscroll_direction = 0;
     } else {
       if (io_controller_hold1 | io_controller_hold2 & 0xCF)
@@ -4044,7 +4048,7 @@ LABEL_17:
           if (v8 != kHandleStandardLevelCameraScroll_DATA_00F6B3[player.facing_directionx2() >> 1]) {
 LABEL_21:
             player.relative_position_needed_to_scroll_screen() = v8;
-            camera_lrscroll_move_flag = 0;
+            camera.lrscroll_move_flag() = 0;
             return;
           }
           misc_lrscroll_direction = 0;
@@ -4054,7 +4058,7 @@ LABEL_21:
       }
       player.relative_position_needed_to_scroll_screen() &= ~1;
       ++flag_lrscroll_flag;
-      uint8 v5; v5 = (v4 == 2) ? camera_last_screen_horiz - 1 : 0;
+      uint8 v5; v5 = (v4 == 2) ? camera.last_screen_horiz() - 1 : 0;
       if ((v5 << 8) != mirror_current_layer1_xpos)
         io_sound_ch3 = 14;
       v1 = v4;
@@ -4268,11 +4272,11 @@ void PlayerState09_Death() {  // 00d0b6
   if (!player.anim_timer()) {
     misc_exit_level_action = 0x80;
     if (!flag_prevent_yoshi_carry_over)
-      yoshi_carry_over_levels_flag = 0;
+      yoshi.carry_over_levels_flag() = 0;
     if ((--player.current_life_count() & 0x80) == 0) {
       if (HAS_LM_FEATURE(kLmFeature_TimerTweaks) && lm_timer_var != 0 || 
           counter_timer_ones | counter_timer_tens | counter_timer_hundreds) {
-        misc_game_mode = 11;
+        misc_game_mode = static_cast<uint8>(GameMode::FadeOutToOverworld);
         return;
       }
       misc_death_message_to_display = 29;
@@ -4282,7 +4286,7 @@ void PlayerState09_Death() {  // 00d0b6
     }
     timer_display_death_message_animation = -64;
     timer_time_to_display_death_message = -1;
-    misc_game_mode = 21;
+    misc_game_mode = static_cast<uint8>(GameMode::FadeOutLevel);
     return;
   }
   if (player.anim_timer() < 0x26) {
@@ -4415,13 +4419,13 @@ void PlayerStateXX_EnterPipe_00D22D() {  // 00d22d
 
 void PlayerStateXX_EnterPipe_00D26A() {  // 00d26a
   player.current_layer_priority() = 0;
-  yoshi_in_pipe = 0;
+  yoshi.in_pipe() = 0;
   PlayerStateXX_PowerupAnims_Done();
 }
 
 void IncrementSublevelsEnteredAndPrepareToLoadSublevel() {  // 00d273
   ++counter_sublevels_entered;
-  misc_game_mode = 15;
+  misc_game_mode = static_cast<uint8>(GameMode::FadeOutToLevel);
 }
 
 void UnusedAddToWarpPipeTimerRoutine() {  // 00d27c
@@ -4443,7 +4447,7 @@ void PlayerState07_ShootOutOfPipe() {  // 00d287
     io_sound_ch3 = 9;
 LABEL_6:
     player.current_layer_priority() = 0;
-    yoshi_in_pipe = 0;
+    yoshi.in_pipe() = 0;
     flag_sprites_locked = 0;
   }
   player.xspeed() = 64;
@@ -4618,7 +4622,7 @@ void HandlePlayerPhysics_InAir() {  // 00d7e4
 LABEL_43:
       if (player.in_air_flag()) {
         uint8 v5; v5 = 0;
-        if (player.riding_yoshi_flag() && yoshi_yoshi_has_wings >> 1) {
+        if (player.riding_yoshi_flag() && yoshi.yoshi_has_wings() >> 1) {
           v6 = 2;
           if (player.current_power_up() != 2)
             v5 = 1;
@@ -5697,7 +5701,7 @@ LABEL_23:
   flag_standing_on_beta_cage = 0;
   player.in_air_flag() = 0;
   player.climbing_flag() = 0;
-  camera_bounce_off_spring_flag = 0;
+  camera.bounce_off_spring_flag() = 0;
   player.spin_jump_flag() = 0;
   player.blocked_flags() |= 4;
   uint8 v9; v9 = player.cape_flying_phase();
@@ -5714,7 +5718,7 @@ LABEL_23:
     }
   } else {
     if (player.riding_yoshi_flag() && temp8f) {
-      if (yoshi_stomp_ground_flag) {
+      if (yoshi.stomp_ground_flag()) {
         YoshiStompRoutine();
         io_sound_ch3 = 37;
       }
@@ -5765,7 +5769,7 @@ bool RunPlayerBlockCode_00F005_ReturnsTwice(uint8 j) {  // 00f005
       if (player.riding_yoshi_flag()) {
         io_sound_ch3 = 8;
         player.yspeed() = 0x80;
-        camera_bounce_off_spring_flag = 0x80;
+        camera.bounce_off_spring_flag() = 0x80;
         player.in_air_flag() = 36;
         return true;
       } else if (((kRunPlayerBlockCode_DATA_00EAB9[v1] ^ (player.xspeed() - kRunPlayerBlockCode_DATA_00EAB9[v1])) & 0x80) == 0 &&
@@ -6035,7 +6039,7 @@ uint8 sub_F40A(uint8 k, uint8 j, uint8 a) {  // 00f40a
       player.facing_direction() ^= 1;
       timer_display_player_face_screen_pose = 8;
     }
-    yoshi_in_pipe = v4 + 1;
+    yoshi.in_pipe() = v4 + 1;
     player.current_state() = j;
     DamagePlayer_DisableButtons();
     io_sound_ch1 = 4;
@@ -6244,21 +6248,21 @@ void HandleStandardLevelCameraScroll() {  // 00f6db
   if (g_lunar_magic)
     LmHook_HandleStandardLevelCameraScroll();
 
-  camera_pos_for_scroll[0] = player.relative_position_needed_to_scroll_screen() - 12;
-  camera_pos_for_scroll[1] = player.relative_position_needed_to_scroll_screen() - 12 + 24;
+  camera.pos_for_scroll()[0] = player.relative_position_needed_to_scroll_screen() - 12;
+  camera.pos_for_scroll()[1] = player.relative_position_needed_to_scroll_screen() - 12 + 24;
   PointU16 *pt; pt = get_PointU16(misc_layer1_pos, 0);
   mirror_current_layer1_xpos = pt->x;
   mirror_current_layer1_ypos = pt->y;
   mirror_current_layer2_xpos = pt[1].x;
   mirror_current_layer2_ypos = pt[1].y;
   if (misc_level_layout_flags & 1) {
-    HandleStandardLevelCameraScroll_00F7F4((camera_last_screen_vert - 1) << 8);
+    HandleStandardLevelCameraScroll_00F7F4((camera.last_screen_vert() - 1) << 8);
     if (flag_layer1_horiz_scroll_level_setting) {
       uint8 v7; v7 = 0;
       uint16 r0w = player.xpos() - mirror_current_layer1_xpos;
       if ((int16)(r0w - player.relative_position_needed_to_scroll_screen()) >= 0)
         v7 = 2;
-      uint16 r2w = r0w - camera_pos_for_scroll[v7 >> 1];
+      uint16 r2w = r0w - camera.pos_for_scroll()[v7 >> 1];
       if ((r2w != 0 || !g_lunar_magic) && ((kHandleStandardLevelCameraScroll_DATA_00F6A3[v7 >> 1] ^ r2w) & 0x8000) != 0) {
         r2w = HandleStandardLevelCameraScroll_00F8AB(r2w);
         uint16 v8; v8 = mirror_current_layer1_xpos + r2w;
@@ -6274,18 +6278,18 @@ void HandleStandardLevelCameraScroll() {  // 00f6db
     if (flag_layer1_horiz_scroll_level_setting) {
       uint16 r0w = player.xpos() - mirror_current_layer1_xpos;
       uint8 v1; v1 = ((int16)(r0w - player.relative_position_needed_to_scroll_screen()) < 0) ? 0 : 2;
-      camera_layer1_scrolling_direction = v1;
-      camera_layer2_scrolling_direction = v1;
-      int16 v2; v2 = r0w - camera_pos_for_scroll[v1 >> 1];
+      camera.layer1_scrolling_direction() = v1;
+      camera.layer2_scrolling_direction() = v1;
+      int16 v2; v2 = r0w - camera.pos_for_scroll()[v1 >> 1];
       if (v2) {
-        uint16 r2w = player.xpos() - mirror_current_layer1_xpos - camera_pos_for_scroll[v1 >> 1];
+        uint16 r2w = player.xpos() - mirror_current_layer1_xpos - camera.pos_for_scroll()[v1 >> 1];
         if (((kHandleStandardLevelCameraScroll_DATA_00F6A3[v1 >> 1] ^ v2) & 0x8000) != 0) {
           r2w = HandleStandardLevelCameraScroll_00F8AB(r2w);
           uint16 v3; v3 = mirror_current_layer1_xpos + r2w;
           if ((int16)(mirror_current_layer1_xpos + r2w) < 0)
             v3 = 0;
           mirror_current_layer1_xpos = v3;
-          int16 v5; v5 = (camera_last_screen_horiz - 1) << 8;
+          int16 v5; v5 = (camera.last_screen_horiz() - 1) << 8;
           if (v5 < 0)
             v5 = 128;
           if (sign16(v5 - mirror_current_layer1_xpos))
@@ -6307,7 +6311,7 @@ void HandleStandardLevelCameraScroll() {  // 00f6db
       uint16 v10; v10 = mirror_current_layer1_ypos;
       if (flag_layer2_vert_scroll_level_setting != 1)
         v10 = (flag_layer2_vert_scroll_level_setting != 2) ? v10 >> 5 : v10 >> 1;
-      mirror_current_layer2_ypos = camera_layer2_ypos_relative_to_layer1 + v10;
+      mirror_current_layer2_ypos = camera.layer2_ypos_relative_to_layer1() + v10;
     }
   }
   misc_layer1_xdisp = mirror_current_layer1_xpos - LOBYTE(pt->x);
@@ -6331,8 +6335,8 @@ void HandleStandardLevelCameraScroll_00F7F4(uint16 a) {  // 00f7f4
     uint16 r0w = player.ypos() - mirror_current_layer1_ypos;
     if (!sign16(player.ypos() - mirror_current_layer1_ypos - 112))
       v1 = 2;
-    camera_layer1_scrolling_direction = v1;
-    camera_layer2_scrolling_direction = v1;
+    camera.layer1_scrolling_direction() = v1;
+    camera.layer2_scrolling_direction() = v1;
     int v2; v2 = v1 >> 1;
     uint16 r2w = player.ypos() - mirror_current_layer1_ypos - kHandleStandardLevelCameraScroll_DATA_00F69F[v2];
     if (((kHandleStandardLevelCameraScroll_DATA_00F6A3[v2] ^ r2w) & 0x8000) == 0) {
@@ -6342,10 +6346,10 @@ void HandleStandardLevelCameraScroll_00F7F4(uint16 a) {  // 00f7f4
     if ((r2w & 0x8000) != 0) {
       uint8 v3; v3 = player.wall_walk_status();
       if (player.wall_walk_status() < 6)
-        v3 = camera_bounce_off_spring_flag | flag_player_in_lakitus_cloud | timer_inflate_from_pballoon | player.climbing_flag() |
+        v3 = camera.bounce_off_spring_flag() | flag_player_in_lakitus_cloud | timer_inflate_from_pballoon | player.climbing_flag() |
              timer_wait_before_cape_flight_begins | (flag_display_yoshis_wings >> 1);
       uint8 v4; v4 = v3;
-      if (v3 || player.riding_yoshi_flag() && (v4 = yoshi_yoshi_has_wings, yoshi_yoshi_has_wings >= 2) ||
+      if (v3 || player.riding_yoshi_flag() && (v4 = yoshi.yoshi_has_wings(), yoshi.yoshi_has_wings() >= 2) ||
           player.swimming_flag() && (v4 = player.in_air_flag()) != 0 ||
           flag_layer1_vert_scroll_level_setting != 1 && (v4 = flag_enable_vert_scroll) == 0) {
         flag_enable_vert_scroll = v4;
@@ -6393,7 +6397,7 @@ uint16 HandleStandardLevelCameraScroll_00F8AB(uint16 r2w) {  // 00f8ab
         ((r2w ^ kHandleStandardLevelCameraScroll_DATA_00F6BF[v1]) & 0x8000) != 0) {
       if ((uint16)(kHandleStandardLevelCameraScroll_DATA_00F6CB[v2 + 2] + r2w)) {
         r2w += kHandleStandardLevelCameraScroll_DATA_00F6CB[v2 + 2];
-        camera_lrscroll_move_flag = v0;
+        camera.lrscroll_move_flag() = v0;
       }
     }
   }
@@ -6573,12 +6577,12 @@ void UnusedYoshiRelatedRoutine() {  // 00fc23
   uint8 j = 11;
   while (Sprite(j).current_status() != 8 || Sprite(j).spriteid() != 53) {
     if ((--j & 0x80) != 0) {
-      yoshi_carry_over_levels_flag = 0;
+      yoshi.carry_over_levels_flag() = 0;
       return;
     }
   }
-  yoshi_carry_over_levels_flag = 1;
-  yoshi_yoshi_has_wings = 0;
+  yoshi.carry_over_levels_flag() = 1;
+  yoshi.yoshi_has_wings() = 0;
   Sprite(j).table15f6() = Sprite(j).table15f6() & 0xF1 | 0xA;
   if (!player.riding_yoshi_flag()) {
     SetSprXPos(j, mirror_current_layer1_xpos - 16);
@@ -6607,7 +6611,7 @@ void SpawnMountedYoshiOnLevelLoad() {  // 00fc7a
   SetSprYPos(j, player.ypos());
   InitializeNormalSpriteRAMTables(j);
   spr_decrementing_table1fe2[j] = 4;
-  Sprite(j).table15f6() = yoshi_current_yoshi_color;
+  Sprite(j).table15f6() = yoshi.current_yoshi_color();
   if (in_yoshi_wings_bonus_area)
     Sprite(j).table15f6() = 6;
   ++player.riding_yoshi_flag();
@@ -6615,7 +6619,7 @@ void SpawnMountedYoshiOnLevelLoad() {  // 00fc7a
   Sprite(j).table157c() = player.facing_direction() ^ 1;
   --Sprite(j).table160e();
   sprites_yoshi_slot_index = j + 1;
-  yoshi_stray_yoshi_flag = j + 1;
+  yoshi.stray_yoshi_flag() = j + 1;
 }
 
 void ClearOutNormalSpriteSlots() {  // 00fcec
@@ -6671,7 +6675,7 @@ void SpawnPlayerWaterSplashAndBubbles() {  // 00fda5
   uint8 j = 0;
   if (player.in_air_flag()) {
     j = 11;
-    while (mextspr_spriteid[j]) {
+    while (MinorExtSprite(j).spriteid()) {
       if ((--j & 0x80) != 0)
         goto LABEL_5;
     }
@@ -6683,10 +6687,10 @@ LABEL_5:
   if (player.riding_yoshi_flag())
     v1 += 2;
   uint16 ypos; ypos = player.ypos() + PAIR16(kSpawnPlayerWaterSplashAndBubbles_YHi[v1], kSpawnPlayerWaterSplashAndBubbles_YLo[v1]);
-  SetHiLo(&mextspr_ypos_hi[j], &mextspr_ypos_lo[j], (ypos & ~0xf) + 3);
-  SetHiLo(&mextspr_xpos_hi[j], &mextspr_xpos_lo[j], player.xpos());
-  mextspr_spriteid[j] = 7;
-  mextspr_timer[j] = 0;
+  SetHiLo(&MinorExtSprite(j).ypos_hi(), &MinorExtSprite(j).ypos_lo(), (ypos & ~0xf) + 3);
+  SetHiLo(&MinorExtSprite(j).xpos_hi(), &MinorExtSprite(j).xpos_lo(), player.xpos());
+  MinorExtSprite(j).spriteid() = 7;
+  MinorExtSprite(j).timer() = 0;
   if ((player.yspeed() & 0x80) == 0) {
     player.yspeed() = 0;
     if (player.in_air_flag())
@@ -6737,7 +6741,7 @@ void SpawnPlayerFireball() {  // 00fea8
   uint8 dir = player.facing_direction();
   ExtSprite(v0).xspeed() = kSpawnPlayerFireball_InitialXSpeed[dir];
   if (player.riding_yoshi_flag())
-    dir += yoshi_ducking_flag ? 4 : 2;
+    dir += yoshi.ducking_flag() ? 4 : 2;
   SetHiLo(&ExtSprite(v0).xpos_hi(), &ExtSprite(v0).xpos_lo(), player.xpos() + PAIR16(kSpawnPlayerFireball_xhi[dir], kSpawnPlayerFireball_xlo[dir]));
   SetHiLo(&ExtSprite(v0).ypos_hi(), &ExtSprite(v0).ypos_lo(), player.ypos() + kSpawnPlayerFireball_ylo[dir]);
   ExtSprite(v0).table1779() = player.current_layer_priority();

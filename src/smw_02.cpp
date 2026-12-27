@@ -7,6 +7,9 @@
 #include "cluster_sprite.h"
 #include "bounce_sprite.h"
 #include "variables.h"
+#include "camera.h"
+#include "yoshi.h"
+#include "minor_ext_sprite.h"
 #include "level.h"
 #include "overworld.h"
 
@@ -768,14 +771,14 @@ void SpawnWaterSplash_0284C2(uint8 k, uint8 a) {  // 0284c2
 void SpawnWaterSplash_0284D8(uint8 k, uint8 r0, uint8 r2) {  // 0284d8
   if (!CheckIfNormalSpriteOffScreen(k)) {
     uint8 j = 11;
-    while (mextspr_spriteid[j]) {
+    while (MinorExtSprite(j).spriteid()) {
       if ((--j & 0x80) != 0)
         return;
     }
-    mextspr_ypos_lo[j] = (Sprite(k).ypos_lo() & 0xF0) + 3;
-    SetHiLo(&mextspr_xpos_hi[j], &mextspr_xpos_lo[j], GetSprXPos(k) + r2);
-    mextspr_spriteid[j] = 7;
-    mextspr_timer[j] = r0;
+    MinorExtSprite(j).ypos_lo() = (Sprite(k).ypos_lo() & 0xF0) + 3;
+    SetHiLo(&MinorExtSprite(j).xpos_hi(), &MinorExtSprite(j).xpos_lo(), GetSprXPos(k) + r2);
+    MinorExtSprite(j).spriteid() = 7;
+    MinorExtSprite(j).timer() = r0;
   }
 }
 
@@ -816,30 +819,30 @@ void SpawnSparkles_PlayerEntry() {  // 02858f
 
 void SpawnSparkles(uint8 r0, uint8 r2) {  // 0285ba
   uint8 v0; v0 = 11;
-  while (mextspr_spriteid[v0]) {
+  while (MinorExtSprite(v0).spriteid()) {
     if ((--v0 & 0x80) != 0)
       return;
   }
-  mextspr_spriteid[v0] = 5;
-  mextspr_yspeed[v0] = 0;
-  mextspr_ypos_lo[v0] = r0;
-  mextspr_xpos_lo[v0] = r2;
-  mextspr_timer[v0] = 23;
+  MinorExtSprite(v0).spriteid() = 5;
+  MinorExtSprite(v0).yspeed() = 0;
+  MinorExtSprite(v0).ypos_lo() = r0;
+  MinorExtSprite(v0).xpos_lo() = r2;
+  MinorExtSprite(v0).timer() = 23;
 }
 
 void Spr033_Podoboo_SpawnPodobooFire(uint8 k) {  // 0285df
   if (!CheckIfNormalSpriteOffScreen(k)) {
     uint8 j = 11;
-    while (mextspr_spriteid[j]) {
+    while (MinorExtSprite(j).spriteid()) {
       if ((--j & 0x80) != 0)
         return;
     }
     GetRand();
-    mextspr_spriteid[j] = 4;
-    mextspr_yspeed[j] = 0;
-    SetHiLo(&mextspr_xpos_hi[j], &mextspr_xpos_lo[j], GetSprXPos(k) + (uint8)((misc_random_byte1 & 0xF) - 3));
-    SetHiLo(&mextspr_ypos_hi[j], &mextspr_ypos_lo[j], GetSprYPos(k) + (uint8)((misc_random_byte2 & 7) + 7));
-    mextspr_timer[j] = 23;
+    MinorExtSprite(j).spriteid() = 4;
+    MinorExtSprite(j).yspeed() = 0;
+    SetHiLo(&MinorExtSprite(j).xpos_hi(), &MinorExtSprite(j).xpos_lo(), GetSprXPos(k) + (uint8)((misc_random_byte1 & 0xF) - 3));
+    SetHiLo(&MinorExtSprite(j).ypos_hi(), &MinorExtSprite(j).ypos_lo(), GetSprYPos(k) + (uint8)((misc_random_byte2 & 7) + 7));
+    MinorExtSprite(j).timer() = 23;
   }
 }
 
@@ -864,7 +867,7 @@ void SpawnBrickPieces(uint8 a) {  // 028663
   uint8 v1; v1 = 3;
   uint8 j = 11;
 LABEL_2:
-  if (!mextspr_spriteid[j])
+  if (!MinorExtSprite(j).spriteid())
     goto LABEL_7;
   do {
     if ((--j & 0x80) == 0)
@@ -874,12 +877,12 @@ LABEL_2:
     j = mextspr_slot_to_overwrite_when_slots_full;
 LABEL_7:
     io_sound_ch3 = 7;
-    mextspr_spriteid[j] = 1;
-    SetHiLo(&mextspr_xpos_hi[j], &mextspr_xpos_lo[j], level.xpos() + kSpawnBrickPieces_xlo[v1]);
-    SetHiLo(&mextspr_ypos_hi[j], &mextspr_ypos_lo[j], level.ypos() + kSpawnBrickPieces_ylo[v1]);
-    mextspr_yspeed[j] = kSpawnBrickPieces_InitialYSpeed[v1];
-    mextspr_xspeed[j] = kSpawnBrickPieces_InitialXSpeed[v1];
-    mextspr_timer[j] = r0;
+    MinorExtSprite(j).spriteid() = 1;
+    SetHiLo(&MinorExtSprite(j).xpos_hi(), &MinorExtSprite(j).xpos_lo(), level.xpos() + kSpawnBrickPieces_xlo[v1]);
+    SetHiLo(&MinorExtSprite(j).ypos_hi(), &MinorExtSprite(j).ypos_lo(), level.ypos() + kSpawnBrickPieces_ylo[v1]);
+    MinorExtSprite(j).yspeed() = kSpawnBrickPieces_InitialYSpeed[v1];
+    MinorExtSprite(j).xspeed() = kSpawnBrickPieces_InitialXSpeed[v1];
+    MinorExtSprite(j).timer() = r0;
     --v1;
   } while ((v1 & 0x80) == 0);
 }
@@ -1024,7 +1027,7 @@ LABEL_24:
   misc_scratch7e185e = j;
   uint8 v1; v1 = r5;
   Sprite(j).current_status() = kSpawnBounceSprite_StatusOfSprInBlk[r5];
-  if (yoshi_stray_yoshi_flag)
+  if (yoshi.stray_yoshi_flag())
     v1 += 17;
   sprites_second_tracked_sprite_index = v1;
   uint8 v2; v2 = kSpawnBounceSprite_SpriteInBlock[v1];
@@ -1082,8 +1085,8 @@ LABEL_7:
       if (Sprite(i).current_status() >= 8 && Sprite(i).spriteid() == 45)
         goto LABEL_46;
     }
-    uint8 v9; v9 = yoshi_stray_yoshi_flag;
-    if (yoshi_stray_yoshi_flag)
+    uint8 v9; v9 = yoshi.stray_yoshi_flag();
+    if (yoshi.stray_yoshi_flag())
 LABEL_46:
       v9 = 1;
     Sprite(j).table151c() = kSpawnBounceSprite_DATA_0288A1[v9];
@@ -1179,7 +1182,7 @@ LABEL_14:
 
 void ProcessMinorExtendedSprites() {  // 028b67
   for (uint8 i = 11; (i & 0x80) == 0; --i) {
-    uint8 v1; v1 = mextspr_spriteid[i];
+    uint8 v1; v1 = MinorExtSprite(i).spriteid();
     if (v1) {
       sprites_currently_processed_misc_sprite = i;
       ProcessMinorExtendedSprites_028B94(i, v1);
@@ -1205,31 +1208,31 @@ void Spr035_Yoshi_Sub(uint8 k) {  // 028bb9
 
 void Spr035_Yoshi_028BC0(uint8 k, uint8 r0) {  // 028bc0
   uint8 j = 11;
-  while (mextspr_spriteid[j]) {
+  while (MinorExtSprite(j).spriteid()) {
     if ((--j & 0x80) != 0)
       return;
   }
-  mextspr_spriteid[j] = 11;
-  mextspr_timer[j] = 0;
-  SetHiLo(&mextspr_ypos_hi[j], &mextspr_ypos_lo[j], GetSprYPos(k) + 28);
-  mextspr_xspeed[j] = kSpr035_Yoshi_DATA_028C09[r0];
-  SetHiLo(&mextspr_xpos_hi[j], &mextspr_xpos_lo[j], player.xpos() + PAIR16(kSpr035_Yoshi_DATA_028C0D[r0], kSpr035_Yoshi_DATA_028C0B[r0]));
+  MinorExtSprite(j).spriteid() = 11;
+  MinorExtSprite(j).timer() = 0;
+  SetHiLo(&MinorExtSprite(j).ypos_hi(), &MinorExtSprite(j).ypos_lo(), GetSprYPos(k) + 28);
+  MinorExtSprite(j).xspeed() = kSpr035_Yoshi_DATA_028C09[r0];
+  SetHiLo(&MinorExtSprite(j).xpos_hi(), &MinorExtSprite(j).xpos_lo(), player.xpos() + PAIR16(kSpr035_Yoshi_DATA_028C0D[r0], kSpr035_Yoshi_DATA_028C0B[r0]));
 }
 
 void MExtSpr0B_UnusedYoshiSmoke(uint8 k) {  // 028c0f
-  if (mextspr_timer[k]) {
-    if (mextspr_timer[k]-- != 1) {
+  if (MinorExtSprite(k).timer()) {
+    if (MinorExtSprite(k).timer()-- != 1) {
       uint8 v5; v5 = kMinorExtendedSpriteOAMIndexes[k];
-      uint8 v6; v6 = mextspr_xpos_lo[k];
+      uint8 v6; v6 = MinorExtSprite(k).xpos_lo();
       uint8 r0; r0 = v6 - mirror_current_layer1_xpos;
-      if (mextspr_xpos_hi[k] == (uint8)((v6 < (uint8)mirror_current_layer1_xpos) + HIBYTE(mirror_current_layer1_xpos))) {
-        uint8 v7; v7 = mextspr_ypos_lo[k];
+      if (MinorExtSprite(k).xpos_hi() == (uint8)((v6 < (uint8)mirror_current_layer1_xpos) + HIBYTE(mirror_current_layer1_xpos))) {
+        uint8 v7; v7 = MinorExtSprite(k).ypos_lo();
         uint8 r1; r1 = v7 - mirror_current_layer1_ypos;
-        if (mextspr_ypos_hi[k] == (uint8)((v7 < (uint8)mirror_current_layer1_ypos) + HIBYTE(mirror_current_layer1_ypos))) {
+        if (MinorExtSprite(k).ypos_hi() == (uint8)((v7 < (uint8)mirror_current_layer1_ypos) + HIBYTE(mirror_current_layer1_ypos))) {
           OamEnt *oam; oam = get_OamEnt(oam_buf, v5);
           oam->xpos = r0;
           oam->ypos = r1;
-          oam->charnum = kMExtSpr0B_UnusedYoshiSmoke_Tiles[mextspr_timer[k] >> 2];
+          oam->charnum = kMExtSpr0B_UnusedYoshiSmoke_Tiles[MinorExtSprite(k).timer() >> 2];
           oam->flags = sprites_tile_priority | 8;
           sprites_oamtile_size_buffer[v5 >> 2] = 0;
           return;
@@ -1237,10 +1240,10 @@ void MExtSpr0B_UnusedYoshiSmoke(uint8 k) {  // 028c0f
       }
     }
 LABEL_14:
-    mextspr_spriteid[k] = 0;
+    MinorExtSprite(k).spriteid() = 0;
     return;
   }
-  int8 v1; v1 = mextspr_xspeed[k];
+  int8 v1; v1 = MinorExtSprite(k).xspeed();
   if (!v1)
     goto LABEL_14;
   uint8 v2;
@@ -1248,84 +1251,84 @@ LABEL_14:
     v2 = v1 - 8;
   else
     v2 = v1 + 8;
-  mextspr_xspeed[k] = v2;
+  MinorExtSprite(k).xspeed() = v2;
   UpdateMinorExtendedSpritePosition_X(k);
   if (((counter_global_frames ^ k) & 3) == 0) {
     uint8 v3; v3 = 11;
-    while (mextspr_spriteid[v3]) {
+    while (MinorExtSprite(v3).spriteid()) {
       if ((--v3 & 0x80) != 0)
         return;
     }
-    mextspr_spriteid[v3] = 11;
-    mextspr_yspeed[v3] = 11;
-    mextspr_xpos_lo[v3] = mextspr_xpos_lo[k];
-    mextspr_xpos_hi[v3] = mextspr_xpos_hi[k];
-    mextspr_ypos_lo[v3] = mextspr_ypos_lo[k];
-    mextspr_ypos_hi[v3] = mextspr_ypos_hi[k];
-    mextspr_timer[v3] = 16;
+    MinorExtSprite(v3).spriteid() = 11;
+    MinorExtSprite(v3).yspeed() = 11;
+    MinorExtSprite(v3).xpos_lo() = MinorExtSprite(k).xpos_lo();
+    MinorExtSprite(v3).xpos_hi() = MinorExtSprite(k).xpos_hi();
+    MinorExtSprite(v3).ypos_lo() = MinorExtSprite(k).ypos_lo();
+    MinorExtSprite(v3).ypos_hi() = MinorExtSprite(k).ypos_hi();
+    MinorExtSprite(v3).timer() = 16;
   }
 }
 
 void MExtSpr0A_BooStream(uint8 k) {  // 028cc4
   if (!flag_sprites_locked) {
     CollInfo ci;
-    SetHiLo(&ci.r10, &ci.r4, PAIR16(mextspr_xpos_hi[k], mextspr_xpos_lo[k]) + 4);
-    SetHiLo(&ci.r11, &ci.r5, PAIR16(mextspr_ypos_hi[k], mextspr_ypos_lo[k]) + 4);
+    SetHiLo(&ci.r10, &ci.r4, PAIR16(MinorExtSprite(k).xpos_hi(), MinorExtSprite(k).xpos_lo()) + 4);
+    SetHiLo(&ci.r11, &ci.r5, PAIR16(MinorExtSprite(k).ypos_hi(), MinorExtSprite(k).ypos_lo()) + 4);
     ci.r6 = 8;
     ci.r7 = 8;
     StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
     if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci))
       DamagePlayer_Hurt();
-    if (mextspr_timer[k]-- == 1)
+    if (MinorExtSprite(k).timer()-- == 1)
       goto LABEL_9;
   }
   uint8 v4; v4 = kMinorExtendedSpriteOAMIndexes[k];
-  uint8 v5; v5 = mextspr_xpos_lo[k];
+  uint8 v5; v5 = MinorExtSprite(k).xpos_lo();
   uint8 r0; r0 = v5 - mirror_current_layer1_xpos;
-  if (mextspr_xpos_hi[k] != (uint8)((v5 < (uint8)mirror_current_layer1_xpos) + HIBYTE(mirror_current_layer1_xpos)))
+  if (MinorExtSprite(k).xpos_hi() != (uint8)((v5 < (uint8)mirror_current_layer1_xpos) + HIBYTE(mirror_current_layer1_xpos)))
     return;
   OamEnt *oam; oam = get_OamEnt(oam_buf, v4);
   oam->xpos = r0;
-  if ((uint8)(mextspr_ypos_lo[k] - mirror_current_layer1_ypos) >= 0xF0) {
+  if ((uint8)(MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos) >= 0xF0) {
 LABEL_9:
-    mextspr_spriteid[k] = 0;
+    MinorExtSprite(k).spriteid() = 0;
     return;
   }
-  oam->ypos = mextspr_ypos_lo[k] - mirror_current_layer1_ypos;
+  oam->ypos = MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos;
   oam->charnum = kMExtSpr0A_BooStream_Tiles[k];
-  oam->flags = sprites_tile_priority | (mextspr_xspeed[k] >> 1) & 0x40 ^ 0x40 | 0xF;
+  oam->flags = sprites_tile_priority | (MinorExtSprite(k).xspeed() >> 1) & 0x40 ^ 0x40 | 0xF;
   sprites_oamtile_size_buffer[v4 >> 2] = 2;
 }
 
 void MExtSpr07_WaterSplash(uint8 k) {  // 028d4f
   OamEnt *oam;
 
-  if (mextspr_xpos_hi[k] != (uint8)((mextspr_xpos_lo[k] < (uint8)mirror_current_layer1_xpos) + HIBYTE(mirror_current_layer1_xpos)))
+  if (MinorExtSprite(k).xpos_hi() != (uint8)((MinorExtSprite(k).xpos_lo() < (uint8)mirror_current_layer1_xpos) + HIBYTE(mirror_current_layer1_xpos)))
     goto LABEL_3;
-  uint8 v1; v1 = mextspr_timer[k];
+  uint8 v1; v1 = MinorExtSprite(k).timer();
   if (v1 == 32)
     goto LABEL_3;
   uint8 r0; r0 = 0;
   if (v1 >= 0x10) {
     if (!(flag_sprites_locked | v1 & 1))
-      ++mextspr_ypos_lo[k];
-    uint8 r2; r2 = (uint8)(mextspr_timer[k] - 16) >> 2;
+      ++MinorExtSprite(k).ypos_lo();
+    uint8 r2; r2 = (uint8)(MinorExtSprite(k).timer() - 16) >> 2;
     r0 = (counter_global_frames & 1) ? -r2 : r2;
   }
   uint8 v3; v3 = kMinorExtendedSpriteOAMIndexes[k];
-  if ((uint8)(r0 + mextspr_xpos_lo[k] - mirror_current_layer1_xpos) >= 0xF0 ||
-      (oam = get_OamEnt(oam_buf, v3), oam->xpos = r0 + mextspr_xpos_lo[k] - mirror_current_layer1_xpos,
-       (uint8)(mextspr_ypos_lo[k] - mirror_current_layer1_ypos) >= 0xE8)) {
+  if ((uint8)(r0 + MinorExtSprite(k).xpos_lo() - mirror_current_layer1_xpos) >= 0xF0 ||
+      (oam = get_OamEnt(oam_buf, v3), oam->xpos = r0 + MinorExtSprite(k).xpos_lo() - mirror_current_layer1_xpos,
+       (uint8)(MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos) >= 0xE8)) {
 LABEL_3:
-    mextspr_spriteid[k] = 0;
+    MinorExtSprite(k).spriteid() = 0;
   } else {
-    oam->ypos = mextspr_ypos_lo[k] - mirror_current_layer1_ypos;
-    uint8 v5; v5 = mextspr_timer[k] >> 1;
+    oam->ypos = MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos;
+    uint8 v5; v5 = MinorExtSprite(k).timer() >> 1;
     oam->charnum = kMExtSpr07_WaterSplash_Tiles[(v5 >= 12) ? 12 : v5];
     oam->flags = sprites_tile_priority | 2;
     sprites_oamtile_size_buffer[v3 >> 2] = 2;
     if (!flag_sprites_locked)
-      ++mextspr_timer[k];
+      ++MinorExtSprite(k).timer();
   }
 }
 
@@ -1333,32 +1336,32 @@ void MExtSpr06_RipVanFishZ(uint8 k) {  // 028ddb
   OamEnt *oam;
 
   if (!flag_sprites_locked) {
-    if (mextspr_timer[k])
-      --mextspr_timer[k];
-    uint8 v1; v1 = mextspr_timer[k];
-    ++mextspr_xspeed[k];
+    if (MinorExtSprite(k).timer())
+      --MinorExtSprite(k).timer();
+    uint8 v1; v1 = MinorExtSprite(k).timer();
+    ++MinorExtSprite(k).xspeed();
     if ((v1 & 0x10) == 0) {
-      --mextspr_xspeed[k];
-      --mextspr_xspeed[k];
+      --MinorExtSprite(k).xspeed();
+      --MinorExtSprite(k).xspeed();
     }
-    uint8 v6; v6 = mextspr_xspeed[k];
-    if (mextspr_spriteid[k] == 9)
-      mextspr_xspeed[k] = -mextspr_xspeed[k];
+    uint8 v6; v6 = MinorExtSprite(k).xspeed();
+    if (MinorExtSprite(k).spriteid() == 9)
+      MinorExtSprite(k).xspeed() = -MinorExtSprite(k).xspeed();
     UpdateMinorExtendedSpritePosition_X(k);
-    mextspr_xspeed[k] = v6;
-    if ((mextspr_timer[k] & 3) == 0)
-      --mextspr_ypos_lo[k];
+    MinorExtSprite(k).xspeed() = v6;
+    if ((MinorExtSprite(k).timer() & 3) == 0)
+      --MinorExtSprite(k).ypos_lo();
   }
   uint8 v2; v2 = kMinorExtendedSpriteOAMIndexes[k];
-  int8 v3; v3 = mextspr_xpos_lo[k] - mirror_current_layer1_xpos;
+  int8 v3; v3 = MinorExtSprite(k).xpos_lo() - mirror_current_layer1_xpos;
   if ((uint8)v3 < 8 || (uint8)v3 >= 0xFC ||
-      (oam = get_OamEnt(oam_buf, v2), oam->xpos = v3, (uint8)(mextspr_ypos_lo[k] - mirror_current_layer1_ypos) >= 0xF0) ||
-      (oam->ypos = mextspr_ypos_lo[k] - mirror_current_layer1_ypos, oam->flags = sprites_tile_priority | 3, mextspr_timer[k] == 20)) {
-    mextspr_spriteid[k] = 0;
+      (oam = get_OamEnt(oam_buf, v2), oam->xpos = v3, (uint8)(MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos) >= 0xF0) ||
+      (oam->ypos = MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos, oam->flags = sprites_tile_priority | 3, MinorExtSprite(k).timer() == 20)) {
+    MinorExtSprite(k).spriteid() = 0;
   } else {
     uint8 v5; v5 = 127;
-    if (mextspr_spriteid[k] < 8)
-      v5 = kMExtSpr06_RipVanFishZ_Tiles[(mextspr_timer[k] >> 5) & 3];
+    if (MinorExtSprite(k).spriteid() < 8)
+      v5 = kMExtSpr06_RipVanFishZ_Tiles[(MinorExtSprite(k).timer() >> 5) & 3];
     oam->charnum = v5;
     sprites_oamtile_size_buffer[v2 >> 2] = 0;
   }
@@ -1367,14 +1370,14 @@ void MExtSpr06_RipVanFishZ(uint8 k) {  // 028ddb
 void MExtSpr03_EggShell(uint8 k) {  // 028e7e
   OamEnt *oam;
   uint8 v1;
-  if ((--mextspr_timer[k] & 0x3F) != 0 &&
-      (UpdateMinorExtendedSpritePosition_X(k), UpdateMinorExtendedSpritePosition_Y(k), ++mextspr_yspeed[k], ++mextspr_yspeed[k],
-       v1 = kMinorExtendedSpriteOAMIndexes[k], (uint8)(mextspr_ypos_lo[k] - mirror_current_layer1_ypos) < 0xF0) &&
-      (oam = get_OamEnt(oam_buf, v1), oam->ypos = mextspr_ypos_lo[k] - mirror_current_layer1_ypos,
-       (uint8)(mextspr_xpos_lo[k] - mirror_current_layer1_xpos) < 0xF8)) {
-    oam->xpos = mextspr_xpos_lo[k] - mirror_current_layer1_xpos;
+  if ((--MinorExtSprite(k).timer() & 0x3F) != 0 &&
+      (UpdateMinorExtendedSpritePosition_X(k), UpdateMinorExtendedSpritePosition_Y(k), ++MinorExtSprite(k).yspeed(), ++MinorExtSprite(k).yspeed(),
+       v1 = kMinorExtendedSpriteOAMIndexes[k], (uint8)(MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos) < 0xF0) &&
+      (oam = get_OamEnt(oam_buf, v1), oam->ypos = MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos,
+       (uint8)(MinorExtSprite(k).xpos_lo() - mirror_current_layer1_xpos) < 0xF8)) {
+    oam->xpos = MinorExtSprite(k).xpos_lo() - mirror_current_layer1_xpos;
     oam->charnum = 111;
-    oam->flags = sprites_tile_priority | mextspr_timer[k] & 0xC0 | 3;
+    oam->flags = sprites_tile_priority | MinorExtSprite(k).timer() & 0xC0 | 3;
     sprites_oamtile_size_buffer[v1 >> 2] = 0;
   } else {
     MExtSpr_Delete(k);
@@ -1384,17 +1387,17 @@ void MExtSpr03_EggShell(uint8 k) {  // 028e7e
 void MExtSpr02_SmallStar(uint8 k) {  // 028ed2
   OamEnt *oam;
 
-  if (!mextspr_timer[k])
+  if (!MinorExtSprite(k).timer())
     goto LABEL_2;
   if (!flag_sprites_locked)
-    --mextspr_timer[k];
+    --MinorExtSprite(k).timer();
   uint8 v1; v1 = kMinorExtendedSpriteOAMIndexes[k];
-  if ((uint8)(mextspr_xpos_lo[k] - mirror_current_layer1_xpos) < 0xF0 &&
-      (oam = get_OamEnt(oam_buf, v1), oam->xpos = mextspr_xpos_lo[k] - mirror_current_layer1_xpos,
-       (uint8)(mextspr_ypos_lo[k] - mirror_current_layer1_ypos) < 0xF0)) {
-    oam->ypos = mextspr_ypos_lo[k] - mirror_current_layer1_ypos;
-    uint8 v4; v4 = mextspr_spriteid[k];
-    uint8 v3; v3 = mextspr_timer[k] >> 3;
+  if ((uint8)(MinorExtSprite(k).xpos_lo() - mirror_current_layer1_xpos) < 0xF0 &&
+      (oam = get_OamEnt(oam_buf, v1), oam->xpos = MinorExtSprite(k).xpos_lo() - mirror_current_layer1_xpos,
+       (uint8)(MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos) < 0xF0)) {
+    oam->ypos = MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos;
+    uint8 v4; v4 = MinorExtSprite(k).spriteid();
+    uint8 v3; v3 = MinorExtSprite(k).timer() >> 3;
     if (v4 == 5)
       v3 += 3;
     oam->charnum = kMExtSpr02_SmallStar_Tiles[v3];
@@ -1407,21 +1410,21 @@ LABEL_2:
 }
 
 void MExtSpr04_PodobooFire(uint8 k) {  // 028f2f
-  if (mextspr_xpos_hi[k] != (uint8)((mextspr_xpos_lo[k] < (uint8)mirror_current_layer1_xpos) + HIBYTE(mirror_current_layer1_xpos)) ||
-      !mextspr_timer[k]) {
+  if (MinorExtSprite(k).xpos_hi() != (uint8)((MinorExtSprite(k).xpos_lo() < (uint8)mirror_current_layer1_xpos) + HIBYTE(mirror_current_layer1_xpos)) ||
+      !MinorExtSprite(k).timer()) {
     goto LABEL_7;
   }
   if (!flag_sprites_locked) {
-    --mextspr_timer[k];
+    --MinorExtSprite(k).timer();
     UpdateMinorExtendedSpritePosition_Y(k);
-    ++mextspr_yspeed[k];
+    ++MinorExtSprite(k).yspeed();
   }
   uint8 v1; v1 = kMinorExtendedSpriteOAMIndexes[k];
   OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
-  oam->xpos = mextspr_xpos_lo[k] - mirror_current_layer1_xpos;
-  if (mextspr_ypos_lo[k] < 0xF0) {
-    oam->ypos = mextspr_ypos_lo[k] - mirror_current_layer1_ypos;
-    oam->charnum = kMExtSpr04_PodobooFire_Tiles[mextspr_timer[k] >> 3];
+  oam->xpos = MinorExtSprite(k).xpos_lo() - mirror_current_layer1_xpos;
+  if (MinorExtSprite(k).ypos_lo() < 0xF0) {
+    oam->ypos = MinorExtSprite(k).ypos_lo() - mirror_current_layer1_ypos;
+    oam->charnum = kMExtSpr04_PodobooFire_Tiles[MinorExtSprite(k).timer() >> 3];
     oam->flags = sprites_tile_priority | 5;
     sprites_oamtile_size_buffer[v1 >> 2] = 0;
   } else {
@@ -1431,7 +1434,7 @@ LABEL_7:
 }
 
 void MExtSpr_Delete(uint8 k) {  // 028f87
-  mextspr_spriteid[k] = 0;
+  MinorExtSprite(k).spriteid() = 0;
 }
 
 void MExtSpr01_BrickPiece(uint8 k) {  // 028f8b
@@ -1439,12 +1442,12 @@ void MExtSpr01_BrickPiece(uint8 k) {  // 028f8b
 
   if (!flag_sprites_locked) {
     if ((counter_global_frames & 3) != 0)
-      AddHiLo(&mextspr_xpos_hi[k], &mextspr_xpos_lo[k], (int8)mextspr_xspeed[k]);
-    AddHiLo(&mextspr_ypos_hi[k], &mextspr_ypos_lo[k], (int8)mextspr_yspeed[k]);
+      AddHiLo(&MinorExtSprite(k).xpos_hi(), &MinorExtSprite(k).xpos_lo(), (int8)MinorExtSprite(k).xspeed());
+    AddHiLo(&MinorExtSprite(k).ypos_hi(), &MinorExtSprite(k).ypos_lo(), (int8)MinorExtSprite(k).yspeed());
     if ((counter_global_frames & 3) == 0)
-      ++mextspr_yspeed[k];
+      ++MinorExtSprite(k).yspeed();
   }
-  uint16 t; t = PAIR16(mextspr_ypos_hi[k], mextspr_ypos_lo[k]) - mirror_current_layer1_ypos;
+  uint16 t; t = PAIR16(MinorExtSprite(k).ypos_hi(), MinorExtSprite(k).ypos_lo()) - mirror_current_layer1_ypos;
   uint8 r0; r0 = t;
   if ((t >> 8)) {
     if ((int8)(t >> 8) < 0)
@@ -1453,7 +1456,7 @@ void MExtSpr01_BrickPiece(uint8 k) {  // 028f8b
   }
   uint8 v8; v8 = kMinorExtendedSpriteOAMIndexes[k];
 
-  uint16 tx; tx = PAIR16(mextspr_xpos_hi[k], mextspr_xpos_lo[k]) - mirror_current_layer1_xpos;
+  uint16 tx; tx = PAIR16(MinorExtSprite(k).xpos_hi(), MinorExtSprite(k).xpos_lo()) - mirror_current_layer1_xpos;
   uint8 r1; r1 = tx;
   if ((tx >> 8) || (oam = get_OamEnt(oam_buf, v8), oam->xpos = tx, r0 >= 0xF0)) {
 LABEL_15:
@@ -1461,7 +1464,7 @@ LABEL_15:
     return;
   }
   oam->ypos = r0;
-  uint8 v13; v13 = mextspr_timer[k];
+  uint8 v13; v13 = MinorExtSprite(k).timer();
   uint8 v11; v11 = (sprites_currently_processed_misc_sprite + (counter_local_frames >> 1)) & 7;
   oam->charnum = kMExtSpr01_BrickPiece_Tiles[v11];
   uint8 v12; v12 = v13;
@@ -2017,7 +2020,7 @@ void SmokeSpr05_Glitter(uint8 k) {  // 0298ca
       --smoke_spr_timer[k];
       if ((v1 & 3) == 0) {
         uint8 v2; v2 = 11;
-        while (mextspr_spriteid[v2]) {
+        while (MinorExtSprite(v2).spriteid()) {
           if ((--v2 & 0x80) != 0) {
             if ((--mextspr_slot_to_overwrite_when_slots_full & 0x80) != 0)
               mextspr_slot_to_overwrite_when_slots_full = 11;
@@ -2025,13 +2028,13 @@ void SmokeSpr05_Glitter(uint8 k) {  // 0298ca
             break;
           }
         }
-        mextspr_spriteid[v2] = 2;
+        MinorExtSprite(v2).spriteid() = 2;
         uint8 r1; r1 = smoke_spr_ypos_lo[k];
         uint8 r0; r0 = smoke_spr_xpos_lo[k];
         uint8 v3; v3 = (smoke_spr_timer[k] >> 2) & 3;
-        mextspr_xpos_lo[v2] = r0 + kSmokeSpr05_Glitter_DATA_0298C2[v3];
-        mextspr_ypos_lo[v2] = r1 + kSmokeSpr05_Glitter_DATA_0298C6[v3];
-        mextspr_timer[v2] = 23;
+        MinorExtSprite(v2).xpos_lo() = r0 + kSmokeSpr05_Glitter_DATA_0298C2[v3];
+        MinorExtSprite(v2).ypos_lo() = r1 + kSmokeSpr05_Glitter_DATA_0298C6[v3];
+        MinorExtSprite(v2).timer() = 23;
       }
     }
   } else {
@@ -2816,7 +2819,7 @@ void CheckMarioToExtendedSpriteColl_LoseYoshi() {  // 02a473
   io_sound_ch3 = 19;
   Sprite(v1 + 11).xspeed() = 2;
   player.riding_yoshi_flag() = 0;
-  yoshi_carry_over_levels_flag = 0;
+  yoshi.carry_over_levels_flag() = 0;
   player.yspeed() = -64;
   player.xspeed() = 0;
   Sprite(v0 + 11).yspeed() = kCheckMarioToExtendedSpriteColl_YoshiXSpeed[Sprite(v0 + 11).table1570()];
@@ -2953,7 +2956,7 @@ void LoadSublevel_02A751() {  // 02a751
   LoadSpritesOnLevelLoad();
   if ((misc_nmito_use_flag & 0x80) == 0)
     ProcessNormalSprites();
-  if (yoshi_carry_over_levels_flag) {
+  if (yoshi.carry_over_levels_flag()) {
     if (!flag_prevent_yoshi_carry_over)
       SpawnMountedYoshiOnLevelLoad();
   }
@@ -2968,15 +2971,15 @@ void ParseLevelSpriteList_Entry2() {  // 02a802
   int8 v0;
   uint8 r0, r1;
   if (misc_level_layout_flags & 1) {
-    uint16 t; t = kParseLevelSpriteList_DATA_02A7F6[camera_layer1_scrolling_direction] + (uint8)mirror_current_layer1_ypos;
+    uint16 t; t = kParseLevelSpriteList_DATA_02A7F6[camera.layer1_scrolling_direction()] + (uint8)mirror_current_layer1_ypos;
     r0 = t & 0xF0;
     v0 = HIBYTE(mirror_current_layer1_ypos) + (t >> 8);
   } else {
-    uint16 t; t = kParseLevelSpriteList_DATA_02A7F6[camera_layer1_scrolling_direction] + (uint8)mirror_current_layer1_xpos;
+    uint16 t; t = kParseLevelSpriteList_DATA_02A7F6[camera.layer1_scrolling_direction()] + (uint8)mirror_current_layer1_xpos;
     r0 = t & 0xF0;
     v0 = HIBYTE(mirror_current_layer1_xpos) + (t >> 8);
   }
-  r1 = kParseLevelSpriteList_DATA_02A7F9[camera_layer1_scrolling_direction] + v0;
+  r1 = kParseLevelSpriteList_DATA_02A7F9[camera.layer1_scrolling_direction()] + v0;
 
   if (g_lunar_magic) {
     LmHook_BE8A(r0 | r1 << 8);
@@ -3272,8 +3275,8 @@ void InitializeAllSpritesOnLevelLoad() {  // 02abf2
 
 void LoadSpritesOnLevelLoad() {  // 02ac5c
   if (misc_level_layout_flags & 1) {
-    uint8 v5; v5 = camera_layer1_scrolling_direction;
-    camera_layer1_scrolling_direction = 1;
+    uint8 v5; v5 = camera.layer1_scrolling_direction();
+    camera.layer1_scrolling_direction() = 1;
     if (g_lunar_magic)
       LmHook_LoadSpritesOnLevelLoad();
     uint16 old_y; old_y = mirror_current_layer1_ypos;
@@ -3285,10 +3288,10 @@ void LoadSpritesOnLevelLoad() {  // 02ac5c
       mirror_current_layer1_ypos += 16;
     } while (++misc_scratch7e18b6 < 0x20);
     mirror_current_layer1_ypos = old_y;
-    camera_layer1_scrolling_direction = v5;
+    camera.layer1_scrolling_direction() = v5;
   } else {
-    uint8 v6; v6 = camera_layer1_scrolling_direction;
-    camera_layer1_scrolling_direction = 1;
+    uint8 v6; v6 = camera.layer1_scrolling_direction();
+    camera.layer1_scrolling_direction() = 1;
     if (g_lunar_magic)
       LmHook_LoadSpritesOnLevelLoad();
     uint16 old_x; old_x = mirror_current_layer1_xpos;
@@ -3300,7 +3303,7 @@ void LoadSpritesOnLevelLoad() {  // 02ac5c
       mirror_current_layer1_xpos += 16;
     } while (++misc_scratch7e18b6 < 0x20);
     mirror_current_layer1_xpos = old_x;
-    camera_layer1_scrolling_direction = v6;
+    camera.layer1_scrolling_direction() = v6;
   }
 }
 
@@ -3793,9 +3796,9 @@ void UpdateMinorExtendedSpritePosition_X(uint8 k) {  // 02b5bc
 }
 
 void UpdateMinorExtendedSpritePosition_Y(uint8 k) {  // 02b5c8
-  uint16 t; t = mextspr_sub_ypos[k] + (uint8)(16 * mextspr_yspeed[k]);
-  mextspr_sub_ypos[k] = t;
-  mextspr_ypos_lo[k] += ((int8)mextspr_yspeed[k] >> 4) + (t >> 8);
+  uint16 t; t = MinorExtSprite(k).sub_ypos() + (uint8)(16 * MinorExtSprite(k).yspeed());
+  MinorExtSprite(k).sub_ypos() = t;
+  MinorExtSprite(k).ypos_lo() += ((int8)MinorExtSprite(k).yspeed() >> 4) + (t >> 8);
 }
 
 void Spr070_Pokey(uint8 k) {  // 02b636
@@ -4066,14 +4069,14 @@ void CheckBerryTileCollisionWithYoshiTongue(CollInfo *ci) {  // 02b9fa
   uint16 r9r1 = PAIR16(ci->r9, ci->r1);
   if (r9r1 < (g_lunar_magic ? lm_level_height : 0x200)) {
     uint8 r13; r13 = ci->r9;
-    HIBYTE(yoshi_ypos) = ci->r9;
+    HIBYTE(yoshi.ypos()) = ci->r9;
     if (ci->r8 < misc_screens_in_lvl) {
       r4 |= ci->r0 >> 4;
       uint16 vv = GetLevelLayoutPtr_Horizontal(ci->r8 + (r15 ? 16 : 0));
       uint16 r5; r5 = PAIR16(r13, r4) + vv;
       level.currently_processed_map16_tile_lo() = g_ram[r5];
       if (!g_ram[r5 + 0x10000] && level.currently_processed_map16_tile_lo() >= 0x45 && level.currently_processed_map16_tile_lo() < 0x48) {
-        yoshi_berry_being_eaten = level.currently_processed_map16_tile_lo() - 68;
+        yoshi.berry_being_eaten() = level.currently_processed_map16_tile_lo() - 68;
         uint8 j = 11;
         while (Sprite(j).current_status()) {
           if ((--j & 0x80) != 0)
@@ -4485,7 +4488,7 @@ void SpawnMusicNoteOrZ_02C0DB(uint8 k, uint8 a) {  // 02c0db
   if (!(Sprite(k).yoffscreen_flag() | Sprite(k).xoffscreen_flag()) && (--Sprite(k).table1528() & 0x80) != 0) {
     Sprite(k).table1528() = 40;
     uint8 v3; v3 = 11;
-    while (mextspr_spriteid[v3]) {
+    while (MinorExtSprite(v3).spriteid()) {
       if ((--v3 & 0x80) != 0) {
         if ((--mextspr_slot_to_overwrite_when_slots_full & 0x80) != 0)
           mextspr_slot_to_overwrite_when_slots_full = 11;
@@ -4493,11 +4496,11 @@ void SpawnMusicNoteOrZ_02C0DB(uint8 k, uint8 a) {  // 02c0db
         break;
       }
     }
-    mextspr_spriteid[v3] = a;
-    mextspr_xpos_lo[v3] = Sprite(k).xpos_lo() + 6;
-    mextspr_ypos_lo[v3] = Sprite(k).ypos_lo();
-    mextspr_timer[v3] = 127;
-    mextspr_xspeed[v3] = -6;
+    MinorExtSprite(v3).spriteid() = a;
+    MinorExtSprite(v3).xpos_lo() = Sprite(k).xpos_lo() + 6;
+    MinorExtSprite(v3).ypos_lo() = Sprite(k).ypos_lo();
+    MinorExtSprite(v3).timer() = 127;
+    MinorExtSprite(v3).xspeed() = -6;
   }
 }
 
@@ -5410,18 +5413,18 @@ void Spr035_Yoshi_CheckBerryTileCollisionWithAdultYoshiMouth(uint8 k) {  // 02d0
 void Spr035_Yoshi_02D0E6(uint8 k) {  // 02d0e6
   uint8 r15; r15 = 0;
   uint16 t; t = GetSprYPos(k) + 8;
-  LOBYTE(yoshi_ypos) = t;
+  LOBYTE(yoshi.ypos()) = t;
   t &= 0xfff0;
   uint8 r0; r0 = t;
   if (t < (g_lunar_magic ? lm_level_height : 0x200)) {
     uint8 r2; r2 = t >> 8;
-    HIBYTE(yoshi_ypos) = t >> 8;
+    HIBYTE(yoshi.ypos()) = t >> 8;
     uint8 v2; v2 = Sprite(k).table157c();
     uint16 xpos; xpos = GetSprXPos(k) + PAIR16(kSpr035_Yoshi_DATA_02D0D2[v2], kSpr035_Yoshi_DATA_02D0D0[v2]);
     uint8 r1; r1 = xpos;
-    LOBYTE(yoshi_xpos) = xpos;
+    LOBYTE(yoshi.xpos()) = xpos;
     if ((xpos >> 8) < misc_screens_in_lvl) {
-      HIBYTE(yoshi_xpos) = (xpos >> 8);
+      HIBYTE(yoshi.xpos()) = (xpos >> 8);
       uint8 r3; r3 = (xpos >> 8);
       r0 |= r1 >> 4;
       uint8 v6; v6 = (xpos >> 8);
@@ -5430,9 +5433,9 @@ void Spr035_Yoshi_02D0E6(uint8 k) {  // 02d0e6
       uint8 v9; v9 = spr_current_slotid;
       level.currently_processed_map16_tile_lo() = g_ram[r5];
       if (!g_ram[0x10000 + r5] && level.currently_processed_map16_tile_lo() >= 0x45 && level.currently_processed_map16_tile_lo() < 0x48) {
-        yoshi_berry_being_eaten = level.currently_processed_map16_tile_lo() - 68;
+        yoshi.berry_being_eaten() = level.currently_processed_map16_tile_lo() - 68;
         timer_yoshi_tongue_is_out = 0;
-        Sprite(v9).table1602() = kSpr035_Yoshi_DATA_02D1F1[yoshi_ducking_flag];
+        Sprite(v9).table1602() = kSpr035_Yoshi_DATA_02D1F1[yoshi.ducking_flag()];
         Sprite(v9).decrementing_table1564() = 34;
         player.ypos() = (player.ypos() + 8) & ~0xf;
       }
@@ -5441,8 +5444,8 @@ void Spr035_Yoshi_02D0E6(uint8 k) {  // 02d0e6
 }
 
 void Spr035_Yoshi_ChangeBerryIntoBushTile() {  // 02d1f3
-  level.xpos() = yoshi_xpos;
-  level.ypos() = yoshi_ypos;
+  level.xpos() = yoshi.xpos();
+  level.ypos() = yoshi.ypos();
   level.map16_to_generate() = 4;
   GenerateTile();
 }

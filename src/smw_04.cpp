@@ -3,9 +3,13 @@
 #include "smw_rtl.h"
 #include "player.h"
 #include "variables.h"
+#include "camera.h"
+#include "yoshi.h"
+#include "overworld_sprite.h"
 #include "assets/smw_assets.h"
 #include "level.h"
 #include "overworld.h"
+#include "game_modes.h"
 
 void (*kHandleCurrentOverworldProcess_PtrsLong04857D[13])(void) = {
     &OwProcess00_OverworldEntryInitialization,
@@ -664,7 +668,7 @@ void GameMode0C_LoadOverworld_048D91() {  // 048d91
   GameMode0C_LoadOverworld_048E55();
   if (!(misc_exit_level_action << 8) || (misc_exit_level_action & 0x80) != 0 || overworld.level_number_lo() != 24) {
     if (misc_currently_active_boss_end_cutscene) {
-      *(uint16 *)&misc_currently_active_boss_end_cutscene = yoshi_current_yoshi_color << 8;
+      *(uint16 *)&misc_currently_active_boss_end_cutscene = yoshi.current_yoshi_color() << 8;
       PointU16 *pt; pt = get_PointU16(overworld.players_pos(), player.current_characterx4());
       uint16 r0w = pt->x >> 4;
       uint16 r2w = pt->y >> 4;
@@ -698,9 +702,9 @@ void GameMode0C_LoadOverworld_048E55() {  // 048e55
   if (overworld.enter_level_flag()) {
     if ((overworld.enter_level_flag() & 0x80) == 0) {
       if ((misc_exit_level_action & 0x80) == 0)
-        owspr_spriteid[overworld.enter_level_flag()] = 0;
+        OverworldSprite(overworld.enter_level_flag()).spriteid() = 0;
     } else {
-      owspr_table0df5[overworld.enter_level_flag() & 0x7F] = 0;
+      OverworldSprite(overworld.enter_level_flag() & 0x7F).table0df5() = 0;
       if ((misc_exit_level_action & 0x80) == 0) {
         owspr06_koopa_kid_activate_flag |= kOWSpr06_KoopaKid_DATA_04FB85[owspr06_koopa_kid_tile_index];
       } else {
@@ -834,7 +838,7 @@ void OwProcess03_StandingStill() {  // 049120
       if (HandleOverworldStarPipeWarp_GetIndex()) {
         ++overworld.warping_on_pipe_or_star_flag();
         misc_exit_level_action = 0;
-        misc_game_mode = 11;
+        misc_game_mode = static_cast<uint8>(GameMode::FadeOutToOverworld);
       }
       return;
     }
@@ -849,9 +853,9 @@ LABEL_15:;
     player.current_coin_count() = players_coins[player.current_character()];
     player.current_life_count() = players_lives[player.current_character()];
     player.current_power_up() = players_power_up[player.current_character()];
-    yoshi_carry_over_levels_flag = players_has_yoshi[player.current_character()];
-    yoshi_current_yoshi_color = yoshi_carry_over_levels_flag;
-    player.riding_yoshi_flag() = yoshi_carry_over_levels_flag;
+    yoshi.carry_over_levels_flag() = players_has_yoshi[player.current_character()];
+    yoshi.current_yoshi_color() = yoshi.carry_over_levels_flag();
+    player.riding_yoshi_flag() = yoshi.carry_over_levels_flag();
     player.current_item_box() = players_item_box[player.current_character()];
     timer_keep_game_mode_active = 2;
     io_music_ch1 = 0x80;
@@ -1412,9 +1416,9 @@ void OwProcess07_SwitchingPlayers() {  // 049dd1
   player.current_coin_count() = players_coins[player.current_character()];
   player.current_life_count() = players_lives[player.current_character()];
   player.current_power_up() = players_power_up[player.current_character()];
-  yoshi_carry_over_levels_flag = players_has_yoshi[player.current_character()];
-  yoshi_current_yoshi_color = yoshi_carry_over_levels_flag;
-  player.riding_yoshi_flag() = yoshi_carry_over_levels_flag;
+  yoshi.carry_over_levels_flag() = players_has_yoshi[player.current_character()];
+  yoshi.current_yoshi_color() = yoshi.carry_over_levels_flag();
+  player.riding_yoshi_flag() = yoshi.carry_over_levels_flag();
   player.current_item_box() = players_item_box[player.current_character()];
   LoadOverworldLifeCounter();
   GameMode0C_LoadOverworld_048E55();
@@ -1457,31 +1461,31 @@ LABEL_5:
   if ((int16)(v1 - mirror_current_layer1_ypos) < 0) {
     ++overworld.warping_on_pipe_or_star_flag();
     misc_exit_level_action = 0;
-    misc_game_mode = 11;
+    misc_game_mode = static_cast<uint8>(GameMode::FadeOutToOverworld);
   }
 }
 
 void InitializeOverworldTilemaps() {  // 04d6e9
   mirror_current_layer1_ypos = 0;
-  camera_xy_layer1_vramupd_left_up = -1;
-  camera_xy_layer1_vramupd_right_down = -1;
-  *(uint16 *)&camera_layer1_scrolling_direction = 514;
+  camera.xy_layer1_vramupd_left_up() = -1;
+  camera.xy_layer1_vramupd_right_down() = -1;
+  *(uint16 *)&camera.layer1_scrolling_direction() = 514;
   if ((overworld.players_map()[(uint8)(player.current_characterx4() >> 2)] & 0xF) != 0) {
-    camera_layer1_row_column_to_update_right_down = 32;
+    camera.layer1_row_column_to_update_right_down() = 32;
     mirror_current_layer1_ypos = 512;
   }
   do {
     BufferScrollingTiles_Layer1_Main();
     UploadLevelLayer1And2Tilemaps();
-    ++camera_layer1_row_column_to_update_right_down;
+    ++camera.layer1_row_column_to_update_right_down();
     mirror_current_layer1_ypos += 16;
   } while ((mirror_current_layer1_ypos & 0x1FF) != 0);
   mirror_current_layer1_ypos = mirror_current_layer2_ypos;
-  camera_layer1_row_column_to_update_right_down = 0;
+  camera.layer1_row_column_to_update_right_down() = 0;
   *(uint16 *)&misc_level_mode_setting = 0;
   *(uint16 *)&misc_level_layout_flags = 0;
-  camera_xy_layer1_vramupd_left_up = -1;
-  camera_xy_layer1_vramupd_right_down = -1;
+  camera.xy_layer1_vramupd_left_up() = -1;
+  camera.xy_layer1_vramupd_right_down() = -1;
 
   uint32 addr = 0x14000;
   if (overworld.players_map()[(uint8)player.current_characterx4() >> 2])
@@ -2528,19 +2532,19 @@ void LoadOverworldSprites() {  // 04f675
   SpriteSlotData *ssd = (SpriteSlotData *)kLoadOverworldSprites_SpriteSlotData;
   do {
     int8 v2; v2 = ssd[v1 - 3].field_0;
-    owspr_spriteid[v0 + 3] = v2;
+    OverworldSprite(v0 + 3).spriteid() = v2;
     if (v2 == 1 || v2 == 2)
-      owspr_zpos_lo[v0 + 3] = 64;
-    owspr_xpos_lo[v0 + 3] = ssd[v1 - 3].field_1;
-    owspr_xpos_hi[v0 + 3] = HIBYTE(ssd[v1 - 3].field_1);
-    owspr_ypos_lo[v0 + 3] = ssd[v1 - 3].field_3;
-    owspr_ypos_hi[v0 + 3] = HIBYTE(ssd[v1 - 3].field_3);
+      OverworldSprite(v0 + 3).zpos_lo() = 64;
+    OverworldSprite(v0 + 3).xpos_lo() = ssd[v1 - 3].field_1;
+    OverworldSprite(v0 + 3).xpos_hi() = HIBYTE(ssd[v1 - 3].field_1);
+    OverworldSprite(v0 + 3).ypos_lo() = ssd[v1 - 3].field_3;
+    OverworldSprite(v0 + 3).ypos_hi() = HIBYTE(ssd[v1 - 3].field_3);
     --v1;
     --v0;
   } while ((v0 & 0x80) == 0);
   for (uint8 i = 13; i < 0x10; ++i) {
-    owspr_table0e25[i] = 0;
-    owspr_zspeed[i] = kOWSpr09_Bowser_DATA_04FD22[0] - 1;
+    OverworldSprite(i).table0e25() = 0;
+    OverworldSprite(i).zspeed() = kOWSpr09_Bowser_DATA_04FD22[0] - 1;
     uint8 v4; v4 = kLoadOverworldSprites_UNK_04F672[i - 13];
     do {
       uint8 v5; v5 = v4;
@@ -2585,17 +2589,17 @@ void OverworldLightningAndRandomCloudSpawning() {  // 04f708
   palettes_dynamic_palette_upload_index = v3 + 4;
 LABEL_9:
   for (uint8 i = 2; (i & 0x80) == 0; --i) {
-    if (!owspr_spriteid[i]) {
-      owspr_spriteid[i] = 5;
+    if (!OverworldSprite(i).spriteid()) {
+      OverworldSprite(i).spriteid() = 5;
       uint8 v6; v6 = SetOverworldSpriteFrameIndex(i);
-      owspr_zpos_lo[i] = kOverworldLightningAndRandomCloudSpawning_DATA_04F6D0[v6 & 7];
+      OverworldSprite(i).zpos_lo() = kOverworldLightningAndRandomCloudSpawning_DATA_04F6D0[v6 & 7];
       int v7; v7 = (uint8)(2 * (v6 & 7)) >> 1;
       int16 v8; v8 = kOverworldLightningAndRandomCloudSpawning_DATA_04F6D8[v7] + mirror_current_layer1_xpos;
-      owspr_xpos_lo[i] = v8;
-      owspr_xpos_hi[i] = HIBYTE(v8);
+      OverworldSprite(i).xpos_lo() = v8;
+      OverworldSprite(i).xpos_hi() = HIBYTE(v8);
       int16 v9; v9 = kOverworldLightningAndRandomCloudSpawning_DATA_04F6E8[v7] + mirror_current_layer1_ypos;
-      owspr_ypos_lo[i] = v9;
-      owspr_ypos_hi[i] = HIBYTE(v9);
+      OverworldSprite(i).ypos_lo() = v9;
+      OverworldSprite(i).ypos_hi() = HIBYTE(v9);
     }
   }
   for (int8 j = 4; j >= 0; --j)
@@ -2606,11 +2610,11 @@ LABEL_9:
     do {
       uint8 r1; r1 = v11;
       int v12; v12 = *(&sprites_overworld_cloud_sync_table + r0);
-      uint16 r2w = owspr_ypos_hi[v12] << 8 | owspr_ypos_lo[*(&sprites_overworld_cloud_sync_table + r0)];
+      uint16 r2w = OverworldSprite(v12).ypos_hi() << 8 | OverworldSprite(*(&sprites_overworld_cloud_sync_table + r0)).ypos_lo();
       uint8 v13; v13 = r1;
       uint8 v14; v14 = *(&sprites_starting_oamindex_for_overworld_sprites + r1);
-      HIBYTE(v15) = owspr_ypos_hi[v14];
-      LOBYTE(v15) = owspr_ypos_lo[v14];
+      HIBYTE(v15) = OverworldSprite(v14).ypos_hi();
+      LOBYTE(v15) = OverworldSprite(v14).ypos_lo();
       if ((int16)(v15 - r2w) < 0) {
         uint8 v18; v18 = *(&sprites_starting_oamindex_for_overworld_sprites + r1);
         uint8 v16; v16 = r0;
@@ -2624,8 +2628,8 @@ LABEL_9:
   sprites_starting_oamindex_for_overworld_sprites = 48;
   overworld.enter_level_flag() = 0;
   for (uint8 k = 15; (k & 0x80) == 0; --k) {
-    if (k < 0xD && owspr_table0e25[k])
-      --owspr_table0e25[k];
+    if (k < 0xD && OverworldSprite(k).table0e25())
+      --OverworldSprite(k).table0e25();
     if (k < 5) {
       misc_which_file_to_erase = *(&sprites_overworld_cloud_sync_table + k);
       ProcessOverworldSprites(misc_which_file_to_erase);
@@ -2642,11 +2646,11 @@ void OverworldLightningAndRandomCloudSpawning_Return04F828(uint8 k) {  // 04f828
 
 void ProcessOverworldSprites(uint8 k) {  // 04f853
   if (!CheckIfXIsAllowedOnYSubmap_Sprites(k))
-    kProcessOverworldSprites_OverworldSpritePtrs[owspr_spriteid[k]](k);
+    kProcessOverworldSprites_OverworldSpritePtrs[OverworldSprite(k).spriteid()](k);
 }
 
 uint8 CheckIfXIsAllowedOnYSubmap_Sprites(uint8 k) {  // 04f87c
-  return CheckIfXIsAllowedOnYSubmap_Lightning(kCheckIfXIsAllowedOnYSubmap_DisableSpriteOnXSubmapFlags[owspr_spriteid[k] - 1]);
+  return CheckIfXIsAllowedOnYSubmap_Lightning(kCheckIfXIsAllowedOnYSubmap_DisableSpriteOnXSubmapFlags[OverworldSprite(k).spriteid() - 1]);
 }
 
 uint8 CheckIfXIsAllowedOnYSubmap_Lightning(uint8 a) {  // 04f882
@@ -2676,41 +2680,41 @@ void OWSpr01_Lakitu(uint8 k) {  // 04f8cc
   uint8 v5; v5 = misc_which_file_to_erase;
   pt = GetOverworldSpriteOnScreenPosition(misc_which_file_to_erase);
   OWSpr05_Cloud_04FB7A(0x3226, pt);
-  if (owspr_table0e15[v5]) {
+  if (OverworldSprite(v5).table0e15()) {
     OWSpr01_Lakitu_CalculateOverworldLakitusSpeed(v5);
   } else {
-    uint8 v6; v6 = owspr_table0e05[v5] & 1;
-    uint8 v7; v7 = kOWSpr01_Lakitu_Acceleration[v6] + owspr_zspeed[v5];
-    owspr_zspeed[v5] = v7;
+    uint8 v6; v6 = OverworldSprite(v5).table0e05() & 1;
+    uint8 v7; v7 = kOWSpr01_Lakitu_Acceleration[v6] + OverworldSprite(v5).zspeed();
+    OverworldSprite(v5).zspeed() = v7;
     if (v7 == kOWSpr01_Lakitu_ZSpeedCap[v6])
-      owspr_table0e05[v5] ^= 1;
+      OverworldSprite(v5).table0e05() ^= 1;
     OwHvPos pos = CheckPlayerToOverworldSpriteColl_SubOverworldHorizAndVertPos(v5);
     bool less;
-    uint8 j = owspr_table0df5[v5];
+    uint8 j = OverworldSprite(v5).table0df5();
     int8 v8;
-    if (((pos.r0 ^ (2 * *(uint16 *)&owspr_table0df5[v5 + 15])) & 0x8000) == 0 ||
+    if (((pos.r0 ^ (2 * *(uint16 *)&OverworldSprite(v5 + 15).table0df5())) & 0x8000) == 0 ||
         (v8 = 64, (less = pos.r6 < *(uint16 *)&kOWSpr01_Lakitu_DATA_04F8B6[j]))) {
-      int16 v9; v9 = pos.r2 ^ *(uint16 *)&owspr_table0df5[v5 + 15];
+      int16 v9; v9 = pos.r2 ^ *(uint16 *)&OverworldSprite(v5 + 15).table0df5();
       if (!(v9 & 0x80))
         goto label1;
       less = pos.r8 < *(uint16 *)&kOWSpr01_Lakitu_DATA_04F8BE[j];
       v8 = 0x80;
     }
     if (!less) {
-      owspr_table0e05[v5] ^= v8;
-      owspr_table0df5[v5] = SetOverworldSpriteFrameIndex(v5) & 6;
+      OverworldSprite(v5).table0e05() ^= v8;
+      OverworldSprite(v5).table0df5() = SetOverworldSpriteFrameIndex(v5) & 6;
     }
 label1:
-    OWSpr01_Lakitu_04F993(v5 + 16, __CFSHL__(owspr_table0df5[v5 + 16], 1));
-    OWSpr01_Lakitu_04F993(misc_which_file_to_erase, __CFSHL__(2 * owspr_table0e05[misc_which_file_to_erase], 1));
+    OWSpr01_Lakitu_04F993(v5 + 16, __CFSHL__(OverworldSprite(v5 + 16).table0df5(), 1));
+    OWSpr01_Lakitu_04F993(misc_which_file_to_erase, __CFSHL__(2 * OverworldSprite(misc_which_file_to_erase).table0e05(), 1));
   }
 }
 
 void OWSpr01_Lakitu_04F993(uint8 k, uint8 cr) {  // 04f993
   bool v2; v2 = cr >> 1 == 0;
-  uint8 v3; v3 = kOWSpr01_Lakitu_Acceleration[v2] + owspr_xspeed[k];
+  uint8 v3; v3 = kOWSpr01_Lakitu_Acceleration[v2] + OverworldSprite(k).xspeed();
   if (v3 != kOWSpr01_Lakitu_XYSpeedCap[v2])
-    owspr_xspeed[k] = v3;
+    OverworldSprite(k).xspeed() = v3;
 }
 
 void OWSpr02_BlueBird(uint8 k) {  // 04f9b8
@@ -2719,16 +2723,16 @@ void OWSpr02_BlueBird(uint8 k) {  // 04f9b8
 
   DrawOverworldSpriteShadow(k, 0);
   OwHvPos pos = CheckPlayerToOverworldSpriteColl_SubOverworldHorizAndVertPos(k);
-  uint8 v2; v2 = kOWSpr01_Lakitu_Acceleration[(pos.r0 & 0x8000) == 0] + owspr_xspeed[k];
+  uint8 v2; v2 = kOWSpr01_Lakitu_Acceleration[(pos.r0 & 0x8000) == 0] + OverworldSprite(k).xspeed();
   if (v2 != kOWSpr01_Lakitu_XYSpeedCap[(pos.r0 & 0x8000) == 0])
-    owspr_xspeed[k] = v2;
+    OverworldSprite(k).xspeed() = v2;
   PointU16 *pt1 = get_PointU16(overworld.players_pos(), player.current_characterx4());
-  owspr_ypos_lo[k] = pt1->y;
-  owspr_ypos_hi[k] = HIBYTE(pt1->y);
+  OverworldSprite(k).ypos_lo() = pt1->y;
+  OverworldSprite(k).ypos_hi() = HIBYTE(pt1->y);
   UpdateOverworldSpritePosition(k);
   PointU16 pt; pt = GetOverworldSpriteOnScreenPosition(k);
   int8 v4; v4 = 54;
-  if ((owspr_xspeed[k] & 0x80) == 0)
+  if ((OverworldSprite(k).xspeed() & 0x80) == 0)
     v4 = 118;
   int8 v10; v10 = v4;
   HIBYTE(v5) = v4;
@@ -2737,7 +2741,7 @@ void OWSpr02_BlueBird(uint8 k) {  // 04f9b8
   HIBYTE(v7) = v10;
   uint8 v6; v6 = (SetOverworldSpriteFrameIndex(k) >> 3) & 3;
   LOBYTE(v7) = kOWSpr02_BlueBird_DATA_04F9AC[v6];
-  if ((owspr_xspeed[k] & 0x80) == 0)
+  if ((OverworldSprite(k).xspeed() & 0x80) == 0)
     LOBYTE(v7) = kOWSpr02_BlueBird_DATA_04F9B0[v6];
   pt.x += (uint8)v7;
   pt.y += kOWSpr02_BlueBird_DATA_04F9B4[v6];
@@ -2752,23 +2756,23 @@ static const uint8 kOWSpr03_CheepCheep_DATA_04FA37[3] = { 0x0, 0x0, 0x1,  };
 static const uint8 kOWSpr03_CheepCheep_DATA_04FA3A[4] = { 0x73, 0x72, 0x63, 0x62,  };
 
 void OWSpr03_CheepCheep(uint8 k) {  // 04fa3e
-  if (owspr_table0df5[k]) {
+  if (OverworldSprite(k).table0df5()) {
     OWSpr03_CheepCheep_04FA83(k);
   } else {
     uint8 v1; v1 = overworld.tile_player_is_standing_on() - 78;
     if ((uint8)(overworld.tile_player_is_standing_on() - 78) < 3) {
-      owspr_xpos_lo[k] = kOWSpr03_CheepCheep_DATA_04FA2E[v1];
-      owspr_xpos_hi[k] = kOWSpr03_CheepCheep_DATA_04FA31[v1];
-      owspr_ypos_lo[k] = kOWSpr03_CheepCheep_DATA_04FA34[v1];
-      owspr_ypos_hi[k] = kOWSpr03_CheepCheep_DATA_04FA37[v1];
+      OverworldSprite(k).xpos_lo() = kOWSpr03_CheepCheep_DATA_04FA2E[v1];
+      OverworldSprite(k).xpos_hi() = kOWSpr03_CheepCheep_DATA_04FA31[v1];
+      OverworldSprite(k).ypos_lo() = kOWSpr03_CheepCheep_DATA_04FA34[v1];
+      OverworldSprite(k).ypos_hi() = kOWSpr03_CheepCheep_DATA_04FA37[v1];
       uint8 v2; v2 = SetOverworldSpriteFrameIndex(k);
       int8 v3; v3 = v2 & 1;
       uint8 v4; v4 = v2 >> 1;
       int8 v5; v5 = 0;
       if (v3)
         v5 = 0x80;
-      owspr_table0df5[k] = ((uint8)((v4 >> 1) + v5) >> 1) & 0x40 | 0x12;
-      owspr_zspeed[k] = 36;
+      OverworldSprite(k).table0df5() = ((uint8)((v4 >> 1) + v5) >> 1) & 0x40 | 0x12;
+      OverworldSprite(k).zspeed() = 36;
       io_sound_ch1 = 14;
       OWSpr03_CheepCheep_04FA7D(k);
     }
@@ -2776,27 +2780,27 @@ void OWSpr03_CheepCheep(uint8 k) {  // 04fa3e
 }
 
 void OWSpr03_CheepCheep_04FA7D(uint8 k) {  // 04fa7d
-  owspr_table0e25[k] = 15;
+  OverworldSprite(k).table0e25() = 15;
 }
 
 void OWSpr03_CheepCheep_04FA83(uint8 k) {  // 04fa83
-  if (--owspr_zspeed[k] == 0xE4)
+  if (--OverworldSprite(k).zspeed() == 0xE4)
     OWSpr03_CheepCheep_04FA7D(k);
   UpdateOverworldSpritePosition(k);
-  if (!(owspr_table0e25[k] | owspr_zpos_lo[k]))
-    owspr_table0df5[k] = 0;
+  if (!(OverworldSprite(k).table0e25() | OverworldSprite(k).zpos_lo()))
+    OverworldSprite(k).table0df5() = 0;
   PointU16 pt; pt = GetOverworldSpriteOnScreenPosition(k);
-  uint8 v1; v1 = owspr_table0df5[k];
+  uint8 v1; v1 = OverworldSprite(k).table0df5();
   uint8 v2; v2 = 8;
-  if ((owspr_zspeed[k] & 0x80) != 0) {
+  if ((OverworldSprite(k).zspeed() & 0x80) != 0) {
     v1 ^= 0xC0;
     v2 = 16;
   }
   uint8 a = (counter_global_frames & v2) != 0 ? 0x48 : 0x4a;
   uint8 j = OWSpr04_PiranhaPlant_GenericOverworldSpriteDraw(k, v1 << 8 | a, pt);
-  pt.y += owspr_zpos_lo[k];
+  pt.y += OverworldSprite(k).zpos_lo();
   pt.y -= 8;
-  uint8 v6; v6 = owspr_table0e25[k];
+  uint8 v6; v6 = OverworldSprite(k).table0e25();
   if (v6) {
     v6 = kOWSpr03_CheepCheep_DATA_04FA3A[v6 >> 2];
     j = OWSpr03_CheepCheep_GenericOverworldSpriteGFXRt_Draw8x8(j, 0x36 << 8 | v6, pt);
@@ -2841,15 +2845,15 @@ uint8 OWSpr04_PiranhaPlant_GenericOverworldSpriteGFXRt_Entry2(uint8 j, uint16 a,
 }
 
 void OWSpr05_Cloud(uint8 k) {  // 04fb37
-  owspr_xspeed[k] = 2;
-  owspr_yspeed[k] = -1;
+  OverworldSprite(k).xspeed() = 2;
+  OverworldSprite(k).yspeed() = -1;
   UpdateOverworldSpritePosition(k);
   PointU16 pt; pt = GetOverworldSpriteOnScreenPosition(k);
   bool v1; v1 = (uint16)(pt.x + 32) >= 0x140;
   if ((uint16)(pt.x + 32) < 0x140)
     v1 = (uint16)(pt.y + 128) >= 0x1A0;
   if (v1)
-    owspr_spriteid[k] = 0;
+    OverworldSprite(k).spriteid() = 0;
   OWSpr05_Cloud_04FB77(0x32, pt);
   pt.x += 16;
   OWSpr05_Cloud_04FB77(0x72, pt);
@@ -2876,7 +2880,7 @@ void OWSpr06_KoopaKid(uint8 k) {  // 04fb98
   uint16 v5;
   uint8 v1;
 
-  if (!owspr_table0df5[k]) {
+  if (!OverworldSprite(k).table0df5()) {
     if ((uint8)(overworld.tile_player_is_standing_on() - 73) >= 3)
       return;
     uint8 v1; v1 = overworld.tile_player_is_standing_on() - 73;
@@ -2884,28 +2888,28 @@ void OWSpr06_KoopaKid(uint8 k) {  // 04fb98
     uint8 v2; v2 = overworld.tile_player_is_standing_on() - 73;
     if ((kOWSpr06_KoopaKid_DATA_04FB85[(uint8)(overworld.tile_player_is_standing_on() - 73)] & owspr06_koopa_kid_activate_flag) != 0)
       return;
-    owspr_xpos_lo[k] = kOWSpr06_KoopaKid_InitialXLo[v2];
-    owspr_xpos_hi[k] = kOWSpr06_KoopaKid_InitialXHi[v2];
-    owspr_ypos_lo[k] = kOWSpr06_KoopaKid_InitialYLo[v2];
-    owspr_ypos_hi[k] = kOWSpr06_KoopaKid_InitialYHi[v2];
-    owspr_table0df5[k] = 2;
-    owspr_xspeed[k] = -16;
-    owspr_table0e25[k] = 0;
+    OverworldSprite(k).xpos_lo() = kOWSpr06_KoopaKid_InitialXLo[v2];
+    OverworldSprite(k).xpos_hi() = kOWSpr06_KoopaKid_InitialXHi[v2];
+    OverworldSprite(k).ypos_lo() = kOWSpr06_KoopaKid_InitialYLo[v2];
+    OverworldSprite(k).ypos_hi() = kOWSpr06_KoopaKid_InitialYHi[v2];
+    OverworldSprite(k).table0df5() = 2;
+    OverworldSprite(k).xspeed() = -16;
+    OverworldSprite(k).table0e25() = 0;
   }
   PointU16 pt; pt = GetOverworldSpriteOnScreenPosition(k);
-  if (!owspr_table0e25[k]) {
-    ++owspr_table0e05[k];
+  if (!OverworldSprite(k).table0e25()) {
+    ++OverworldSprite(k).table0e05();
     UpdateOverworldSpritePosition_X(k);
-    v1 = owspr_table0df5[k];
-    if ((owspr_xpos_lo[k] & 0xF) == kOWSpr06_KoopaKid_byte_4FB96[v1 - 1]) {
-      --owspr_table0df5[k];
-      owspr_xspeed[k] = 4;
-      owspr_table0e25[k] = 96;
+    v1 = OverworldSprite(k).table0df5();
+    if ((OverworldSprite(k).xpos_lo() & 0xF) == kOWSpr06_KoopaKid_byte_4FB96[v1 - 1]) {
+      --OverworldSprite(k).table0df5();
+      OverworldSprite(k).xspeed() = 4;
+      OverworldSprite(k).table0e25() = 96;
     }
   }
-  uint8 v3; v3 = kOWSpr06_KoopaKid_byte_4FB94[owspr_table0df5[k] - 1];  // Fix OWSpr06_KoopaKid uninited Y
+  uint8 v3; v3 = kOWSpr06_KoopaKid_byte_4FB94[OverworldSprite(k).table0df5() - 1];  // Fix OWSpr06_KoopaKid uninited Y
   int8 v4; v4 = 34;
-  if ((owspr_table0e05[k] & v3) == 0)
+  if ((OverworldSprite(k).table0e05() & v3) == 0)
     v4 = 98;
   HIBYTE(v5) = v4;
   LOBYTE(v5) = 106;
@@ -2921,21 +2925,21 @@ void OWSpr07_Smoke(uint8 k) {  // 04fc46
   uint16 v7;
 
   uint8 v1; v1 = overworld.players_map()[(uint8)player.current_characterx4() >> 2];
-  owspr_xpos_lo[k] = kOWSpr07_Smoke_DATA_04FC1E[v1];
-  owspr_xpos_hi[k] = HIBYTE(kOWSpr07_Smoke_DATA_04FC1E[v1]);
-  owspr_ypos_lo[k] = kOWSpr07_Smoke_DATA_04FC1E[v1 + 2];
-  owspr_ypos_hi[k] = HIBYTE(kOWSpr07_Smoke_DATA_04FC1E[v1 + 2]);
+  OverworldSprite(k).xpos_lo() = kOWSpr07_Smoke_DATA_04FC1E[v1];
+  OverworldSprite(k).xpos_hi() = HIBYTE(kOWSpr07_Smoke_DATA_04FC1E[v1]);
+  OverworldSprite(k).ypos_lo() = kOWSpr07_Smoke_DATA_04FC1E[v1 + 2];
+  OverworldSprite(k).ypos_hi() = HIBYTE(kOWSpr07_Smoke_DATA_04FC1E[v1 + 2]);
   if ((counter_global_frames & 0xF) == 0) {
-    uint8 v2; v2 = owspr_table0df5[k] + 1;
+    uint8 v2; v2 = OverworldSprite(k).table0df5() + 1;
     if (v2 >= 0xC)
       v2 = 0;
-    owspr_table0df5[k] = v2;
+    OverworldSprite(k).table0df5() = v2;
   }
   uint8 r4; r4 = 3;
   uint8 r6; r6 = counter_global_frames;
   uint8 r7; r7 = 0;
   uint8 v3; v3 = kOverworldSpriteOAMIndexes[k];
-  uint8 v4; v4 = owspr_table0df5[k];
+  uint8 v4; v4 = OverworldSprite(k).table0df5();
   do {
     uint8 j = v3;
     PointU16 pt; pt = GetOverworldSpriteOnScreenPosition(misc_which_file_to_erase);
@@ -2981,23 +2985,23 @@ void OWSpr09_Bowser(uint8 k) {  // 04fd24
   GetOverworldSpriteOnScreenPosition(k);
   PointU16 pt; pt = GetOverworldSpriteOnScreenPosition(k);
   int8 v1; v1 = 0;
-  if ((owspr_xspeed[k] & 0x80) == 0)
+  if ((OverworldSprite(k).xspeed() & 0x80) == 0)
     v1 = 64;
   HIBYTE(v2) = v1;
   LOBYTE(v2) = 104;
   OWSpr04_PiranhaPlant_GenericOverworldSpriteDraw(k, v2, pt);
-  if (!(++owspr_table0e15[k] & 1)) {
-    OWSpr09_Bowser_04FD55(k + 16, owspr_table0e05[k] | 2);
-    OWSpr09_Bowser_04FD55(k, owspr_table0df5[k]);
+  if (!(++OverworldSprite(k).table0e15() & 1)) {
+    OWSpr09_Bowser_04FD55(k + 16, OverworldSprite(k).table0e05() | 2);
+    OWSpr09_Bowser_04FD55(k, OverworldSprite(k).table0df5());
   }
 }
 
 void OWSpr09_Bowser_04FD55(uint8 k, uint8 j) {  // 04fd55
-  uint8 v2; v2 = kOWSpr09_Bowser_DATA_04FD10[j] + owspr_xspeed[k];
-  owspr_xspeed[k] = v2;
+  uint8 v2; v2 = kOWSpr09_Bowser_DATA_04FD10[j] + OverworldSprite(k).xspeed();
+  OverworldSprite(k).xspeed() = v2;
   if (v2 == kOWSpr09_Bowser_DATA_04FD1A[j])
     j ^= 1;
-  owspr_table0df5[k] = j;
+  OverworldSprite(k).table0df5() = j;
 }
 
 void OWSpr0A_Boo(uint8 k) {  // 04fd70
@@ -3013,22 +3017,22 @@ void OWSpr0A_Boo(uint8 k) {  // 04fd70
     pt.y += kLoadOverworldSprites_SubmapBooYPosOffset[k - 13];
   }
   int8 v1; v1 = 52;
-  if ((owspr_xspeed[k] & 0x80) == 0)
+  if ((OverworldSprite(k).xspeed() & 0x80) == 0)
     v1 = 68;
   HIBYTE(v2) = v1;
   LOBYTE(v2) = 96;
 
   OWSpr04_PiranhaPlant_GenericOverworldSpriteDraw(k, v2, pt);
-  uint8 r0; r0 = owspr_table0e25[k]++;
+  uint8 r0; r0 = OverworldSprite(k).table0e25()++;
   OWSpr0A_Boo_04FDD2(k + 32, 8, r0);
   OWSpr0A_Boo_04FDD2(k + 16, 6, r0);
   OWSpr0A_Boo_04FDD2(misc_which_file_to_erase, 4, r0);
 }
 
 void OWSpr0A_Boo_04FDD2(uint8 k, uint8 a, uint8 r0) {  // 04fdd2
-  uint8 v2; v2 = owspr_table0df5[k] | a;
+  uint8 v2; v2 = OverworldSprite(k).table0df5() | a;
   if ((r0 & kOWSpr09_Bowser_DATA_04FD0A[v2 - 4]) != 0)
-    owspr_table0df5[k] = v2;
+    OverworldSprite(k).table0df5() = v2;
   else
     OWSpr09_Bowser_04FD55(k, v2);
 }
@@ -3036,8 +3040,8 @@ void OWSpr0A_Boo_04FDD2(uint8 k, uint8 a, uint8 r0) {  // 04fdd2
 void DrawOverworldSpriteShadow(uint8 k, uint8 cr) {  // 04fe00
   uint8 r4; r4 = cr ? 0x80 : 0;
   PointU16 pt; pt = GetOverworldSpriteOnScreenPosition(k);
-  pt.y += owspr_zpos_lo[k];
-  uint8 v3; v3 = owspr_zpos_lo[k] >> 4;
+  pt.y += OverworldSprite(k).zpos_lo();
+  uint8 v3; v3 = OverworldSprite(k).zpos_lo() >> 4;
   uint8 v4; v4 = 41;
   if ((r4 & 0x80) != 0) {
     v4 = 46;
@@ -3060,15 +3064,15 @@ uint8 SetOverworldSpriteFrameIndex(uint8 k) {  // 04fe5b
 
 PointU16 GetOverworldSpriteOnScreenPosition(uint8 k) {  // 04fe62
   uint16 r2w = GetOverworldSpriteOnScreenPosition_Y(k + 16, 2);
-  r2w -= owspr_zpos_lo[misc_which_file_to_erase];
+  r2w -= OverworldSprite(misc_which_file_to_erase).zpos_lo();
   uint16 r0w = GetOverworldSpriteOnScreenPosition_Y(misc_which_file_to_erase, 0);
   return PointU16{ .x = r0w, .y = r2w };
 }
 
 uint16 GetOverworldSpriteOnScreenPosition_Y(uint8 k, uint8 j) {  // 04fe7d
   int16 v2;
-  HIBYTE(v2) = owspr_xpos_hi[k];
-  LOBYTE(v2) = owspr_xpos_lo[k];
+  HIBYTE(v2) = OverworldSprite(k).xpos_hi();
+  LOBYTE(v2) = OverworldSprite(k).xpos_lo();
 
   return v2 - *(uint16 *)((int8 *)&mirror_current_layer1_xpos + j);
 }
@@ -3076,19 +3080,19 @@ uint16 GetOverworldSpriteOnScreenPosition_Y(uint8 k, uint8 j) {  // 04fe7d
 void UpdateOverworldSpritePosition(uint8 k) {  // 04fe90
   uint8 v1; v1 = k + 32;
   UpdateOverworldSpritePosition_X(v1);
-  if ((owspr_xpos_lo[v1] & 0x80) != 0)
-    owspr_xpos_lo[v1] = 0;
+  if ((OverworldSprite(v1).xpos_lo() & 0x80) != 0)
+    OverworldSprite(v1).xpos_lo() = 0;
   UpdateOverworldSpritePosition_X(v1 - 16);
   UpdateOverworldSpritePosition_X(misc_which_file_to_erase);
 }
 
 void UpdateOverworldSpritePosition_X(uint8 k) {  // 04feab
-  uint16 t; t = (uint8)(16 * owspr_xspeed[k]) + owspr_sub_xpos[k];
-  owspr_sub_xpos[k] = t;
-  int16 spd = (int8)owspr_xspeed[k] >> 4;
-  uint16 pos = PAIR16(owspr_xpos_hi[k], owspr_xpos_lo[k]) + spd + (t >> 8);
-  owspr_xpos_lo[k] = pos;
-  owspr_xpos_hi[k] = pos >> 8;
+  uint16 t; t = (uint8)(16 * OverworldSprite(k).xspeed()) + OverworldSprite(k).sub_xpos();
+  OverworldSprite(k).sub_xpos() = t;
+  int16 spd = (int8)OverworldSprite(k).xspeed() >> 4;
+  uint16 pos = PAIR16(OverworldSprite(k).xpos_hi(), OverworldSprite(k).xpos_lo()) + spd + (t >> 8);
+  OverworldSprite(k).xpos_lo() = pos;
+  OverworldSprite(k).xpos_hi() = pos >> 8;
 }
 
 uint8 CheckPlayerToOverworldSpriteCollision(uint8 k) {  // 04fed7
@@ -3105,15 +3109,15 @@ OwHvPos CheckPlayerToOverworldSpriteColl_SubOverworldHorizAndVertPos(uint8 k) { 
   int16 v1;
   int16 v3;
 
-  HIBYTE(v1) = owspr_xpos_hi[k];
-  LOBYTE(v1) = owspr_xpos_lo[k];
+  HIBYTE(v1) = OverworldSprite(k).xpos_hi();
+  LOBYTE(v1) = OverworldSprite(k).xpos_lo();
   int16 v2; v2 = v1 + 8 - get_PointU16(overworld.players_pos(), player.current_characterx4())->x;
   uint16 r0w = v2;
 
   if (v2 < 0)
     v2 = -v2;
-  HIBYTE(v3) = owspr_ypos_hi[k];
-  LOBYTE(v3) = owspr_ypos_lo[k];
+  HIBYTE(v3) = OverworldSprite(k).ypos_hi();
+  LOBYTE(v3) = OverworldSprite(k).ypos_lo();
   int16 v4; v4 = v3 + 8 - get_PointU16(overworld.players_pos(), player.current_characterx4())->y;
   uint16 r2w = v4;
   if (v4 < 0)
@@ -3126,7 +3130,7 @@ void OWSpr01_Lakitu_CalculateOverworldLakitusSpeed(uint8 k) {  // 04ff2e
   int16 v4;
 
   OwHvPos pos = CheckPlayerToOverworldSpriteColl_SubOverworldHorizAndVertPos(k);
-  uint8 v1; v1 = owspr_zpos_lo[k] >> 1;
+  uint8 v1; v1 = OverworldSprite(k).zpos_lo() >> 1;
 
   uint16 arr[3] = {
     pos.r6 >> 1,
@@ -3159,14 +3163,14 @@ void OWSpr01_Lakitu_CalculateOverworldLakitusSpeed(uint8 k) {  // 04ff2e
       out_arr[i >> 1] = v4;
     }
     int v6; v6 = misc_which_file_to_erase;
-    owspr_xspeed[v6] = out_arr[0];
-    owspr_yspeed[v6] = out_arr[1];
-    owspr_zspeed[v6] = out_arr[2];
+    OverworldSprite(v6).xspeed() = out_arr[0];
+    OverworldSprite(v6).yspeed() = out_arr[1];
+    OverworldSprite(v6).zspeed() = out_arr[2];
   } else {
-    owspr_table0e15[k] = 0;
-    owspr_xspeed[k] = 0;
-    owspr_yspeed[k] = 0;
-    owspr_zspeed[k] = 0;
-    owspr_zpos_lo[k] = 64;
+    OverworldSprite(k).table0e15() = 0;
+    OverworldSprite(k).xspeed() = 0;
+    OverworldSprite(k).yspeed() = 0;
+    OverworldSprite(k).zspeed() = 0;
+    OverworldSprite(k).zpos_lo() = 64;
   }
 }
