@@ -61,4 +61,9 @@ struct OverworldSprite {
         zpos_lo() = z & 0xFF;
         zpos_hi() = z >> 8;
     }
+
+    // ----------------------------------------------------
+    // OOP behavior dispatch (implemented in smw_04.cpp)
+    // ----------------------------------------------------
+    void Update();
 };

@@ -15,4 +15,10 @@ struct SmokeSprite {
     uint8& ypos_lo() { return smoke_spr_ypos_lo[index]; }
     uint8& xpos_lo() { return smoke_spr_xpos_lo[index]; }
     uint8& timer() { return smoke_spr_timer[index]; }
+
+    // ----------------------------------------------------
+    // OOP behavior dispatch (implemented in smw_02.cpp)
+    // ----------------------------------------------------
+    void Update(uint8 id);
+    void Update() { Update(spriteid()); }
 };

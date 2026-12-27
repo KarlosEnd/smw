@@ -1034,7 +1034,51 @@ void SetEnemyRollcallParallaxHDMA() {  // 0092ed
 }
 
 void InitAndMainLoop_ProcessGameMode() {  // 009322
-  kInitAndMainLoop_GameModePtrs[misc.game_mode()]();
+  switch (static_cast<GameMode>(misc.game_mode())) {
+  case GameMode::LoadNintendoPresents:     GameMode00_LoadNintendoPresents(); break;
+  case GameMode::ShowNintendoPresents:     GameMode01_ShowNintendoPresents(); break;
+  case GameMode::FadeToTitleScreen:        GameModeXX_FadeInOrOut(); break;
+  case GameMode::FadeToTitleScreen2:       GameMode11_LoadSublevel_GameMode03Entry(); break;
+  case GameMode::PrepareTitleScreen:       GameMode04_PrepareTitleScreen(); break;
+  case GameMode::ShowTitleScreen:          GameModeXX_FadeInOrOut(); break;
+  case GameMode::CircleEffect:             GameMode06_CircleEffect(); break;
+  case GameMode::TitleScreenDemo:          GameMode07_TitleScreenDemo(); break;
+  case GameMode::FileSelect:               GameMode08_FileSelect(); break;
+  case GameMode::EraseFile:                GameMode09_EraseFile(); break;
+  case GameMode::PlayerSelect:             GameMode0A_PlayerSelect(); break;
+  case GameMode::FadeOutToOverworld:       GameModeXX_FadeInOrOut(); break;
+  case GameMode::LoadOverworld:            GameMode0C_LoadOverworld(); break;
+  case GameMode::FadeInOverworld:          GameModeXX_FadeInOrOut(); break;
+  case GameMode::ShowOverworld:            GameMode0E_ShowOverworld(); break;
+  case GameMode::FadeOutToLevel:           GameModeXX_FadeInOrOut_MosaicFade(); break;
+  case GameMode::BufferLevelLoadMessage:   GameMode10_BufferLevelLoadMessage(); break;
+  case GameMode::LoadSublevel:             GameMode11_LoadSublevel_0096D5(); break;
+  case GameMode::PrepareLevel:             GameMode12_PrepareLevel(); break;
+  case GameMode::FadeInLevel:              GameModeXX_FadeInOrOut_MosaicFade(); break;
+  case GameMode::InLevel:                  GameMode14_InLevel(); break;
+  case GameMode::FadeOutLevel:             GameModeXX_FadeInOrOut(); break;
+  case GameMode::LoadDeathMessage:         GameMode16_LoadDeathMessage(); break;
+  case GameMode::ShowDeathMessage:         GameMode17_ShowDeathMessage(); break;
+  case GameMode::FadeOutDeathMessage:      GameModeXX_FadeInOrOut(); break;
+  case GameMode::Cutscene:                 GameMode19_Cutscene(); break;
+  case GameMode::CutsceneFade:             GameModeXX_FadeInOrOut(); break;
+  case GameMode::EndingCinema:             GameMode19_Cutscene_GameMode1BEntry(); break;
+  case GameMode::EndingCinemaFade:         GameModeXX_FadeInOrOut(); break;
+  case GameMode::LoadYoshisHouse:          GameMode1D_LoadYoshisHouse(); break;
+  case GameMode::FadeInYoshisHouse:        GameModeXX_FadeInOrOut(); break;
+  case GameMode::ShowYoshisHouse:          GameMode1D_LoadYoshisHouse_GameMode1FEntry(); break;
+  case GameMode::FadeOutYoshisHouse:       GameModeXX_FadeInOrOut(); break;
+  case GameMode::DelayEnemyRollcall:       GameMode21_DelayEnemyRollcall(); break;
+  case GameMode::FadeInEnemyRollcall:      GameModeXX_FadeInOrOut(); break;
+  case GameMode::LoadEnemyRollcallScreen:  GameMode23_LoadEnemyRollcallScreen(); break;
+  case GameMode::FadeInEnemyRollcall2:     GameModeXX_FadeInOrOut(); break;
+  case GameMode::ShowEnemyRollcallScreen:  GameMode25_ShowEnemyRollcallScreen(); break;
+  case GameMode::FadeOutEnemyRollcall:     GameModeXX_FadeInOrOut(); break;
+  case GameMode::LoadTheEnd:               GameMode27_LoadTheEnd(); break;
+  case GameMode::ShowTheEnd:               GameMode28_ShowTheEnd(); break;
+  case GameMode::DoNothingOnTheEndScreen:  GameMode29_DoNothingOnTheEndScreen(); break;
+  default: break;
+  }
 }
 
 void TurnOffIO() {  // 00937d
@@ -3503,7 +3547,23 @@ void GameMode14_InLevel_Return00C592() {  // 00c592
 }
 
 void GameMode14_InLevel_HandlePlayerState() {  // 00c593
-  kGameMode14_InLevel_PlayerStatePtrs[player.current_state()]();
+  switch (player.current_state()) {
+  case 0x00: PlayerState00(); break;
+  case 0x01: PlayerStateXX_PowerupAnims_PowerDownEntry(); break;
+  case 0x02: PlayerStateXX_PowerupAnims_GrowAnimationEntry(); break;
+  case 0x03: PlayerStateXX_PowerupAnims_GotCape(); break;
+  case 0x04: PlayerStateXX_PowerupAnims_GotFlower(); break;
+  case 0x05: PlayerStateXX_EnterPipe_Horizontal(); break;
+  case 0x06: PlayerStateXX_EnterPipe_Vertical(); break;
+  case 0x07: PlayerState07_ShootOutOfPipe(); break;
+  case 0x08: PlayerState08_WarpToYoshiWingsBonus(); break;
+  case 0x09: PlayerState09_Death(); break;
+  case 0x0A: PlayerState0A_NoYoshiCutscene(); break;
+  case 0x0B: PlayerState0B_RescuedPeach(); break;
+  case 0x0C: PlayerState0C_CastleDestructionMoves(); break;
+  case 0x0D: GameMode14_InLevel_Return00C592(); break;
+  default: break;
+  }
 }
 
 void PlayerState0B_RescuedPeach() {  // 00c5b5

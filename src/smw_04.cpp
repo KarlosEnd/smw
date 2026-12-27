@@ -2657,9 +2657,26 @@ void OverworldLightningAndRandomCloudSpawning_Return04F828(uint8 k) {  // 04f828
   ;
 }
 
+void OverworldSprite::Update() {
+  switch (spriteid()) {
+  case 0x00: OverworldLightningAndRandomCloudSpawning_Return04F828(index); break;
+  case 0x01: OWSpr01_Lakitu(index); break;
+  case 0x02: OWSpr02_BlueBird(index); break;
+  case 0x03: OWSpr03_CheepCheep(index); break;
+  case 0x04: OWSpr04_PiranhaPlant(index); break;
+  case 0x05: OWSpr05_Cloud(index); break;
+  case 0x06: OWSpr06_KoopaKid(index); break;
+  case 0x07: OWSpr07_Smoke(index); break;
+  case 0x08: OWSpr08_BowserSign(index); break;
+  case 0x09: OWSpr09_Bowser(index); break;
+  case 0x0A: OWSpr0A_Boo(index); break;
+  default: break;
+  }
+}
+
 void ProcessOverworldSprites(uint8 k) {  // 04f853
   if (!CheckIfXIsAllowedOnYSubmap_Sprites(k))
-    kProcessOverworldSprites_OverworldSpritePtrs[OverworldSprite(k).spriteid()](k);
+    OverworldSprite(k).Update();
 }
 
 uint8 CheckIfXIsAllowedOnYSubmap_Sprites(uint8 k) {  // 04f87c

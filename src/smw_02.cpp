@@ -1209,8 +1209,26 @@ void ProcessMinorExtendedSprites_Return(uint8 k) {  // 028b77
   ;
 }
 
+void MinorExtSprite::Update(uint8 id) {
+  switch (id) {
+  case 0x00: ProcessMinorExtendedSprites_Return(index); break;
+  case 0x01: MExtSpr01_BrickPiece(index); break;
+  case 0x02:
+  case 0x05: MExtSpr02_SmallStar(index); break;
+  case 0x03: MExtSpr03_EggShell(index); break;
+  case 0x04: MExtSpr04_PodobooFire(index); break;
+  case 0x06:
+  case 0x08:
+  case 0x09: MExtSpr06_RipVanFishZ(index); break;
+  case 0x07: MExtSpr07_WaterSplash(index); break;
+  case 0x0A: MExtSpr0A_BooStream(index); break;
+  case 0x0B: MExtSpr0B_UnusedYoshiSmoke(index); break;
+  default: break;
+  }
+}
+
 void ProcessMinorExtendedSprites_028B94(uint8 k, uint8 a) {  // 028b94
-  kProcessMinorExtendedSprites_MinorExtendedSpritesPtrs[a](k);
+  MinorExtSprite(k).Update(a);
 }
 
 void Spr035_Yoshi_SpawnUnusedYoshiSmoke(uint8 k) {  // 028bb0
@@ -1504,6 +1522,20 @@ void ProcessBounceAndSmokeSprites_Return02904C(uint8 k) {  // 02904c
   ;
 }
 
+void BounceSprite::Update(uint8 id) {
+  switch (id) {
+  case 0x00: ProcessBounceAndSmokeSprites_Return02904C(index); break;
+  case 0x01:
+  case 0x02:
+  case 0x03:
+  case 0x04:
+  case 0x05:
+  case 0x06: BounceSpr01_TurnBlock(index); break;
+  case 0x07: BounceSpr07_SpinningTurnBlock(index); break;
+  default: break;
+  }
+}
+
 void ProcessBounceAndSmokeSprites_BounceSprites(uint8 k) {  // 02904d
   uint8 v1; v1 = BounceSprite(k).spriteid();
   if (v1) {
@@ -1511,7 +1543,7 @@ void ProcessBounceAndSmokeSprites_BounceSprites(uint8 k) {  // 02904d
       if (BounceSprite(k).timer())
         --BounceSprite(k).timer();
     }
-    kProcessBounceAndSmokeSprites_BounceSpritePtrs[v1](k);
+    BounceSprite(k).Update(v1);
   }
 }
 
@@ -1891,10 +1923,22 @@ void CheckPlayerAttackToNormalSpriteColl_GetCapeSwingOrNetPunchClipping(CollInfo
   ci->r3 = 16;
 }
 
+void SmokeSprite::Update(uint8 id) {
+  switch (id & 0x7F) {
+  case 0x00: ProcessBounceAndSmokeSprites_Return0296D7(index); break;
+  case 0x01: SmokeSpr01_PuffOfSmoke(index); break;
+  case 0x02: SmokeSpr02_ContactEffect(index); break;
+  case 0x03: SmokeSpr03_TurnAroundSmoke(index); break;
+  case 0x04: ProcessBounceAndSmokeSprites_Return0296D7(index); break;
+  case 0x05: SmokeSpr05_Glitter(index); break;
+  default: break;
+  }
+}
+
 void ProcessBounceAndSmokeSprites_SmokeSprites(uint8 k) {  // 0296c0
   uint8 v1; v1 = SmokeSprite(k).spriteid();
   if (v1)
-    kUnk_296cb[v1 & 0x7F](k);
+    SmokeSprite(k).Update(v1);
 }
 
 void ProcessBounceAndSmokeSprites_Return0296D7(uint8 k) {  // 0296d7
@@ -2188,6 +2232,31 @@ void ProcessExtendedSprites_Return029B15(uint8 k) {  // 029b15
   ;
 }
 
+void ExtSprite::Update(uint8 id) {
+  switch (id) {
+  case 0x00: ProcessExtendedSprites_Return029B15(index); break;
+  case 0x01: ExtSpr01_SmokePuff(index); break;
+  case 0x02: ExtSpr02_ReznorFireball(index); break;
+  case 0x03: ExtSpr03_FlameRemnant(index); break;
+  case 0x04:
+  case 0x0B: ExtSpr04_Hammer(index); break;
+  case 0x05: ExtSpr05_MarioFireball(index); break;
+  case 0x06:
+  case 0x0D: ExtSpr0D_Baseball(index); break;
+  case 0x07: ExtSpr07_LavaSplash(index); break;
+  case 0x08: ExtSpr08_LauncherArm(index); break;
+  case 0x09: ExtSpr09_Unused(index); break;
+  case 0x0A:
+  case 0x0E: ExtSpr0A_CloudCoin(index); break;
+  case 0x0C: ExtSpr0C_VolcanoLotusFire(index); break;
+  case 0x0F: ExtSpr0F_SmokeTrail(index); break;
+  case 0x10: ExtSpr10_SpinJumpStars(index); break;
+  case 0x11: ExtSpr11_YoshiFireball(index); break;
+  case 0x12: ExtSpr12_BreathBubble(index); break;
+  default: break;
+  }
+}
+
 void ProcessExtendedSprites_029B16(uint8 k) {  // 029b16
   uint8 v1; v1 = ExtSprite(k).spriteid();
   if (v1) {
@@ -2195,7 +2264,7 @@ void ProcessExtendedSprites_029B16(uint8 k) {  // 029b16
       if (ExtSprite(k).decrementing_table176f())
         --ExtSprite(k).decrementing_table176f();
     }
-    kProcessExtendedSprites_ExtendedSpritePtrs[v1](k);
+    ExtSprite(k).Update(v1);
   }
 }
 
@@ -3704,8 +3773,17 @@ void ProcessShooterSprites_Return02B3AA(uint8 k) {  // 02b3aa
   ;
 }
 
+void ShooterSprite::Update(uint8 id) {
+  switch ((uint8)(id - 1)) {
+  case 0x00: ShooterSpr01_BulletBillShooter(index); break;
+  case 0x01: ShooterSpr02_TorpedoShooter(index); break;
+  case 0x02: ProcessShooterSprites_Return02B3AA(index); break;
+  default: break;
+  }
+}
+
 void ProcessShooterSprites_02B3AB(uint8 k, uint8 a) {  // 02b3ab
-  kProcessShooterSprites_ShooterSprPtrs[(uint8)(a - 1)](k);
+  ShooterSprite(k).Update(a);
 }
 
 void ShooterSpr02_TorpedoShooter(uint8 k) {  // 02b3b6
@@ -7757,8 +7835,23 @@ void ProcessClusterSprites_Return02F820(uint8 k) {  // 02f820
   ;
 }
 
+void ClusterSprite::Update(uint8 id) {
+  switch (id) {
+  case 0x00: ProcessClusterSprites_Return02F820(index); break;
+  case 0x01: ClusterSpr01_1up(index); break;
+  case 0x02: /* NULL in legacy table */ break;
+  case 0x03:
+  case 0x08: ClusterSpr03_BooCeiling(index); break;
+  case 0x04: ClusterSpr04_BooRing(index); break;
+  case 0x05: ClusterSpr05_CandleFlame(index); break;
+  case 0x06: ClusterSpr06_SumoBroFlame(index); break;
+  case 0x07: ClusterSpr07_ReappearingBoo(index); break;
+  default: break;
+  }
+}
+
 void ProcessClusterSprites_02F821(uint8 k, uint8 a) {  // 02f821
-  kProcessClusterSprites_ClusterSpritePtrs[a](k);
+  ClusterSprite(k).Update(a);
 }
 
 void ClusterSpr07_ReappearingBoo(uint8 k) {  // 02f83d

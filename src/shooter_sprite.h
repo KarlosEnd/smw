@@ -23,4 +23,10 @@ struct ShooterSprite {
     void set_xpos(uint16 x) { xpos_lo() = x & 0xFF; xpos_hi() = x >> 8; }
     uint16 ypos() { return ypos_lo() | (ypos_hi() << 8); }
     void set_ypos(uint16 y) { ypos_lo() = y & 0xFF; ypos_hi() = y >> 8; }
+
+    // ----------------------------------------------------
+    // OOP behavior dispatch (implemented in smw_02.cpp)
+    // ----------------------------------------------------
+    void Update(uint8 id);
+    void Update() { Update(spriteid()); }
 };

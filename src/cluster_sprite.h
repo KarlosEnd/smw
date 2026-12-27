@@ -48,4 +48,10 @@ struct ClusterSprite {
         ypos_lo() = y & 0xFF;
         ypos_hi() = y >> 8;
     }
+
+    // ----------------------------------------------------
+    // OOP behavior dispatch (implemented in smw_02.cpp)
+    // ----------------------------------------------------
+    void Update(uint8 id);
+    void Update() { Update(spriteid()); }
 };
