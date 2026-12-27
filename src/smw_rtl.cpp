@@ -113,6 +113,8 @@ void UploadOAMBuffer() {  // 008449
 
 
 void SmwDrawPpuFrame(void) {
+  if (!g_ppu || !g_dma || !g_snes)
+    return;
   SimpleHdma hdma_chans[3];
 
   Dma *dma = g_dma;

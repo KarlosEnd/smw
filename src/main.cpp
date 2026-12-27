@@ -583,7 +583,8 @@ error_reading:;
     uint8 is_replay = 0;
     if (LuaScriptEngine::Instance().IsSceneActive()) {
       LuaScriptEngine::Instance().UpdateScene(inputs);
-    } else {
+    }
+    if (!LuaScriptEngine::Instance().IsSceneActive()) {
       is_replay = RtlRunFrame(inputs | GetActiveControllers());
     }
 
