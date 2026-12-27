@@ -8,6 +8,7 @@
 #include "ext_sprite.h"
 #include "cluster_sprite.h"
 #include "variables.h"
+#include "collision.h"
 #include "lunar_magic.h"
 #include "counters.h"
 #include "game_flags.h"
@@ -1208,8 +1209,8 @@ void SprXXX_Generic_JumpOverKickedObject(uint8 k) {  // 018898
         ci.r2 = 68;
         SetHiLo(&ci.r9, &ci.r1, GetSprYPos(v1));
         ci.r3 = 16;
-        StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
-        if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+        Hitbox::GetSpriteClippingA(k, &ci);
+        if (Hitbox::CheckContactLegacy(&ci)) {
           if (CheckNormalSpriteLevelColl_Floor(k))
             break;
         }
@@ -1340,9 +1341,9 @@ LABEL_43:
       uint8 v13; v13 = Sprite(k).table1594();
       if (Sprite(v13).current_status() >= 8 && (Sprite(v13).yspeed() & 0x80) == 0 && Sprite(v13).spriteid() != 33) {
         CollInfo ci;
-        StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
-        StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(v13, &ci);
-        if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+        Hitbox::GetSpriteClippingA(k, &ci);
+        Hitbox::GetSpriteClippingB(v13, &ci);
+        if (Hitbox::CheckContactLegacy(&ci)) {
           SubOffscreen_Bank01_EraseSprite(k);
           uint8 v14; v14 = Sprite(k).table1594();
           Sprite(v14).decrementing_table1558() = 16;
@@ -3355,9 +3356,9 @@ uint8 CheckPlayerToNormalSpriteColl_01A80F(uint8 k) {  // 01a80f
     v2 = Sprite(k).table1632() ^ player.current_layer_priority();
   if (v2)
     return 0;
-  StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
-  StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
-  if (!StandardSpriteToSpriteCollisionChecks_CheckContact(&ci))
+  Hitbox::GetMarioClipping(&ci);
+  Hitbox::GetSpriteClippingA(k, &ci);
+  if (!Hitbox::CheckContactLegacy(&ci))
     return 0;
   if ((Sprite(k).property_bits167a() & 0x80) != 0)
     return 1;
@@ -4614,8 +4615,8 @@ uint8 SprXXX_TurnBlockBridge_01B8FF(uint8 k, uint16 R0, uint16 r2) {  // 01b8ff
   ci.r6 = 2 * R0 + 16;
   SetHiLo(&ci.r11, &ci.r5, GetSprYPos(k) - r2);
   ci.r7 = 2 * r2 + 16;
-  StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
-  return StandardSpriteToSpriteCollisionChecks_CheckContact(&ci);
+  Hitbox::GetMarioClipping(&ci);
+  return Hitbox::CheckContactLegacy(&ci);
 }
 
 void SprXXX_NetKoopas_Init_HorizontalNetKoopaEntry(uint8 k) {  // 01b93e
@@ -4735,9 +4736,9 @@ void Spr054_ClimbingNetDoor(uint8 k) {  // 01bacd
   }
   if (!(Sprite(k).decrementing_table154c() | Sprite(k).decrementing_table1540())) {
     CollInfo ci;
-    StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
+    Hitbox::GetSpriteClippingA(k, &ci);
     Spr054_ClimbingNetDoor_01BC1D(&ci);
-    if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+    if (Hitbox::CheckContactLegacy(&ci)) {
       if (timers.display_player_net_punch_pose() == 1)
         Sprite(k).decrementing_table154c() = 6;
     }
@@ -5820,8 +5821,8 @@ uint8 Spr05F_BrownChainedPlatform_01CA9C(uint8 k, PointU16 pt) {  // 01ca9c
   ci.r6 = 64;
   SetHiLo(&ci.r11, &ci.r5, pt.y - 12);
   ci.r7 = 19;
-  StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
-  return StandardSpriteToSpriteCollisionChecks_CheckContact(&ci);
+  Hitbox::GetMarioClipping(&ci);
+  return Hitbox::CheckContactLegacy(&ci);
 }
 
 CalcTiltPlatformArgs Spr05F_BrownChainedPlatform_01CACB(uint8 k) {  // 01cacb
@@ -6341,9 +6342,9 @@ LABEL_25:;
 void Spr029_KoopaKid_MortonRoyLudwig_01D2A8(uint8 k) {  // 01d2a8
   if (Sprite(k).table151c() < 3 && (Sprite(k).table187b() != 3 || Sprite(k).table1528() < 3)) {
     CollInfo ci;
-    StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
+    Hitbox::GetMarioClipping(&ci);
     Spr029_KoopaKid_MortonRoyLudwig_01D40B(k, &ci);
-    if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+    if (Hitbox::CheckContactLegacy(&ci)) {
       if (!sprites.decrementing_table1fe2()[k]) {
         sprites.decrementing_table1fe2()[k] = 8;
         if (player.in_air_flag()) {
@@ -6421,7 +6422,7 @@ void Spr029_KoopaKid_MortonRoyLudwig_01D3B1(uint8 k) {  // 01d3b1
         ci.r2 = 8;
         ci.r3 = 8;
         Spr029_KoopaKid_MortonRoyLudwig_01D40B(k, &ci);
-        if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+        if (Hitbox::CheckContactLegacy(&ci)) {
           ExtSprite(i).spriteid() = 1;
           ExtSprite(i).decrementing_table176f() = 15;
           AudioManager::PlaySfx1(1);
@@ -7192,15 +7193,15 @@ void Spr00E_Keyhole(uint8 k) {  // 01e1c8
       break;
   }
   if (player.riding_yoshi_flag() && yoshi.key_in_mouth_flag()) {
-    StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
+    Hitbox::GetMarioClipping(&ci);
   } else {
     Sprite(k).table151c() = i;
     if ((i & 0x80) != 0 || Sprite(i).current_status() != 11)
       goto LABEL_15;
-    StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(i, &ci);
+    Hitbox::GetSpriteClippingB(i, &ci);
   }
-  StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
-  if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci) && !Sprite(k).decrementing_table154c()) {
+  Hitbox::GetSpriteClippingA(k, &ci);
+  if (Hitbox::CheckContactLegacy(&ci) && !Sprite(k).decrementing_table154c()) {
     timers.end_level_via_keyhole() = 48;
     AudioManager::PlayMusic(16);
     ++player.freeze_player_flag();
@@ -7923,8 +7924,8 @@ LABEL_27:
       SetHiLo(&ci.r11, &ci.r5, GetSprYPos(k) + 19);
       ci.r7 = 8;
       ci.r6 = 8;
-      StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
-      if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci) && player.in_air_flag() &&
+      Hitbox::GetMarioClipping(&ci);
+      if (Hitbox::CheckContactLegacy(&ci) && player.in_air_flag() &&
           !(player.riding_yoshi_flag() | player.carrying_something_flag1()) && (player.yspeed() & 0x80) == 0) {
         Spr035_Yoshi_01EDCE(k, 1);
         player.xspeed() = 0;
@@ -8432,8 +8433,8 @@ void Spr035_Yoshi_01F4B2(uint8 k, uint8 r13) {  // 01f4b2
 }
 
 void Spr035_Yoshi_TryEatSprite(uint8 k, uint8 j, CollInfo *ci) {  // 01f58e
-  StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(j, ci);
-  if (StandardSpriteToSpriteCollisionChecks_CheckContact(ci)) {
+  Hitbox::GetSpriteClippingA(j, ci);
+  if (Hitbox::CheckContactLegacy(ci)) {
     if (Sprite(j).property_bits1686() & 1) {
       AudioManager::PlaySfx1(1);
       return;
@@ -8477,9 +8478,9 @@ void Spr035_Yoshi_01F668(uint8 k, uint8 j) {  // 01f668
   uint8 v6;
   uint8 ka = k;
   uint8 r0;
-  StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(j, &ci);
-  StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
-  if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+  Hitbox::GetSpriteClippingB(j, &ci);
+  Hitbox::GetSpriteClippingA(k, &ci);
+  if (Hitbox::CheckContactLegacy(&ci)) {
     uint8 v2; v2 = Sprite(j).spriteid();
     if (v2 != 0x9D) {
       if (v2 == 21 || v2 == 22) {
@@ -8916,7 +8917,7 @@ void Spr029_KoopaKid_IggyLarry_01FC62(uint8 k, PointU16 pt) {  // 01fc62
       .r4 = (uint8)(player.on_screen_pos_x() + 2),
       .r5 = (uint8)(player.on_screen_pos_y() + 16),
       .r6 = 12, .r7 = 14, .r8 = 0, .r9 = 0, .r10 = 0, .r11 = 0 };
-    if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+    if (Hitbox::CheckContactLegacy(&ci)) {
       if (!Sprite(k).decrementing_table1558()) {
         Sprite(k).decrementing_table1558() = 8;
         if (player.in_air_flag()) {
@@ -8948,7 +8949,7 @@ void Spr029_KoopaKid_IggyLarry_01FC62(uint8 k, PointU16 pt) {  // 01fc62
             .r2 = 15,
             .r3 = 12,
             .r4 = r4, .r5 = r5, .r6 = 8, .r7 = 8, .r8 = 0, .r9 = 0, .r10 = 0, .r11 = 0 };
-          if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+          if (Hitbox::CheckContactLegacy(&ci)) {
             ExtSprite(i).spriteid() = 1;
             ExtSprite(i).decrementing_table176f() = 15;
             AudioManager::PlaySfx1(1);

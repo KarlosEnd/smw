@@ -186,6 +186,7 @@
     <ClCompile Include="oop_facade.cpp" />
     <ClCompile Include="render_manager.cpp" />
     <ClCompile Include="save_manager.cpp" />
+    <ClCompile Include="sdl_audio_backend.cpp" />
     <ClCompile Include="sprite_registry.cpp" />
     <ClCompile Include="snes\apu.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
@@ -288,6 +289,7 @@
     <ClInclude Include="save_manager.h" />
     <ClInclude Include="score_sprite.h" />
     <ClInclude Include="scroll_sprites.h" />
+    <ClInclude Include="sdl_audio_backend.h" />
     <ClInclude Include="shooter_sprite.h" />
     <ClInclude Include="smoke_sprite.h" />
     <ClInclude Include="spotlight.h" />

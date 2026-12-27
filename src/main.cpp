@@ -21,6 +21,7 @@
 #include "smw_rtl.h"
 #include "common_cpu_infra.h"
 #include "config.h"
+#include "sdl_audio_backend.h"
 #include "util.h"
 #include "smw_spc_player.h"
 
@@ -234,6 +235,7 @@ static void SDLCALL AudioCallback(void *userdata, Uint8 *stream, int len) {
   while (len != 0) {
     if (g_audiobuffer_end - g_audiobuffer_cur == 0) {
       RtlRenderAudio((int16 *)g_audiobuffer, g_frames_per_block, g_audio_channels);
+      SdlAudioBackend::MixActiveIntoBuffer((int16 *)g_audiobuffer, g_frames_per_block, g_audio_channels);
       g_audiobuffer_cur = g_audiobuffer;
       g_audiobuffer_end = g_audiobuffer + g_frames_per_block * g_audio_channels * sizeof(int16);
     }
@@ -461,6 +463,7 @@ error_reading:;
     g_audio_channels = 2;
     g_frames_per_block = (534 * have.freq) / 32000;
     g_audiobuffer = (uint8 *)calloc(g_frames_per_block * have.channels * sizeof(int16), 1);
+    SdlAudioBackend::Instance().Initialize(have.freq, have.channels);
   }
 
   PpuBeginDrawing(g_snes->ppu, g_pixels, 256 * 4, 0);

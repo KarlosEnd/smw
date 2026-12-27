@@ -7,6 +7,7 @@
 #include "cluster_sprite.h"
 #include "bounce_sprite.h"
 #include "variables.h"
+#include "collision.h"
 #include "lunar_magic.h"
 #include "boo_ring.h"
 #include "counters.h"
@@ -511,9 +512,9 @@ void BobOmbExplosion_ExplodeSprites(uint8 k) {  // 028139
 
 void BobOmbExplosion_ExplodeKillSpr(uint8 k, uint8 j) {  // 028150
   CollInfo ci;
-  StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(j, &ci);
-  StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
-  if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+  Hitbox::GetSpriteClippingB(j, &ci);
+  Hitbox::GetSpriteClippingA(k, &ci);
+  if (Hitbox::CheckContactLegacy(&ci)) {
     if ((Sprite(j).property_bits167a() & 2) == 0) {
       Sprite(j).current_status() = 2;
       Sprite(j).yspeed() = -64;
@@ -1217,8 +1218,8 @@ void MExtSpr0A_BooStream(uint8 k) {  // 028cc4
     SetHiLo(&ci.r11, &ci.r5, PAIR16(MinorExtSprite(k).ypos_hi(), MinorExtSprite(k).ypos_lo()) + 4);
     ci.r6 = 8;
     ci.r7 = 8;
-    StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
-    if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci))
+    Hitbox::GetMarioClipping(&ci);
+    if (Hitbox::CheckContactLegacy(&ci))
       DamagePlayer_Hurt();
     if (MinorExtSprite(k).timer()-- == 1)
       goto LABEL_9;
@@ -1665,12 +1666,12 @@ void CheckPlayerAttackToNormalSpriteColl_CapeSwingEntry(uint8 r14) {  // 0293ae
         v2 ^= 1;
       if (player.current_layer_priority() == v2) {
         CollInfo ci;
-        StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(i, &ci);
+        Hitbox::GetSpriteClippingA(i, &ci);
         if (r14)
           CheckPlayerAttackToNormalSpriteColl_GetCapeSwingOrNetPunchClipping(&ci);
         else
           CheckPlayerAttackToNormalSpriteColl_GetBounceSpriteClipping(j, &ci);
-        if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci))
+        if (Hitbox::CheckContactLegacy(&ci))
           CheckPlayerAttackToNormalSpriteColl_029404(i, r14);
       }
     }
@@ -1806,7 +1807,7 @@ void HandleCapeToExtendedSpriteCollision() {  // 029631
       CollInfo ci;
       GetExtendedSpriteClipping(i, &ci);
       CheckPlayerAttackToNormalSpriteColl_GetCapeSwingOrNetPunchClipping(&ci);
-      if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+      if (Hitbox::CheckContactLegacy(&ci)) {
         if (ExtSprite(i).spriteid() != 18)
           CheckMarioToExtendedSpriteColl_02A4DE(i);
       }
@@ -2536,9 +2537,9 @@ void CheckPlayerFireballToNormalSpriteCollision(uint8 k) {  // 02a0ac
       sprites.current_slotid() = i;
       if (Sprite(i).current_status() >= 8 && ExtSprite(v1).table1779() == (Sprite(i).table1632() | Sprite(i).table15d0() | Sprite(i).property_bits167a() & 2)) {
         CollInfo ci;
-        StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(i, &ci);
+        Hitbox::GetSpriteClippingA(i, &ci);
         CheckPlayerFireballToNormalSpriteColl_GetPlayerFireballClipping(v1, &ci);
-        if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+        if (Hitbox::CheckContactLegacy(&ci)) {
           if (ExtSprite(v1).spriteid() != 17)
             ExtSpr05_MarioFireball_02A045(v1);
           if ((Sprite(i).property_bits166e() & 0x10) == 0) {
@@ -2752,9 +2753,9 @@ void ExtSpr01_SmokePuff(uint8 k) {  // 02a34f
 void CheckMarioToExtendedSpriteCollision(uint8 k) {  // 02a3f6
   if (ExtSprite(k).table1779() == player.current_layer_priority()) {
     CollInfo ci;
-    StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
+    Hitbox::GetMarioClipping(&ci);
     GetExtendedSpriteClipping(k, &ci);
-    if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+    if (Hitbox::CheckContactLegacy(&ci)) {
       if (ExtSprite(k).spriteid() == 10) {
         GiveCoins_OneCoin();
         ++counters.pink_berry_cloud_coins();
@@ -3925,9 +3926,9 @@ void Spr070_Pokey_02B7AC(uint8 k) {  // 02b7ac
   while (1) {
     if (!((counters.global_frames() ^ v1) & 1) && Sprite(v1).current_status() == 10) {
       CollInfo ci;
-      StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(v1, &ci);
-      StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
-      if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci))
+      Hitbox::GetSpriteClippingB(v1, &ci);
+      Hitbox::GetSpriteClippingA(k, &ci);
+      if (Hitbox::CheckContactLegacy(&ci))
         break;
     }
     if ((--v1 & 0x80) != 0)
@@ -6696,9 +6697,9 @@ void Spr052_MovingLedgeHole_02E5F7(uint8 k) {  // 02e5f7
       uint8 v2; v2 = Sprite(i).no_level_collision_flag();
       if (!v2 || v2 - 1 == k) {
         CollInfo ci;
-        StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(i, &ci);
-        StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
-        uint8 v4; v4 = StandardSpriteToSpriteCollisionChecks_CheckContact(&ci);
+        Hitbox::GetSpriteClippingB(i, &ci);
+        Hitbox::GetSpriteClippingA(k, &ci);
+        uint8 v4; v4 = Hitbox::CheckContactLegacy(&ci);
         Sprite(i).no_level_collision_flag() = (v4 & 1) ? k + 1 : 0;
       }
     }
@@ -7037,9 +7038,9 @@ void CheckIfBabyYoshiCanEatNormalSprite2(uint8 k) {  // 02ea4e
 
 void CheckIfBabyYoshiCanEatNormalSprite_02EA8A(uint8 k, uint8 j) {  // 02ea8a
   CollInfo ci;
-  StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(j, &ci);
-  StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, &ci);
-  if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+  Hitbox::GetSpriteClippingB(j, &ci);
+  Hitbox::GetSpriteClippingA(k, &ci);
+  if (Hitbox::CheckContactLegacy(&ci)) {
     if (Sprite(k).decrementing_table163e() && (CheckIfBabyYoshiCanEatNormalSprite1(k), growing_yoshi_timer)) {
       Sprite(k).decrementing_table163e() = 0;
     } else {
@@ -7911,8 +7912,8 @@ void ClusterSpr06_SumoBroFlame_CheckPlayerContact(uint8 k) {  // 02f9ae
     ci.r6 = 12;
     SetHiLo(&ci.r11, &ci.r5, PAIR16(ClusterSprite(k).ypos_hi(), ClusterSprite(k).ypos_lo()) + kClusterSpr06_SumoBroFlame_DATA_02F9AA[misc.scratch7e185e()]);
     ci.r7 = 20;
-    StandardSpriteToSpriteCollisionChecks_GetMarioClipping(&ci);
-    if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
+    Hitbox::GetMarioClipping(&ci);
+    if (Hitbox::CheckContactLegacy(&ci)) {
       if (timers.star_power())
         ClusterSpr06_SumoBroFlame_02F9A6(k);
       else

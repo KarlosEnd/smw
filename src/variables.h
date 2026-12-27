@@ -1,4 +1,6 @@
 #pragma once
+#include "types.h"
+extern uint8 g_ram[0x20000];
 //#define r0w (*(uint16*)(g_ram+0x0))
 //#define r1w (*(uint16*)(g_ram+0x1))
 //#define r2w (*(uint16*)(g_ram+0x2))

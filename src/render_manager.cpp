@@ -38,3 +38,9 @@ void RenderManager::DrawFrame() {
     }
     SmwDrawPpuFrame();
 }
+
+void RenderManager::SubmitSpriteOverlay(const SpriteDrawCmd& cmd) {
+    if (g_active_backend) {
+        g_active_backend->SubmitSpriteOverlay(cmd);
+    }
+}

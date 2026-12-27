@@ -39,7 +39,19 @@ struct Hitbox {
         };
     }
 
-    // Exact legacy SMW overlap check (delegates to the original bank 03 math).
+    // Exact legacy SMW clipping/overlap helpers (delegate to original bank 03 math).
+    static void GetMarioClipping(CollInfo* ci) {
+        StandardSpriteToSpriteCollisionChecks_GetMarioClipping(ci);
+    }
+
+    static void GetSpriteClippingA(uint8 k, CollInfo* ci) {
+        StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, ci);
+    }
+
+    static void GetSpriteClippingB(uint8 k, CollInfo* ci) {
+        StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(k, ci);
+    }
+
     static bool CheckContactLegacy(CollInfo* ci) {
         return StandardSpriteToSpriteCollisionChecks_CheckContact(ci) != 0;
     }
