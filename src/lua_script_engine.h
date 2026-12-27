@@ -1,0 +1,83 @@
+#pragma once
+
+#include <string>
+#include <unordered_map>
+#include <vector>
+#include "mod_loader.h"
+
+struct lua_State;
+
+// Real Lua 5.4 scripting engine implementing IScriptEngine.
+// Exposes the "smw" Lua API table to mods:
+//   - smw.log(msg), smw.get_frame(), smw.get_game_mode(), smw.get_loaded_mods()
+//   - smw.on(event_name, fn)
+//   - smw.scene.start(name), stop(), is_active(), clear(r,g,b), gradient(...), draw_image(...)
+//   - smw.audio.load_sfx(ch,id,path), load_music(id,path), play_sfx(ch,id), play_music(id), stop_music()
+//   - smw.gfx.load_png(id,path), has_texture(id), texture_size(id), draw(...)
+//   - smw.player.get(), set(tbl), hurt(), kill()
+//   - smw.save.save_slot(slot), load_slot(slot)
+//   - smw.entities.dynamic_count(), legacy_count(), total_count()
+class LuaScriptEngine : public IScriptEngine {
+public:
+    LuaScriptEngine() = default;
+    ~LuaScriptEngine() override;
+
+    // Create the Lua 5.4 VM, register the "smw" API, subscribe to EventSystem,
+    // and install this engine on ModLoader.
+    void Initialize();
+
+    // Shut down the Lua VM cleanly.
+    void Shutdown();
+
+    // IScriptEngine overrides
+    const char* Name() const override { return "Lua 5.4"; }
+    bool LoadModScript(const ModManifest& manifest, const std::string& script_path) override;
+    void Reset() override;
+
+    // Custom mod scene hooks called by main.cpp when IsSceneActive() is true.
+    bool IsSceneActive() const { return scene_active_; }
+    void StartScene(const std::string& name);
+    void StopScene();
+    void UpdateScene(uint32 inputs);
+    void RenderScene(uint8* dst_pixels, int dst_pitch, int dst_w, int dst_h, int render_scale);
+
+    // Current scene render target (valid only during "scene_render" callbacks).
+    uint8* ScenePixels() const { return scene_pixels_; }
+    int ScenePitch() const { return scene_pitch_; }
+    int SceneWidth() const { return scene_w_; }
+    int SceneHeight() const { return scene_h_; }
+    int SceneScale() const { return scene_scale_; }
+
+    // Helpers used by Lua C bindings.
+    const std::string& CurrentModDir() const { return current_mod_dir_; }
+    void AddEventCallback(const std::string& event_name, int lua_ref);
+    void SetFrameCounter(uint32 frame) { frame_counter_ = frame; }
+    uint32 FrameCounter() const { return frame_counter_; }
+
+    static LuaScriptEngine& Instance();
+
+private:
+    void OpenVm();
+    void RegisterApi();
+    void SubscribeEngineEvents();
+    void ClearEventRefs();
+    void EmitLuaVoid(const char* event_name);
+    void EmitLuaInt(const char* event_name, int value);
+    void EmitLuaBool(const char* event_name, bool value);
+    void EmitLuaTwoInts(const char* event_name, int a, int b);
+    bool HandleCallError(int status, const char* context);
+
+    lua_State* L_ = nullptr;
+    bool events_subscribed_ = false;
+    std::unordered_map<std::string, std::vector<int>> event_refs_;
+    std::string current_mod_dir_;
+    uint32 frame_counter_ = 0;
+
+    bool scene_active_ = false;
+    std::string scene_name_;
+    uint8* scene_pixels_ = nullptr;
+    int scene_pitch_ = 0;
+    int scene_w_ = 0;
+    int scene_h_ = 0;
+    int scene_scale_ = 1;
+};

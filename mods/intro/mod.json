@@ -1,0 +1,9 @@
+{
+  "id": "intro_demo",
+  "name": "Intro Logo & WAV Test Mod",
+  "version": "1.0.0",
+  "author": "SMW PC Port",
+  "priority": 0,
+  "enabled": true,
+  "script": "main.lua"
+}

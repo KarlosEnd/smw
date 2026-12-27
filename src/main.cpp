@@ -23,6 +23,7 @@
 #include "config.h"
 #include "sdl_audio_backend.h"
 #include "hybrid_render_backend.h"
+#include "lua_script_engine.h"
 #include "mod_loader.h"
 #include "util.h"
 #include "smw_spc_player.h"
@@ -180,13 +181,21 @@ static SDL_HitTestResult HitTestCallback(SDL_Window *win, const SDL_Point *pt, v
 }
 
 void RtlDrawPpuFrame(uint8 *pixel_buffer, size_t pitch, uint32 render_flags) {
+  int render_scale = PpuGetCurrentRenderScale(g_ppu, render_flags);
+  if (LuaScriptEngine::Instance().IsSceneActive()) {
+    LuaScriptEngine::Instance().RenderScene(pixel_buffer, (int)pitch,
+                                            g_snes_width * render_scale,
+                                            g_snes_height * render_scale,
+                                            render_scale);
+    return;
+  }
+
   g_rtl_game_info->draw_ppu_frame();
   
   uint8 *ppu_pixels = g_other_image ? g_my_pixels : g_pixels;
   for (size_t y = 0, y_end = g_snes_height; y < y_end; y++)
     memcpy((uint8 *)pixel_buffer + y * pitch, ppu_pixels + y * 256 * 4, 256 * 4);
 
-  int render_scale = PpuGetCurrentRenderScale(g_ppu, render_flags);
   RenderManager::FlushOverlays(pixel_buffer, (int)pitch,
                                g_snes_width * render_scale,
                                g_snes_height * render_scale,
@@ -474,6 +483,7 @@ error_reading:;
     SdlAudioBackend::Instance().Initialize(have.freq, have.channels, false);
   }
   HybridRenderBackend::Instance().Initialize("mods", false);
+  LuaScriptEngine::Instance().Initialize();
   ModLoader::LoadAll("mods");
 
   PpuBeginDrawing(g_snes->ppu, g_pixels, 256 * 4, 0);
@@ -570,7 +580,12 @@ error_reading:;
     if (g_input_state & 0xf0000)
       g_gamepad[1].axis_buttons = 0;
     uint32 inputs = g_input_state | g_gamepad[0].axis_buttons | g_gamepad[1].axis_buttons << 12;
-    uint8 is_replay = RtlRunFrame(inputs | GetActiveControllers());
+    uint8 is_replay = 0;
+    if (LuaScriptEngine::Instance().IsSceneActive()) {
+      LuaScriptEngine::Instance().UpdateScene(inputs);
+    } else {
+      is_replay = RtlRunFrame(inputs | GetActiveControllers());
+    }
 
     frameCtr++;
     g_snes->disableRender = (g_turbo ^ (is_replay & g_replay_turbo)) && (frameCtr & (g_turbo ? 0xf : 0x7f)) != 0;
