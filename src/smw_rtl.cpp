@@ -29,6 +29,8 @@
 #include "bowser_clown_car.h"
 #include "switch_block.h"
 #include "pointers.h"
+#include "event_system.h"
+#include "render_manager.h"
 
 Player_t player;
 LevelLoader_t level;
@@ -104,9 +106,7 @@ void SmwSavePlaythroughSnapshot() {
 }
 
 void UploadOAMBuffer() {  // 008449
-  memcpy(g_ppu->oam, g_ram + 0x200, 0x220);
-  RtlPpuWrite(OAMADDH, 0x80);
-  RtlPpuWrite(OAMADDL, mirror.oamaddress_lo());
+  RenderManager::UploadOAM();
 }
 
 
@@ -141,6 +141,7 @@ void SmwRunOneFrameOfGame(void) {
     SmwVectorReset();
   SmwRunOneFrameOfGame_Internal();
   SmwVectorNMI();
+  EventSystem::EmitFrameUpdate();
 }
 
 

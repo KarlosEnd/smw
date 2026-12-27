@@ -1,5 +1,6 @@
 #include "common_rtl.h"
 #include "entity.h"
+#include "event_system.h"
 #include "funcs.h"
 
 // One entity pointer per sprite slot.
@@ -23,9 +24,12 @@ void InitActiveEntities() {
 
 void ResetEntitySlot(uint8 slot) {
     if (active_entities[slot]) {
+        uint8 old_id = active_entities[slot]->sprite_id;
         active_entities[slot]->OnClear();
-        if (active_entities[slot] != &legacy_entities[slot])
+        if (active_entities[slot] != &legacy_entities[slot]) {
+            EventSystem::EmitSpriteClear(slot, old_id);
             delete active_entities[slot];
+        }
     }
     active_entities[slot] = &legacy_entities[slot];
 }
@@ -35,6 +39,7 @@ void AssignEntityForSlot(uint8 slot, uint8 sprite_id) {
     if (Entity* e = CreateEntityForSpriteId(sprite_id, slot)) {
         active_entities[slot] = e;
     }
+    EventSystem::EmitSpriteInit(slot, sprite_id);
 }
 
 // -----------------------------------------------------------------------------

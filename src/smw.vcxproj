@@ -181,7 +181,9 @@
     <ClCompile Include="smw_rtl.cpp" />
     <ClCompile Include="entity.cpp" />
     <ClCompile Include="entity_sprites.cpp" />
+    <ClCompile Include="event_system.cpp" />
     <ClCompile Include="oop_facade.cpp" />
+    <ClCompile Include="render_manager.cpp" />
     <ClCompile Include="snes\apu.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Disabled</Optimization>
@@ -257,8 +259,10 @@
     <ClInclude Include="bowser_clown_car.h" />
     <ClInclude Include="camera.h" />
     <ClInclude Include="cluster_sprite.h" />
+    <ClInclude Include="collision.h" />
     <ClInclude Include="counters.h" />
     <ClInclude Include="entity.h" />
+    <ClInclude Include="event_system.h" />
     <ClInclude Include="ext_sprite.h" />
     <ClInclude Include="game.h" />
     <ClInclude Include="game_flags.h" />
@@ -276,6 +280,7 @@
     <ClInclude Include="player.h" />
     <ClInclude Include="players.h" />
     <ClInclude Include="pointers.h" />
+    <ClInclude Include="render_manager.h" />
     <ClInclude Include="score_sprite.h" />
     <ClInclude Include="scroll_sprites.h" />
     <ClInclude Include="shooter_sprite.h" />

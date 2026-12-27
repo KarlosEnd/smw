@@ -27,6 +27,7 @@
 #include "level.h"
 #include "overworld.h"
 #include "game_modes.h"
+#include "event_system.h"
 
 typedef void TileGenFunc(GenTileArgs *gta);
 
@@ -2417,6 +2418,7 @@ void GameMode12_PrepareLevel() {  // 00a59c
   GameMode12_PrepareLevel_00919B();
   CompressOamEntExt();
   ++misc.game_mode();
+  EventSystem::EmitLevelLoad();
 }
 
 void InitializeLevelTileAnimations() {  // 00a5f9
@@ -6183,6 +6185,7 @@ void PlayerState00_CheckPlayerPitFall() {  // 00f595
 
 void DamagePlayer_Hurt() {  // 00f5b7
   if (!player.current_state() && !(timers.end_level() | (uint8)(timers.star_power() | timers.player_hurt()))) {
+    uint8 powerup_before = player.current_power_up();
     counters.pink_berry_cloud_coins() = 0;
     if (player.wall_walk_status())
       RunPlayerBlockCode_00EB48(player.wall_walk_status() & 1);
@@ -6192,12 +6195,14 @@ void DamagePlayer_Hurt() {  // 00f5b7
         player.spin_jump_flag() = 1;
         timers.player_hurt() = 48;
         DamagePlayer_00F622();
+        EventSystem::EmitPlayerHurt(powerup_before);
       } else {
         io.sound_ch1() = 4;
         DropReservedItem();
         player.current_state() = 1;
         player.current_power_up() = 0;
         DamagePlayer_SetHurtAnimationTimer(0x2F);
+        EventSystem::EmitPlayerHurt(powerup_before);
       }
     } else {
       DamagePlayer_Kill();
@@ -6216,6 +6221,7 @@ void DamagePlayer_PitFall() {  // 00f60a
   player.current_state() = 9;
   player.spin_jump_flag() = 0;
   DamagePlayer_SetHurtAnimationTimer(0x30);
+  EventSystem::EmitPlayerDeath();
 }
 
 void DamagePlayer_SetHurtAnimationTimer(uint8 a) {  // 00f61d

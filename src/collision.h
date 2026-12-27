@@ -1,0 +1,46 @@
+#pragma once
+
+#include "types.h"
+#include "funcs.h"
+
+// Engine-agnostic 2D axis-aligned bounding box for future decoupled physics
+// and modloader collision checks.
+struct Hitbox {
+    int32 x;
+    int32 y;
+    int32 w;
+    int32 h;
+
+    // Modern exact AABB overlap test (no 8/16-bit wraparound quirks).
+    bool Intersects(const Hitbox& other) const {
+        return x < other.x + other.w &&
+               x + w > other.x &&
+               y < other.y + other.h &&
+               y + h > other.y;
+    }
+
+    // Extract the 'B' hitbox (r0/r8, r1/r9, r2, r3) from a legacy CollInfo.
+    static Hitbox FromCollInfoB(const CollInfo& ci) {
+        return Hitbox{
+            static_cast<int32>(static_cast<int16>(ci.r0 | (ci.r8 << 8))),
+            static_cast<int32>(static_cast<int16>(ci.r1 | (ci.r9 << 8))),
+            static_cast<int32>(ci.r2),
+            static_cast<int32>(ci.r3),
+        };
+    }
+
+    // Extract the 'A' hitbox (r4/r10, r5/r11, r6, r7) from a legacy CollInfo.
+    static Hitbox FromCollInfoA(const CollInfo& ci) {
+        return Hitbox{
+            static_cast<int32>(static_cast<int16>(ci.r4 | (ci.r10 << 8))),
+            static_cast<int32>(static_cast<int16>(ci.r5 | (ci.r11 << 8))),
+            static_cast<int32>(ci.r6),
+            static_cast<int32>(ci.r7),
+        };
+    }
+
+    // Exact legacy SMW overlap check (delegates to the original bank 03 math).
+    static bool CheckContactLegacy(CollInfo* ci) {
+        return StandardSpriteToSpriteCollisionChecks_CheckContact(ci) != 0;
+    }
+};
