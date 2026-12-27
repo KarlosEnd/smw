@@ -142,6 +142,9 @@ public:
 // or nullptr to use the default (legacy) Entity behavior.
 Entity* CreateEntityForSpriteId(uint8 sprite_id, uint8 slot);
 
+// Generated fallback factory covering all remaining sprite IDs (0x00..0xC8).
+Entity* CreateLegacyTableEntity(uint8 sprite_id, uint8 slot);
+
 // Global active entities array (one per sprite slot).
 extern Entity* active_entities[12];
 

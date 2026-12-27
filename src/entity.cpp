@@ -129,6 +129,6 @@ Entity* CreateEntityForSpriteId(uint8 sprite_id, uint8 slot) {
     case 0x80:
         return new KeyEntity(slot);
     default:
-        return nullptr;
+        return CreateLegacyTableEntity(sprite_id, slot);
     }
 }
