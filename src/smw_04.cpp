@@ -24,51 +24,6 @@
 #include "overworld.h"
 #include "game_modes.h"
 
-void (*kHandleCurrentOverworldProcess_PtrsLong04857D[13])(void) = {
-    &OwProcess00_OverworldEntryInitialization,
-    &OwProcess01_ActivateEvents,
-    &OwProcess02_HandleLevelBeaten,
-    &OwProcess03_StandingStill,
-    &OwProcess04_PlayerIsMoving,
-    &OwProcess05_CheckPlayerSwitch,
-    &OwProcess08_PlayerSwitchFadeIn,
-    &OwProcess07_SwitchingPlayers,
-    &OwProcess08_PlayerSwitchFadeIn,
-    &OwProcess09_FinishedSwitchingPlayers,
-    &OwProcess0A_SwitchBetweenSubmaps,
-    &OwProcess0B_StarWarpAnimation,
-    &OwProcess0C_IntroMarch,
-};
-void (*kOverworldProcess0A_SwitchBetweenSubmaps_Ptrs04DAF8[8])(void) = {
-    &SubmapSwitchProcess06_EndWindowHDMA, &SubmapSwitchProcess01_UpdateLayer1,    &SubmapSwitchProcess01_UpdateLayer1,
-    &SubmapSwitchProcess01_UpdateLayer1,  &SubmapSwitchProcess01_UpdateLayer1,    &SubmapSwitchProcess05_UpdatePalette,
-    &SubmapSwitchProcess06_EndWindowHDMA, &SubmapSwitchProcess07_EndSubmapSwitch,
-};
-void (*kOverworldProcess01_ActivateEvents_Ptrs04E577[8])(void) = {
-    &OwEventProcess00_CheckIfEventShouldRun, &OwEventProcess06_FadeInLayer1Tile,
-    &OwEventProcess02_SetEventTileIndexes,   &OwEventProcess03_GetLayer2Tile,
-    &OwEventProcess04_FadeInLayer2Tile,      &OwEventProcess05_GetLayer1Tile,
-    &OwEventProcess06_FadeInLayer1Tile,      &OwEventProcess07_SilentEventsAndEndOfEvent,
-};
-void (*kDisplayOwPrompt_Ptrs04F3EA[8])(void) = {
-    &OwPrompt01_InitializeOwPrompt, &OwPrompt02_ExpandPromptWindow,
-    &OwPrompt03_OverworldLifeExchanger,    &OwPrompt02_ExpandPromptWindow,
-    &OwPrompt01_InitializeOwPrompt, &OwPrompt02_ExpandPromptWindow,
-    &OwPrompt07_DisplayingSavePrompt,      &OwPrompt02_ExpandPromptWindow,
-};
-void (*kProcessOverworldSprites_OverworldSpritePtrs[11])(uint8 k) = {
-    &OverworldLightningAndRandomCloudSpawning_Return04F828,
-    &OWSpr01_Lakitu,
-    &OWSpr02_BlueBird,
-    &OWSpr03_CheepCheep,
-    &OWSpr04_PiranhaPlant,
-    &OWSpr05_Cloud,
-    &OWSpr06_KoopaKid,
-    &OWSpr07_Smoke,
-    &OWSpr08_BowserSign,
-    &OWSpr09_Bowser,
-    &OWSpr0A_Boo,
-};
 
 #if 0
 static const uint16 kOwStarPipeWarp_SrcX_048431[27] = { 0x11, 0xa, 0x9, 0xb, 0x12, 0xa, 0x7, 0x20a, 0x203, 0x410, 0x412, 0x41c, 0x414, 0x612, 0x200, 0x612, 0x10, 0x617, 0x14, 0x61c, 0x14, 0x61c, 0x617, 0x511, 0x511, 0x414, 0x106,  };

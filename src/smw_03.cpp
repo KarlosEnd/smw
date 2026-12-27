@@ -25,55 +25,11 @@
 #include "level.h"
 #include "overworld.h"
 
-static FuncU8 *const kSpr0C5_BigBooBoss_BigBooBossPtrs[7] = {
-    &Spr0C5_BigBooBoss_StoppedBeforeFadeIn,
-    &Spr0C5_BigBooBoss_FadingIn,
-    &Spr0C5_BigBooBoss_FloatingAroundWhileVisible,
-    &Spr0C5_BigBooBoss_Hurt,
-    &Spr0C5_BigBooBoss_FadingOut,
-    &Spr0C5_BigBooBoss_FloatingAroundWhileInvisible,
-    &Spr0C5_BigBooBoss_Dying,
-};
 
-static FuncU8 *const kUnk_388d9[3] = {
-    &Spr0BE_Swooper_Waiting,
-    &Spr0BE_Swooper_Swooping,
-    &Spr0BE_Swooper_FlyStraight,
-};
 
-static FuncU8 *const kUnk_3a32c[10] = {
-    &Spr0A0_ActivateBowserBattle_State00_InitialDescent,
-    &Spr0A0_ActivateBowserBattle_State01_SwoopOut,
-    &Spr0A0_ActivateBowserBattle_State02_SwoopIn,
-    &Spr0A0_ActivateBowserBattle_State03_DropFireballs,
-    &Spr0A0_ActivateBowserBattle_State04_RiseUpToDie,
-    &Spr0A0_ActivateBowserBattle_State05_ClownCarMalfunction,
-    &Spr0A0_ActivateBowserBattle_State06_DropPeachAndFlyOff,
-    &Spr0A0_ActivateBowserBattle_State07_Phase1,
-    &Spr0A0_ActivateBowserBattle_State08_Phase2,
-    &Spr0A0_ActivateBowserBattle_State09_Phase3,  //
-};
 
-static FuncU8 *const kSpr07C_PrincessPeach_PrincessPeachPtrs[8] = {
-    &Spr07C_PrincessPeach_FloatingDown, &Spr07C_PrincessPeach_WaitAfterFall, &Spr07C_PrincessPeach_WalkTowardsBro,
-    &Spr07C_PrincessPeach_StandByBro,   &Spr07C_PrincessPeach_KissBro,       &Spr07C_PrincessPeach_DisplayMessage,
-    &Spr07C_PrincessPeach_FadeText,
-    &Spr07C_PrincessPeach_Fireworks,  //
-};
 
-static FuncU8 *const kSpr07A_Fireworks_FireworkPtrs[4] = {
-    &Spr07A_Fireworks_InitialFire,
-    &Spr07A_Fireworks_ShootUp,
-    &Spr07A_Fireworks_Explode,
-    &Spr07A_Fireworks_FadeAway,
-};
 
-static FuncU8 *const kUnk_3cc29[7] = {
-    &Spr029_KoopaKid_WendyLemmy_State00_InPipe,        &Spr029_KoopaKid_WendyLemmy_State01_Rising,
-    &Spr029_KoopaKid_WendyLemmy_State02_OutOfPipe,     &Spr029_KoopaKid_WendyLemmy_State03_Descending,
-    &Spr029_KoopaKid_WendyLemmy_State04_Hurt,          &Spr029_KoopaKid_WendyLemmy_State05_Falling,
-    &Spr029_KoopaKid_WendyLemmy_State06_SinkingInLava,
-};
 
 static const uint8 kSpr0AB_Rex_StompSounds[7] = { 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19,  };
 static const uint8 kSpr01B_Football_DATA_038007[7] = { 0xf0, 0xf8, 0xfc, 0x0, 0x4, 0x8, 0x10,  };
@@ -420,7 +376,16 @@ void Spr0C5_BigBooBoss(uint8 k) {  // 038087
   uint8 v1; v1 = Sprite(k).current_status();
   if (v1) {
     if (v1 == 8 && !game_flags.sprites_locked())
-      kSpr0C5_BigBooBoss_BigBooBossPtrs[Sprite(k).table00c2()](k);
+      switch (Sprite(k).table00c2()) {
+      case 0x00: Spr0C5_BigBooBoss_StoppedBeforeFadeIn(k); break;
+      case 0x01: Spr0C5_BigBooBoss_FadingIn(k); break;
+      case 0x02: Spr0C5_BigBooBoss_FloatingAroundWhileVisible(k); break;
+      case 0x03: Spr0C5_BigBooBoss_Hurt(k); break;
+      case 0x04: Spr0C5_BigBooBoss_FadingOut(k); break;
+      case 0x05: Spr0C5_BigBooBoss_FloatingAroundWhileInvisible(k); break;
+      case 0x06: Spr0C5_BigBooBoss_Dying(k); break;
+      default: break;
+      }
   } else {
     ++misc.currently_active_boss_end_cutscene();
     timers.end_level() = -1;
@@ -913,7 +878,12 @@ void Spr0BE_Swooper(uint8 k) {  // 0388a3
       CheckPlayerAndNormalSpriteCollisions(k);
       UpdateNormalSpritePosition_X(k);
       UpdateNormalSpritePosition_Y(k);
-      kUnk_388d9[Sprite(k).table00c2()](k);
+      switch (Sprite(k).table00c2()) {
+      case 0x00: Spr0BE_Swooper_Waiting(k); break;
+      case 0x01: Spr0BE_Swooper_Swooping(k); break;
+      case 0x02: Spr0BE_Swooper_FlyStraight(k); break;
+      default: break;
+      }
     }
   } else {
     OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
@@ -2451,7 +2421,19 @@ void Spr0A0_ActivateBowserBattle_Sub(uint8 k) {  // 03a279
       return;
     UpdateNormalSpritePosition_X(k);
     UpdateNormalSpritePosition_Y(k);
-    kUnk_3a32c[Sprite(k).table151c()](k);
+    switch (Sprite(k).table151c()) {
+    case 0x00: Spr0A0_ActivateBowserBattle_State00_InitialDescent(k); break;
+    case 0x01: Spr0A0_ActivateBowserBattle_State01_SwoopOut(k); break;
+    case 0x02: Spr0A0_ActivateBowserBattle_State02_SwoopIn(k); break;
+    case 0x03: Spr0A0_ActivateBowserBattle_State03_DropFireballs(k); break;
+    case 0x04: Spr0A0_ActivateBowserBattle_State04_RiseUpToDie(k); break;
+    case 0x05: Spr0A0_ActivateBowserBattle_State05_ClownCarMalfunction(k); break;
+    case 0x06: Spr0A0_ActivateBowserBattle_State06_DropPeachAndFlyOff(k); break;
+    case 0x07: Spr0A0_ActivateBowserBattle_State07_Phase1(k); break;
+    case 0x08: Spr0A0_ActivateBowserBattle_State08_Phase2(k); break;
+    case 0x09: Spr0A0_ActivateBowserBattle_State09_Phase3(k); break;
+    default: break;
+    }
   }
 }
 
@@ -2946,7 +2928,17 @@ void Spr07C_PrincessPeach(uint8 k) {  // 03ac97
   Sprite(k).xspeed() = 0;
   player.xspeed() = 0;
   Sprite(k).table1602() = 4;
-  kSpr07C_PrincessPeach_PrincessPeachPtrs[Sprite(k).table00c2()](k);
+  switch (Sprite(k).table00c2()) {
+  case 0x00: Spr07C_PrincessPeach_FloatingDown(k); break;
+  case 0x01: Spr07C_PrincessPeach_WaitAfterFall(k); break;
+  case 0x02: Spr07C_PrincessPeach_WalkTowardsBro(k); break;
+  case 0x03: Spr07C_PrincessPeach_StandByBro(k); break;
+  case 0x04: Spr07C_PrincessPeach_KissBro(k); break;
+  case 0x05: Spr07C_PrincessPeach_DisplayMessage(k); break;
+  case 0x06: Spr07C_PrincessPeach_FadeText(k); break;
+  case 0x07: Spr07C_PrincessPeach_Fireworks(k); break;
+  default: break;
+  }
 }
 
 void Spr07C_PrincessPeach_FloatingDown(uint8 k) {  // 03ad37
@@ -3902,7 +3894,13 @@ void Spr07C_PrincessPeach_Fireworks(uint8 k) {  // 03c796
 }
 
 void Spr07A_Fireworks(uint8 k) {  // 03c816
-  kSpr07A_Fireworks_FireworkPtrs[Sprite(k).table00c2()](k);
+  switch (Sprite(k).table00c2()) {
+  case 0x00: Spr07A_Fireworks_InitialFire(k); break;
+  case 0x01: Spr07A_Fireworks_ShootUp(k); break;
+  case 0x02: Spr07A_Fireworks_Explode(k); break;
+  case 0x03: Spr07A_Fireworks_FadeAway(k); break;
+  default: break;
+  }
 }
 
 void Spr07A_Fireworks_InitialFire(uint8 k) {  // 03c828
@@ -4112,7 +4110,16 @@ void Spr029_KoopaKid_WendyLemmy(uint8 k) {  // 03cc09
 void Spr029_KoopaKid_WendyLemmy_Sub(uint8 k) {  // 03cc14
   Spr029_KoopaKid_WendyLemmy_Draw(k);
   if (Sprite(k).current_status() == 8 && !game_flags.sprites_locked())
-    kUnk_3cc29[Sprite(k).table151c()](k);
+    switch (Sprite(k).table151c()) {
+    case 0x00: Spr029_KoopaKid_WendyLemmy_State00_InPipe(k); break;
+    case 0x01: Spr029_KoopaKid_WendyLemmy_State01_Rising(k); break;
+    case 0x02: Spr029_KoopaKid_WendyLemmy_State02_OutOfPipe(k); break;
+    case 0x03: Spr029_KoopaKid_WendyLemmy_State03_Descending(k); break;
+    case 0x04: Spr029_KoopaKid_WendyLemmy_State04_Hurt(k); break;
+    case 0x05: Spr029_KoopaKid_WendyLemmy_State05_Falling(k); break;
+    case 0x06: Spr029_KoopaKid_WendyLemmy_State06_SinkingInLava(k); break;
+    default: break;
+    }
 }
 
 void Spr029_KoopaKid_WendyLemmy_State00_InPipe(uint8 k) {  // 03cc8a

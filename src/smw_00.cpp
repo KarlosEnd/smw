@@ -29,35 +29,6 @@
 #include "game_modes.h"
 
 typedef void TileGenFunc(GenTileArgs *gta);
-static TileGenFunc *const kGenerateTile_TileGenerationPtr[27] = {
-    &sub_C074,
-    &sub_C077,
-    &sub_C077,
-    &sub_C077,
-    &sub_C077,
-    &sub_C077,
-    &sub_C077,
-    &sub_C077,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile,
-    &GenericPage01Tile_SetItemMemory,
-    &GenericPage01Tile_SetItemMemory,
-    &EraseYoshiCoin,
-    &ChangeNetDoorTiles,
-    &ChangeNetDoorTiles,
-    &EraseLargeSwitch,
-};
 
 static const uint8 kCompressOAMTileSizeBuffer_DATA_008475[31] = { 0x0, 0x0, 0x8, 0x0, 0x10, 0x0, 0x18, 0x0, 0x20, 0x0, 0x28, 0x0, 0x30, 0x0, 0x38, 0x0, 0x40, 0x0, 0x48, 0x0, 0x50, 0x0, 0x58, 0x0, 0x60, 0x0, 0x68, 0x0, 0x70, 0x0, 0x78,  };
 static const uint16 kManipulateMode7Image_DATA_008AB4[4] = { 0x0, 0xfe, 0x0, 0xfe,  };
@@ -3192,7 +3163,36 @@ void GenerateTile() {  // 00beb0
       gta.r8 = v7;
 //      r10w = v8;
       gta.r10 = v8;
-      kGenerateTile_TileGenerationPtr[level.map16_to_generate() - 1](&gta);
+      switch (level.map16_to_generate() - 1) {
+      case 0x00: sub_C074(&gta); break;
+      case 0x01:
+      case 0x02:
+      case 0x03:
+      case 0x04:
+      case 0x05:
+      case 0x06:
+      case 0x07: sub_C077(&gta); break;
+      case 0x08:
+      case 0x09:
+      case 0x0A:
+      case 0x0B:
+      case 0x0C:
+      case 0x0D:
+      case 0x0E:
+      case 0x0F:
+      case 0x10:
+      case 0x11:
+      case 0x12:
+      case 0x13:
+      case 0x14: GenericPage01Tile(&gta); break;
+      case 0x15:
+      case 0x16: GenericPage01Tile_SetItemMemory(&gta); break;
+      case 0x17: EraseYoshiCoin(&gta); break;
+      case 0x18:
+      case 0x19: ChangeNetDoorTiles(&gta); break;
+      case 0x1A: EraseLargeSwitch(&gta); break;
+      default: break;
+      }
     }
   }
 }

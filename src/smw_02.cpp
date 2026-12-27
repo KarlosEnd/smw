@@ -28,99 +28,6 @@
 #include "level.h"
 #include "overworld.h"
 
-void (*kProcessMinorExtendedSprites_MinorExtendedSpritesPtrs[12])(uint8 k) = {
-    &ProcessMinorExtendedSprites_Return, &MExtSpr01_BrickPiece,  &MExtSpr02_SmallStar,   &MExtSpr03_EggShell,
-    &MExtSpr04_PodobooFire,         &MExtSpr02_SmallStar,   &MExtSpr06_RipVanFishZ, &MExtSpr07_WaterSplash,
-    &MExtSpr06_RipVanFishZ,         &MExtSpr06_RipVanFishZ, &MExtSpr0A_BooStream,   &MExtSpr0B_UnusedYoshiSmoke,
-};
-void (*kProcessBounceAndSmokeSprites_BounceSpritePtrs[8])(uint8 k) = {
-    &ProcessBounceAndSmokeSprites_Return02904C,
-    &BounceSpr01_TurnBlock,
-    &BounceSpr01_TurnBlock,
-    &BounceSpr01_TurnBlock,
-    &BounceSpr01_TurnBlock,
-    &BounceSpr01_TurnBlock,
-    &BounceSpr01_TurnBlock,
-    &BounceSpr07_SpinningTurnBlock,
-};
-void (*kUnk_296cb[6])(uint8 k) = {
-    &ProcessBounceAndSmokeSprites_Return0296D7,
-    &SmokeSpr01_PuffOfSmoke,
-    &SmokeSpr02_ContactEffect,
-    &SmokeSpr03_TurnAroundSmoke,
-    &ProcessBounceAndSmokeSprites_Return0296D7,
-    &SmokeSpr05_Glitter,
-};
-void (*kProcessExtendedSprites_ExtendedSpritePtrs[19])(uint8 k) = {
-    &ProcessExtendedSprites_Return029B15,
-    &ExtSpr01_SmokePuff,
-    &ExtSpr02_ReznorFireball,
-    &ExtSpr03_FlameRemnant,
-    &ExtSpr04_Hammer,
-    &ExtSpr05_MarioFireball,
-    &ExtSpr0D_Baseball,
-    &ExtSpr07_LavaSplash,
-    &ExtSpr08_LauncherArm,
-    &ExtSpr09_Unused,
-    &ExtSpr0A_CloudCoin,
-    &ExtSpr04_Hammer,
-    &ExtSpr0C_VolcanoLotusFire,
-    &ExtSpr0D_Baseball,
-    &ExtSpr0A_CloudCoin,
-    &ExtSpr0F_SmokeTrail,
-    &ExtSpr10_SpinJumpStars,
-    &ExtSpr11_YoshiFireball,
-    &ExtSpr12_BreathBubble,
-};
-void (*kUnk_2b00c[15])(void) = {
-    &GenSpr01_GenerateEerie,          &GenSpr02_GenParachuteEnemy,
-    &GenSpr02_GenParachuteEnemy,      &GenSpr02_GenParachuteEnemy,
-    &GenSprXX_GenerateDolphins,       &GenSprXX_GenerateDolphins,
-    &GenSpr07_GenerateFish,           &GenSpr08_TurnOffRespawningSprite,
-    &GenSpr09_GenerateSuperKoopa,     &GenSpr0A_GenerateBubbles,
-    &GenSpr0B_GenerateBullet,         &GenSpr0D_GenerateDiagnalBullets,
-    &GenSpr0D_GenerateDiagnalBullets, &GenSpr0E_GenerateFire,
-    &GenSpr0F_TurnOffGenerator,
-};
-void (*kProcessShooterSprites_ShooterSprPtrs[3])(uint8 k) = {
-    &ShooterSpr01_BulletBillShooter,
-    &ShooterSpr02_TorpedoShooter,
-    &ProcessShooterSprites_Return02B3AA,
-};
-void (*kSpr091_CharginChuck_ChuckPtrs[13])(uint8 k) = {
-    &Spr091_CharginChuck_State00_LookingSideToSide, &Spr091_CharginChuck_State01_Charging,
-    &Spr091_CharginChuck_State02_PrepareToCharge,   &Spr091_CharginChuck_State03_Hurt,
-    &Spr091_CharginChuck_State04_Digging,           &Spr091_CharginChuck_State05_PrepareToJumpOrSplit,
-    &Spr091_CharginChuck_State06_Jumping,           &Spr091_CharginChuck_State07_LandFromJump,
-    &Spr091_CharginChuck_State08_Clappin,           &Spr091_CharginChuck_State09_Puntin,
-    &Spr091_CharginChuck_State0A_Pitchin,           &Spr091_CharginChuck_State0B_WaitToWhistle,
-    &Spr091_CharginChuck_State0C_Whistlin,
-};
-void (*kUnk_2cdf8[3])(uint8 k) = {
-    &SprXXX_WallSpringboard_Return02CDFE,
-    &SprXXX_WallSpringboard_State01_PlayerIsOnTop,
-    &SprXXX_WallSpringboard_State02_Rebound,
-};
-void (*kUnk_2e747[2])(uint8 k) = {
-    &Spr047_SwimmingAndJumpingCheepCheep_Swimming,
-    &Spr047_SwimmingAndJumpingCheepCheep_Jumping,
-};
-void (*kSprXXX_SuperKoopas_SuperKoopaPtrs[3])(uint8 k) = {
-    &SprXXX_SuperKoopas_GroundedSuperKoopaState00_Running,
-    &SprXXX_SuperKoopas_GroundedSuperKoopaState01_Jumping,
-    &SprXXX_SuperKoopas_GroundedSuperKoopaState02_Flying,
-};
-void (*kProcessClusterSprites_ClusterSpritePtrs[9])(uint8 k) = {
-    &ProcessClusterSprites_Return02F820,
-    &ClusterSpr01_1up,
-    NULL,
-    &ClusterSpr03_BooCeiling,
-    &ClusterSpr04_BooRing,
-    &ClusterSpr05_CandleFlame,
-    &ClusterSpr06_SumoBroFlame,
-    &ClusterSpr07_ReappearingBoo,
-    &ClusterSpr03_BooCeiling,
-};
 
 static const uint8 kBobOmbExplosion_BombExplosionX[10] = { 0x0, 0x8, 0x6, 0xfa, 0xf8, 0x6, 0x8, 0x0, 0xf8, 0xfa,  };
 static const uint8 kBobOmbExplosion_BombExplosionY[10] = { 0xf8, 0xfe, 0x6, 0x6, 0xfe, 0xfa, 0x2, 0x8, 0x2, 0xfa,  };
@@ -3564,7 +3471,24 @@ void Spr0DE_Load5Eeries(uint8 k, PointU16 pt, uint8 r2, const uint8 *edata) {  /
 void ProcessGeneratorSprite() {  // 02affe
   if (gen_spr_spriteid) {
     if (!game_flags.sprites_locked())
-      kUnk_2b00c[(uint8)(gen_spr_spriteid - 1)]();
+      switch ((uint8)(gen_spr_spriteid - 1)) {
+      case 0x00: GenSpr01_GenerateEerie(); break;
+      case 0x01:
+      case 0x02:
+      case 0x03: GenSpr02_GenParachuteEnemy(); break;
+      case 0x04:
+      case 0x05: GenSprXX_GenerateDolphins(); break;
+      case 0x06: GenSpr07_GenerateFish(); break;
+      case 0x07: GenSpr08_TurnOffRespawningSprite(); break;
+      case 0x08: GenSpr09_GenerateSuperKoopa(); break;
+      case 0x09: GenSpr0A_GenerateBubbles(); break;
+      case 0x0A: GenSpr0B_GenerateBullet(); break;
+      case 0x0B:
+      case 0x0C: GenSpr0D_GenerateDiagnalBullets(); break;
+      case 0x0D: GenSpr0E_GenerateFire(); break;
+      case 0x0E: GenSpr0F_TurnOffGenerator(); break;
+      default: break;
+      }
   }
 }
 
@@ -4694,7 +4618,22 @@ LABEL_25:
           if (v3 >= 0 && Sprite(k).table00c2() == 7)
             v3 += 3;
           Sprite(k).yspeed() = v3;
-          kSpr091_CharginChuck_ChuckPtrs[Sprite(k).table00c2()](k);
+          switch (Sprite(k).table00c2()) {
+          case 0x00: Spr091_CharginChuck_State00_LookingSideToSide(k); break;
+          case 0x01: Spr091_CharginChuck_State01_Charging(k); break;
+          case 0x02: Spr091_CharginChuck_State02_PrepareToCharge(k); break;
+          case 0x03: Spr091_CharginChuck_State03_Hurt(k); break;
+          case 0x04: Spr091_CharginChuck_State04_Digging(k); break;
+          case 0x05: Spr091_CharginChuck_State05_PrepareToJumpOrSplit(k); break;
+          case 0x06: Spr091_CharginChuck_State06_Jumping(k); break;
+          case 0x07: Spr091_CharginChuck_State07_LandFromJump(k); break;
+          case 0x08: Spr091_CharginChuck_State08_Clappin(k); break;
+          case 0x09: Spr091_CharginChuck_State09_Puntin(k); break;
+          case 0x0A: Spr091_CharginChuck_State0A_Pitchin(k); break;
+          case 0x0B: Spr091_CharginChuck_State0B_WaitToWhistle(k); break;
+          case 0x0C: Spr091_CharginChuck_State0C_Whistlin(k); break;
+          default: break;
+          }
           return;
         }
 LABEL_23:
@@ -5317,7 +5256,12 @@ void SprXXX_WallSpringboard(uint8 k) {  // 02cdcb
         io.sound_ch3() = 8;
       }
     }
-    kUnk_2cdf8[Sprite(k).table1528()](k);
+    switch (Sprite(k).table1528()) {
+    case 0x00: SprXXX_WallSpringboard_Return02CDFE(k); break;
+    case 0x01: SprXXX_WallSpringboard_State01_PlayerIsOnTop(k); break;
+    case 0x02: SprXXX_WallSpringboard_State02_Rebound(k); break;
+    default: break;
+    }
   }
 }
 
@@ -6825,7 +6769,11 @@ void Spr047_SwimmingAndJumpingCheepCheep(uint8 k) {  // 02e727
     CheckPlayerAndNormalSpriteCollisions(k);
     HandleNormalSpriteLevelCollision(k);
     SprXXX_SuperKoopas_02EB3D(k, 0);
-    kUnk_2e747[Sprite(k).table00c2() & 1](k);
+    switch (Sprite(k).table00c2() & 1) {
+    case 0x00: Spr047_SwimmingAndJumpingCheepCheep_Swimming(k); break;
+    case 0x01: Spr047_SwimmingAndJumpingCheepCheep_Jumping(k); break;
+    default: break;
+    }
   }
 }
 
@@ -7137,7 +7085,12 @@ void SprXXX_SuperKoopas(uint8 k) {  // 02eb31
     UpdateNormalSpritePosition_X(k);
     UpdateNormalSpritePosition_Y(k);
     if (Sprite(k).spriteid() == 115) {
-      kSprXXX_SuperKoopas_SuperKoopaPtrs[Sprite(k).table00c2()](k);
+      switch (Sprite(k).table00c2()) {
+      case 0x00: SprXXX_SuperKoopas_GroundedSuperKoopaState00_Running(k); break;
+      case 0x01: SprXXX_SuperKoopas_GroundedSuperKoopaState01_Jumping(k); break;
+      case 0x02: SprXXX_SuperKoopas_GroundedSuperKoopaState02_Flying(k); break;
+      default: break;
+      }
     } else {
       Sprite(k).xspeed() = kSprXXX_SuperKoopas_NonGroundedKoopaXSpeed[Sprite(k).table157c()];
       SprXXX_SuperKoopas_02EBF8(k);

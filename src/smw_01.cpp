@@ -25,13 +25,6 @@
 #include "level.h"
 #include "overworld.h"
 
-void (*kUnk_18137[13])(uint8) = {
-    &SprStatus00_EmptySlot,   &SprStatus01_Init,         &SprStatus02_Dead,
-    &SprStatus03_Smushed,     &SprStatus04_SpinJumpKill, &SprStatus02_Dead_Status05Entry,
-    &SprStatus06_GoalCoins,   &SprStatus00_EmptySlot_Return,  &SprStatus08_Return,
-    &SprStatus09_Stunned,     &SprStatus0A_Kicked,       &SprStatus0B_Carried,
-    &SprStatus0C_GoalPowerUp,
-};
 
 void (*kUnk_1817d[201])(uint8) = {
     &SprXXX_Generic_Init_StandardSpritesInit,
@@ -441,54 +434,6 @@ void (*kSprStatus08SpriteNormalPtrs[201])(uint8 k) = {
 
 };
 
-void (*kSpr026_Thwomp_ThwompPtrs[3])(uint8 k) = {
-    &Spr026_Thwomp_Waiting,
-    &Spr026_Thwomp_Falling,
-    &Spr026_Thwomp_Rising,
-};
-void (*kSpr01F_MagiKoopa_MagiKoopaPtrs[4])(uint8 k) = {
-    &Spr01F_MagiKoopa_State00_FindOpenSpace,
-    &Spr01F_MagiKoopa_State01_FadeIn,
-    &Spr01F_MagiKoopa_State02_Shoot,
-    &Spr01F_MagiKoopa_State03_FadeOut,
-};
-void (*kSprXXX_PowerUps_HandlePowerUpPtrs[6])(uint8 k) = {
-    &SprXXX_PowerUps_GiveMarioMushroom, &SprXXX_PowerUps_01C56F,   &SprXXX_PowerUps_GiveMarioStar,
-    &SprXXX_PowerUps_GiveMarioCape,     &SprXXX_PowerUps_GiveMarioFire, &SprXXX_PowerUps_GiveMario1Up,
-};
-void (*kSpr029_KoopaKid_MortonRoyLudwig_StatePtrs[6])(uint8 k) = {
-    &Spr029_KoopaKid_MortonRoyLudwig_01CE1E,    &Spr029_KoopaKid_MortonRoyLudwig_01CE3E,
-    &Spr029_KoopaKid_MortonRoyLudwig_State02, &Spr029_KoopaKid_MortonRoyLudwig_State03_Hurt,
-    &Spr029_KoopaKid_MortonRoyLudwig_State04_Dying,  &Spr029_KoopaKid_MortonRoyLudwig_State05_ActivateLevelEnd,
-};
-void (*kSpr029_KoopaKid_MortonRoyLudwig_AttackRoutinePtrs[3])(uint8 k) = {
-    &Spr029_KoopaKid_MortonRoyLudwig_ProcessRoysAttacks,
-    &Spr029_KoopaKid_MortonRoyLudwig_ProcessRoysAttacks,
-    &Spr029_KoopaKid_MortonRoyLudwig_ProcessLudwigsAttacks,
-};
-void (*kSprXXX_LineGuided_Ptrs01D762[3])(uint8 k) = {
-    &SprXXX_LineGuided_State00_AtEndOfTile,
-    &SprXXX_LineGuided_State01_OnLineGuide,
-    &SprXXX_LineGuided_State02_Falling,
-};
-void (*kSprXXX_SmallMontyMole_GroundMontyMolePtrs[4])(uint8 k) = {
-    &SprXXX_SmallMontyMole_State00_Invisible,
-    &SprXXX_SmallMontyMole_State01_AboutToEmerge,
-    &SprXXX_SmallMontyMole_State02_PopOutOfGround,
-    &SprXXX_SmallMontyMole_State03_Walking,
-};
-void (*kSpr035_Yoshi_Ptrs01F0CB[4])(uint8 k) = {
-    &Spr035_Yoshi_MouthState00,
-    &Spr035_Yoshi_MouthState01_ExtendTongue,
-    &Spr035_Yoshi_MouthState02_RetractTongue,
-    &Spr035_Yoshi_MouthState03_Spitting,
-};
-void (*kSpr029_KoopaKids_KoopaKidPtrs[7])(uint8 k) = {
-    &Spr029_KoopaKid_MortonRoyLudwig, &Spr029_KoopaKid_MortonRoyLudwig,
-    &Spr029_KoopaKid_MortonRoyLudwig, &Spr029_KoopaKid_IggyLarry,
-    &Spr029_KoopaKid_IggyLarry,       &Spr029_KoopaKid_WendyLemmy,
-    &Spr029_KoopaKid_WendyLemmy,
-};
 
 static const uint8 kSprXXX_LineGuided_DATA_018000[8] = { 0x80, 0x40, 0x20, 0x10, 0x8, 0x4, 0x2, 0x1,  };
 static const uint8 kSpr02C_YoshiEgg_Init_EggPalette[4] = { 0x9, 0x7, 0x5, 0x7,  };
@@ -847,7 +792,22 @@ void ProcessNormalSprites_HandleSprite(uint8 k) {  // 018127
     if (v1 == 8)
       SprStatus08(k);
     else
-      kUnk_18137[v1](k);
+      switch (v1) {
+      case 0x00: SprStatus00_EmptySlot(k); break;
+      case 0x01: SprStatus01_Init(k); break;
+      case 0x02: SprStatus02_Dead(k); break;
+      case 0x03: SprStatus03_Smushed(k); break;
+      case 0x04: SprStatus04_SpinJumpKill(k); break;
+      case 0x05: SprStatus02_Dead_Status05Entry(k); break;
+      case 0x06: SprStatus06_GoalCoins(k); break;
+      case 0x07: SprStatus00_EmptySlot_Return(k); break;
+      case 0x08: SprStatus08_Return(k); break;
+      case 0x09: SprStatus09_Stunned(k); break;
+      case 0x0A: SprStatus0A_Kicked(k); break;
+      case 0x0B: SprStatus0B_Carried(k); break;
+      case 0x0C: SprStatus0C_GoalPowerUp(k); break;
+      default: break;
+      }
   } else {
     SprStatus00_EmptySlot(k);
   }
@@ -3870,7 +3830,12 @@ void Spr026_Thwomp(uint8 k) {  // 01aea3
   if (Sprite(k).current_status() == 8 && !game_flags.sprites_locked()) {
     SubOffscreen_Bank01_Entry1(k);
     CheckPlayerToNormalSpriteCollision(k);
-    kSpr026_Thwomp_ThwompPtrs[Sprite(k).table00c2()](k);
+    switch (Sprite(k).table00c2()) {
+    case 0x00: Spr026_Thwomp_Waiting(k); break;
+    case 0x01: Spr026_Thwomp_Falling(k); break;
+    case 0x02: Spr026_Thwomp_Rising(k); break;
+    default: break;
+    }
   }
 }
 
@@ -4955,7 +4920,13 @@ void Spr01F_MagiKoopa(uint8 k) {  // 01bdd6
   Sprite(k).table15d0() = 1;
   if (Sprite(k).xoffscreen_flag())
     Sprite(k).table00c2() = 0;
-  kSpr01F_MagiKoopa_MagiKoopaPtrs[Sprite(k).table00c2() & 3](k);
+  switch (Sprite(k).table00c2() & 3) {
+  case 0x00: Spr01F_MagiKoopa_State00_FindOpenSpace(k); break;
+  case 0x01: Spr01F_MagiKoopa_State01_FadeIn(k); break;
+  case 0x02: Spr01F_MagiKoopa_State02_Shoot(k); break;
+  case 0x03: Spr01F_MagiKoopa_State03_FadeOut(k); break;
+  default: break;
+  }
 }
 
 void Spr01F_MagiKoopa_State00_FindOpenSpace(uint8 k) {  // 01bdf2
@@ -5495,7 +5466,15 @@ void SprXXX_PowerUps_01C538(uint8 k, uint8 a) {  // 01c538
     player.current_item_box() = kSprXXX_PowerUps_ItemBoxSprite[v2];
     io.sound_ch3() = 11;
   }
-  kSprXXX_PowerUps_HandlePowerUpPtrs[kSprXXX_PowerUps_GivePowerPtrIndex[v2]](k);
+  switch (kSprXXX_PowerUps_GivePowerPtrIndex[v2]) {
+  case 0x00: SprXXX_PowerUps_GiveMarioMushroom(k); break;
+  case 0x01: SprXXX_PowerUps_01C56F(k); break;
+  case 0x02: SprXXX_PowerUps_GiveMarioStar(k); break;
+  case 0x03: SprXXX_PowerUps_GiveMarioCape(k); break;
+  case 0x04: SprXXX_PowerUps_GiveMarioFire(k); break;
+  case 0x05: SprXXX_PowerUps_GiveMario1Up(k); break;
+  default: break;
+  }
 }
 
 void SprXXX_PowerUps_Return01C560() {  // 01c560
@@ -6028,7 +6007,15 @@ void Spr029_KoopaKid_MortonRoyLudwig(uint8 k) {  // 01cdab
       if (v3 != Sprite(k).table157c())
         Sprite(k).decrementing_table15ac() = 16;
     }
-    kSpr029_KoopaKid_MortonRoyLudwig_StatePtrs[Sprite(k).table151c()](k);
+    switch (Sprite(k).table151c()) {
+    case 0x00: Spr029_KoopaKid_MortonRoyLudwig_01CE1E(k); break;
+    case 0x01: Spr029_KoopaKid_MortonRoyLudwig_01CE3E(k); break;
+    case 0x02: Spr029_KoopaKid_MortonRoyLudwig_State02(k); break;
+    case 0x03: Spr029_KoopaKid_MortonRoyLudwig_State03_Hurt(k); break;
+    case 0x04: Spr029_KoopaKid_MortonRoyLudwig_State04_Dying(k); break;
+    case 0x05: Spr029_KoopaKid_MortonRoyLudwig_State05_ActivateLevelEnd(k); break;
+    default: break;
+    }
   }
 }
 
@@ -6059,7 +6046,12 @@ void Spr029_KoopaKid_MortonRoyLudwig_01CE3E(uint8 k) {  // 01ce3e
 }
 
 void Spr029_KoopaKid_MortonRoyLudwig_State02(uint8 k) {  // 01ce5f
-  kSpr029_KoopaKid_MortonRoyLudwig_AttackRoutinePtrs[Sprite(k).table00c2()](k);
+  switch (Sprite(k).table00c2()) {
+  case 0x00:
+  case 0x01: Spr029_KoopaKid_MortonRoyLudwig_ProcessRoysAttacks(k); break;
+  case 0x02: Spr029_KoopaKid_MortonRoyLudwig_ProcessLudwigsAttacks(k); break;
+  default: break;
+  }
 }
 
 void Spr029_KoopaKid_MortonRoyLudwig_ProcessLudwigsAttacks(uint8 k) {  // 01ce6b
@@ -6716,7 +6708,12 @@ LABEL_9:
 void SprXXX_LineGuided_01D74D(uint8 k) {  // 01d74d
   SubOffscreen_Bank01_Entry2(k);
   if (Sprite(k).decrementing_table1540() || !(Sprite(k).table1626() | game_flags.sprites_locked()))
-    kSprXXX_LineGuided_Ptrs01D762[Sprite(k).table00c2()](k);
+    switch (Sprite(k).table00c2()) {
+    case 0x00: SprXXX_LineGuided_State00_AtEndOfTile(k); break;
+    case 0x01: SprXXX_LineGuided_State01_OnLineGuide(k); break;
+    case 0x02: SprXXX_LineGuided_State02_Falling(k); break;
+    default: break;
+    }
 }
 
 void SprXXX_LineGuided_State01_OnLineGuide(uint8 k) {  // 01d768
@@ -7248,7 +7245,13 @@ void Spr082_BonusGame_01E281() {  // 01e281
 
 void Spr04E_LedgeMontyMole(uint8 k) {  // 01e2cf
   SubOffscreen_Bank01_Entry1(k);
-  kSprXXX_SmallMontyMole_GroundMontyMolePtrs[Sprite(k).table00c2()](k);
+  switch (Sprite(k).table00c2()) {
+  case 0x00: SprXXX_SmallMontyMole_State00_Invisible(k); break;
+  case 0x01: SprXXX_SmallMontyMole_State01_AboutToEmerge(k); break;
+  case 0x02: SprXXX_SmallMontyMole_State02_PopOutOfGround(k); break;
+  case 0x03: SprXXX_SmallMontyMole_State03_Walking(k); break;
+  default: break;
+  }
 }
 
 void SprXXX_SmallMontyMole_State00_Invisible(uint8 k) {  // 01e2e0
@@ -8138,7 +8141,13 @@ void Spr035_Yoshi_01F0A2(uint8 k) {  // 01f0a2
   if (game_flags.display_yoshis_wings() != 1) {
     if (timers.yoshi_tongue_is_out() == 16 && !timers.yoshi_tongue_init())
       timers.yoshi_tongue_init() = 6;
-    kSpr035_Yoshi_Ptrs01F0CB[Sprite(k).table1594()](k);
+    switch (Sprite(k).table1594()) {
+    case 0x00: Spr035_Yoshi_MouthState00(k); break;
+    case 0x01: Spr035_Yoshi_MouthState01_ExtendTongue(k); break;
+    case 0x02: Spr035_Yoshi_MouthState02_RetractTongue(k); break;
+    case 0x03: Spr035_Yoshi_MouthState03_Spitting(k); break;
+    default: break;
+    }
   }
 }
 
@@ -8776,7 +8785,16 @@ void Spr0A7_IggyBall(uint8 k) {  // 01fa58
 }
 
 void Spr029_KoopaKids(uint8 k) {  // 01fac1
-  kSpr029_KoopaKids_KoopaKidPtrs[Sprite(k).table00c2()](k);
+  switch (Sprite(k).table00c2()) {
+  case 0x00:
+  case 0x01:
+  case 0x02: Spr029_KoopaKid_MortonRoyLudwig(k); break;
+  case 0x03:
+  case 0x04: Spr029_KoopaKid_IggyLarry(k); break;
+  case 0x05:
+  case 0x06: Spr029_KoopaKid_WendyLemmy(k); break;
+  default: break;
+  }
 }
 
 void Spr029_KoopaKid_IggyLarry(uint8 k) {  // 01faf5
