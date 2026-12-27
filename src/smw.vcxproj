@@ -182,8 +182,10 @@
     <ClCompile Include="smw_cpu_infra.cpp" />
     <ClCompile Include="smw_rtl.cpp" />
     <ClCompile Include="entity.cpp" />
+    <ClCompile Include="entity_manager.cpp" />
     <ClCompile Include="entity_sprites.cpp" />
     <ClCompile Include="event_system.cpp" />
+    <ClCompile Include="mod_loader.cpp" />
     <ClCompile Include="oop_facade.cpp" />
     <ClCompile Include="render_manager.cpp" />
     <ClCompile Include="save_manager.cpp" />
@@ -268,6 +270,7 @@
     <ClInclude Include="collision.h" />
     <ClInclude Include="counters.h" />
     <ClInclude Include="entity.h" />
+    <ClInclude Include="entity_manager.h" />
     <ClInclude Include="event_system.h" />
     <ClInclude Include="ext_sprite.h" />
     <ClInclude Include="game.h" />
@@ -281,10 +284,12 @@
     <ClInclude Include="minor_ext_sprite.h" />
     <ClInclude Include="mirror.h" />
     <ClInclude Include="misc_state.h" />
+    <ClInclude Include="mod_loader.h" />
     <ClInclude Include="overworld.h" />
     <ClInclude Include="overworld_sprite.h" />
     <ClInclude Include="palettes.h" />
     <ClInclude Include="player.h" />
+    <ClInclude Include="player_data.h" />
     <ClInclude Include="players.h" />
     <ClInclude Include="pointers.h" />
     <ClInclude Include="render_manager.h" />

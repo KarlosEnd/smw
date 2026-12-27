@@ -12,7 +12,7 @@ SdlAudioBackend& SdlAudioBackend::Instance() {
     return instance;
 }
 
-void SdlAudioBackend::Initialize(int target_freq, int target_channels) {
+void SdlAudioBackend::Initialize(int target_freq, int target_channels, bool auto_scan_mods) {
     {
         std::lock_guard<std::mutex> lock(mutex_);
         target_freq_ = target_freq > 0 ? target_freq : 44100;
@@ -22,9 +22,11 @@ void SdlAudioBackend::Initialize(int target_freq, int target_channels) {
         active_sfx_.clear();
         active_music_ = {};
     }
-    size_t loaded = LoadOverridesFromModsDir("mods");
-    if (loaded > 0) {
-        printf("[SdlAudioBackend] Loaded %zu custom WAV override(s) from mods/\n", loaded);
+    if (auto_scan_mods) {
+        size_t loaded = LoadOverridesFromModsDir("mods");
+        if (loaded > 0) {
+            printf("[SdlAudioBackend] Loaded %zu custom WAV override(s) from mods/\n", loaded);
+        }
     }
     AudioManager::SetBackend(this);
 }
@@ -98,42 +100,41 @@ bool SdlAudioBackend::LoadMusicWav(uint8 id, const std::string& path) {
     return true;
 }
 
+size_t SdlAudioBackend::LoadOverridesFromAudioDir(const std::string& audio_dir) {
+    std::error_code ec;
+    if (!fs::exists(audio_dir, ec) || !fs::is_directory(audio_dir, ec))
+        return 0;
+
+    size_t loaded = 0;
+    for (const auto& entry : fs::directory_iterator(audio_dir, ec)) {
+        if (!entry.is_regular_file(ec))
+            continue;
+        fs::path p = entry.path();
+        if (p.extension() != ".wav" && p.extension() != ".WAV")
+            continue;
+        std::string stem = p.stem().string();
+        unsigned ch = 0, id = 0;
+        if (std::sscanf(stem.c_str(), "sfx_ch%u_%x", &ch, &id) == 2 && ch >= 1 && ch <= 3 && id <= 0xFF) {
+            if (LoadSfxWav(static_cast<uint8>(ch), static_cast<uint8>(id), p.string()))
+                ++loaded;
+        } else if (std::sscanf(stem.c_str(), "music_%x", &id) == 1 && id <= 0xFF) {
+            if (LoadMusicWav(static_cast<uint8>(id), p.string()))
+                ++loaded;
+        }
+    }
+    return loaded;
+}
+
 size_t SdlAudioBackend::LoadOverridesFromModsDir(const std::string& mods_root) {
     std::error_code ec;
     if (!fs::exists(mods_root, ec) || !fs::is_directory(mods_root, ec))
         return 0;
 
-    std::vector<fs::path> audio_dirs;
-    fs::path direct_audio = fs::path(mods_root) / "audio";
-    if (fs::exists(direct_audio, ec) && fs::is_directory(direct_audio, ec))
-        audio_dirs.push_back(direct_audio);
-
+    size_t loaded = LoadOverridesFromAudioDir((fs::path(mods_root) / "audio").string());
     for (const auto& entry : fs::directory_iterator(mods_root, ec)) {
         if (!entry.is_directory(ec))
             continue;
-        fs::path sub_audio = entry.path() / "audio";
-        if (fs::exists(sub_audio, ec) && fs::is_directory(sub_audio, ec))
-            audio_dirs.push_back(sub_audio);
-    }
-
-    size_t loaded = 0;
-    for (const auto& dir : audio_dirs) {
-        for (const auto& entry : fs::directory_iterator(dir, ec)) {
-            if (!entry.is_regular_file(ec))
-                continue;
-            fs::path p = entry.path();
-            if (p.extension() != ".wav" && p.extension() != ".WAV")
-                continue;
-            std::string stem = p.stem().string();
-            unsigned ch = 0, id = 0;
-            if (std::sscanf(stem.c_str(), "sfx_ch%u_%x", &ch, &id) == 2 && ch >= 1 && ch <= 3 && id <= 0xFF) {
-                if (LoadSfxWav(static_cast<uint8>(ch), static_cast<uint8>(id), p.string()))
-                    ++loaded;
-            } else if (std::sscanf(stem.c_str(), "music_%x", &id) == 1 && id <= 0xFF) {
-                if (LoadMusicWav(static_cast<uint8>(id), p.string()))
-                    ++loaded;
-            }
-        }
+        loaded += LoadOverridesFromAudioDir((entry.path() / "audio").string());
     }
     return loaded;
 }

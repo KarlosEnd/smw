@@ -1,5 +1,6 @@
 #include "common_rtl.h"
 #include "entity.h"
+#include "entity_manager.h"
 #include "event_system.h"
 #include "sprite_registry.h"
 #include "funcs.h"
@@ -21,6 +22,7 @@ void InitActiveEntities() {
             delete active_entities[i];
         active_entities[i] = &legacy_entities[i];
     }
+    EntityManager::Initialize();
 }
 
 void ResetEntitySlot(uint8 slot) {

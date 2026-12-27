@@ -2,6 +2,8 @@
 #define SMW_PLAYER_H_
 
 #include "types.h"
+#include "player_data.h"
+#include "collision.h"
 
 extern uint8 g_ram[0x20000];
 
@@ -101,6 +103,11 @@ struct Player_t {
     void Kill();
     void KillAndDisableButtons();
     void SetHurtAnimationTimer(uint8 a);
+
+    // Native g_ram-free state bridge (Etapa A foundation)
+    PlayerData CaptureNative() const;
+    void ApplyNative(const PlayerData& data);
+    Hitbox GetHitbox() const;
 };
 
 extern Player_t player;

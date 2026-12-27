@@ -25,9 +25,9 @@ public:
     HybridRenderBackend() = default;
     ~HybridRenderBackend() override = default;
 
-    // Activate this backend on RenderManager, scan mods/ for PNG textures,
-    // and register the optional automatic sprite_XX.png overlay hook.
-    void Initialize(const std::string& mods_root = "mods");
+    // Activate this backend on RenderManager, optionally scan mods/ for PNG textures,
+    // and register the automatic sprite_XX.png overlay hook.
+    void Initialize(const std::string& mods_root = "mods", bool auto_scan_mods = true);
 
     // Re-scan mods/ directory for PNG textures without losing backend registration.
     size_t ReloadFromModsDir(const std::string& mods_root = "mods");
@@ -35,6 +35,9 @@ public:
     // Load a single PNG file and cache it under texture_id.
     // If texture_id matches "sprite_XX" (2-digit hex), registers an auto-override.
     bool LoadTexturePng(const std::string& texture_id, const std::string& path);
+
+    // Scan a single gfx directory for *.png files (keyed by filename stem).
+    size_t LoadTexturesFromGfxDir(const std::string& gfx_dir);
 
     // Scan mods/gfx/ and mods/*/gfx/ for *.png files (keyed by filename stem).
     size_t LoadTexturesFromModsDir(const std::string& mods_root = "mods");

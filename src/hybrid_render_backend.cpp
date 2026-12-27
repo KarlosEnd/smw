@@ -19,11 +19,15 @@ HybridRenderBackend& HybridRenderBackend::Instance() {
     return instance;
 }
 
-void HybridRenderBackend::Initialize(const std::string& mods_root) {
-    size_t loaded = ReloadFromModsDir(mods_root);
-    if (loaded > 0) {
-        printf("[HybridRenderBackend] Loaded %zu custom PNG texture(s) from %s/ (%zu sprite auto-override(s))\n",
-               loaded, mods_root.c_str(), sprite_override_count_);
+void HybridRenderBackend::Initialize(const std::string& mods_root, bool auto_scan_mods) {
+    if (auto_scan_mods) {
+        size_t loaded = ReloadFromModsDir(mods_root);
+        if (loaded > 0) {
+            printf("[HybridRenderBackend] Loaded %zu custom PNG texture(s) from %s/ (%zu sprite auto-override(s))\n",
+                   loaded, mods_root.c_str(), sprite_override_count_);
+        }
+    } else {
+        ClearTextures();
     }
     if (!frame_hook_installed_) {
         frame_hook_installed_ = true;
@@ -85,36 +89,35 @@ bool HybridRenderBackend::LoadTexturePng(const std::string& texture_id, const st
     return true;
 }
 
+size_t HybridRenderBackend::LoadTexturesFromGfxDir(const std::string& gfx_dir) {
+    std::error_code ec;
+    if (!fs::exists(gfx_dir, ec) || !fs::is_directory(gfx_dir, ec))
+        return 0;
+
+    size_t loaded = 0;
+    for (const auto& entry : fs::directory_iterator(gfx_dir, ec)) {
+        if (!entry.is_regular_file(ec))
+            continue;
+        fs::path p = entry.path();
+        if (p.extension() != ".png" && p.extension() != ".PNG")
+            continue;
+        std::string id = p.stem().string();
+        if (LoadTexturePng(id, p.string()))
+            ++loaded;
+    }
+    return loaded;
+}
+
 size_t HybridRenderBackend::LoadTexturesFromModsDir(const std::string& mods_root) {
     std::error_code ec;
     if (!fs::exists(mods_root, ec) || !fs::is_directory(mods_root, ec))
         return 0;
 
-    std::vector<fs::path> gfx_dirs;
-    fs::path direct_gfx = fs::path(mods_root) / "gfx";
-    if (fs::exists(direct_gfx, ec) && fs::is_directory(direct_gfx, ec))
-        gfx_dirs.push_back(direct_gfx);
-
+    size_t loaded = LoadTexturesFromGfxDir((fs::path(mods_root) / "gfx").string());
     for (const auto& entry : fs::directory_iterator(mods_root, ec)) {
         if (!entry.is_directory(ec))
             continue;
-        fs::path sub_gfx = entry.path() / "gfx";
-        if (fs::exists(sub_gfx, ec) && fs::is_directory(sub_gfx, ec))
-            gfx_dirs.push_back(sub_gfx);
-    }
-
-    size_t loaded = 0;
-    for (const auto& dir : gfx_dirs) {
-        for (const auto& entry : fs::directory_iterator(dir, ec)) {
-            if (!entry.is_regular_file(ec))
-                continue;
-            fs::path p = entry.path();
-            if (p.extension() != ".png" && p.extension() != ".PNG")
-                continue;
-            std::string id = p.stem().string();
-            if (LoadTexturePng(id, p.string()))
-                ++loaded;
-        }
+        loaded += LoadTexturesFromGfxDir((entry.path() / "gfx").string());
     }
     return loaded;
 }

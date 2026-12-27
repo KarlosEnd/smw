@@ -30,8 +30,8 @@ public:
     SdlAudioBackend() = default;
     ~SdlAudioBackend() override = default;
 
-    // Initialize target audio format and auto-load WAV overrides from mods/.
-    void Initialize(int target_freq, int target_channels);
+    // Initialize target audio format and optionally auto-load WAV overrides from mods/.
+    void Initialize(int target_freq, int target_channels, bool auto_scan_mods = true);
 
     // Load a single WAV file explicitly for an SFX channel (1..3) or music.
     bool LoadSfxWav(uint8 channel, uint8 id, const std::string& path);
@@ -39,6 +39,9 @@ public:
 
     // Clear all loaded clips and stop active voices.
     void Clear();
+
+    // Scan a single audio directory for sfx_chX_YY.wav / music_YY.wav files.
+    size_t LoadOverridesFromAudioDir(const std::string& audio_dir);
 
     // Scan mods/ directories for matching WAV overrides. Returns count loaded.
     size_t LoadOverridesFromModsDir(const std::string& mods_root = "mods");

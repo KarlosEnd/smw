@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "sprite.h"
+#include "collision.h"
 
 // Forward declarations of the original sprite dispatch tables (defined in smw_01.cpp)
 extern void (*kUnk_1817d[201])(uint8 k);
@@ -13,8 +14,10 @@ extern void (*kSprStatus08SpriteNormalPtrs[201])(uint8 k);
 // game behavior stay 100% identical to C while providing true OOP dispatch.
 class Entity {
 public:
-    uint8 slot;      // Sprite slot index (0-11), same as the legacy 'k'
-    uint8 sprite_id; // Sprite ID this entity instance was created for
+    uint8 slot;              // Sprite slot index (0-11), same as the legacy 'k' (0xFF for dynamic)
+    uint8 sprite_id;         // Sprite ID this entity instance was created for
+    bool is_dynamic = false; // True when owned by EntityManager's std::vector<Entity*>
+    bool pending_destroy = false;
 
     explicit Entity(uint8 k, uint8 id = 0xFF) : slot(k), sprite_id(id) {}
     virtual ~Entity() = default;
@@ -22,14 +25,28 @@ public:
     // Convenience accessor for this entity's g_ram-backed Sprite state.
     Sprite sprite() const { return Sprite(slot); }
 
-    // Called once when the sprite enters status 01 (initialization).
-    virtual void Init() {
-        kUnk_1817d[Sprite(slot).spriteid()](slot);
+    // Mark a dynamic entity for safe removal at the end of the update step.
+    void Destroy() { pending_destroy = true; }
+
+    // Engine-agnostic AABB hitbox (for legacy slots 0..11 uses SMW clipping table).
+    virtual Hitbox GetHitbox() const {
+        if (is_dynamic || slot >= 12)
+            return Hitbox{};
+        CollInfo ci{};
+        Hitbox::GetSpriteClippingA(slot, &ci);
+        return Hitbox::FromCollInfoA(ci);
     }
 
-    // Called every frame when the sprite's current_status == 8 (normal/active).
+    // Called once when the sprite enters status 01 (initialization) or is spawned dynamically.
+    virtual void Init() {
+        if (!is_dynamic && slot < 12)
+            kUnk_1817d[Sprite(slot).spriteid()](slot);
+    }
+
+    // Called every frame when the sprite's current_status == 8 (normal/active) or dynamic.
     virtual void Update() {
-        kSprStatus08SpriteNormalPtrs[Sprite(slot).spriteid()](slot);
+        if (!is_dynamic && slot < 12)
+            kSprStatus08SpriteNormalPtrs[Sprite(slot).spriteid()](slot);
     }
 
     // Called when the sprite slot is cleared/destroyed (status 00) or replaced.

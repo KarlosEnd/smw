@@ -23,6 +23,7 @@
 #include "config.h"
 #include "sdl_audio_backend.h"
 #include "hybrid_render_backend.h"
+#include "mod_loader.h"
 #include "util.h"
 #include "smw_spc_player.h"
 
@@ -470,9 +471,10 @@ error_reading:;
     g_audio_channels = 2;
     g_frames_per_block = (534 * have.freq) / 32000;
     g_audiobuffer = (uint8 *)calloc(g_frames_per_block * have.channels * sizeof(int16), 1);
-    SdlAudioBackend::Instance().Initialize(have.freq, have.channels);
+    SdlAudioBackend::Instance().Initialize(have.freq, have.channels, false);
   }
-  HybridRenderBackend::Instance().Initialize("mods");
+  HybridRenderBackend::Instance().Initialize("mods", false);
+  ModLoader::LoadAll("mods");
 
   PpuBeginDrawing(g_snes->ppu, g_pixels, 256 * 4, 0);
   PpuBeginDrawing(g_my_ppu, g_my_pixels, 256 * 4, 0);
