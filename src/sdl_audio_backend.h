@@ -40,7 +40,10 @@ public:
     // Clear all loaded clips and stop active voices.
     void Clear();
 
-    // Scan a single audio directory for sfx_chX_YY.wav / music_YY.wav files.
+    // Scan a single audio directory for overrides:
+    //   - Flat layout: sfx_chX_YY.wav / music_YY.wav
+    //   - Organized layout: sfx_ch1/*.wav, sfx_ch2/*.wav, sfx_ch3/*.wav, music/*.wav
+    //     (accepts names like "01.wav", "01_jump.wav", or "sfx_ch2_01.wav")
     size_t LoadOverridesFromAudioDir(const std::string& audio_dir);
 
     // Scan mods/ directories for matching WAV overrides. Returns count loaded.

@@ -112,9 +112,10 @@ size_t ModLoader::LoadAll(const std::string& mods_root) {
     if (!fs::exists(mods_root, ec) || !fs::is_directory(mods_root, ec))
         return 0;
 
-    // Load loose top-level overrides (mods/audio/, mods/gfx/) first with lowest priority.
+    // Load loose top-level overrides (mods/audio/, mods/gfx/, mods/sprites/) first with lowest priority.
     size_t loose_audio = SdlAudioBackend::Instance().LoadOverridesFromAudioDir((fs::path(mods_root) / "audio").string());
     size_t loose_gfx = HybridRenderBackend::Instance().LoadTexturesFromGfxDir((fs::path(mods_root) / "gfx").string());
+    loose_gfx += HybridRenderBackend::Instance().LoadTexturesFromSpritesDir((fs::path(mods_root) / "sprites").string());
     if (loose_audio > 0 || loose_gfx > 0) {
         printf("[ModLoader] Loaded loose overrides (%zu audio, %zu gfx)\n", loose_audio, loose_gfx);
     }
@@ -163,6 +164,7 @@ size_t ModLoader::LoadAll(const std::string& mods_root) {
         fs::path dir(m.directory);
         size_t wavs = SdlAudioBackend::Instance().LoadOverridesFromAudioDir((dir / "audio").string());
         size_t pngs = HybridRenderBackend::Instance().LoadTexturesFromGfxDir((dir / "gfx").string());
+        pngs += HybridRenderBackend::Instance().LoadTexturesFromSpritesDir((dir / "sprites").string());
 
         if (!m.script.empty()) {
             fs::path script_path = dir / m.script;

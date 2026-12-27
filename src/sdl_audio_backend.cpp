@@ -1,6 +1,7 @@
 #include "sdl_audio_backend.h"
 #include <SDL.h>
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -100,17 +101,53 @@ bool SdlAudioBackend::LoadMusicWav(uint8 id, const std::string& path) {
     return true;
 }
 
+namespace {
+    bool ParseLeadingHexId(const std::string& stem, unsigned& out_id) {
+        if (stem.empty())
+            return false;
+        size_t i = 0;
+        if (stem.size() >= 2 && stem[0] == '0' && (stem[1] == 'x' || stem[1] == 'X'))
+            i = 2;
+        size_t start = i;
+        while (i < stem.size() && ((stem[i] >= '0' && stem[i] <= '9') ||
+                                   (stem[i] >= 'a' && stem[i] <= 'f') ||
+                                   (stem[i] >= 'A' && stem[i] <= 'F'))) {
+            ++i;
+            if (i - start >= 2)
+                break;
+        }
+        if (i == start)
+            return false;
+        if (i < stem.size() && stem[i] != '_' && stem[i] != '-' && stem[i] != ' ')
+            return false;
+        unsigned val = 0;
+        if (std::sscanf(stem.c_str() + start, "%2x", &val) != 1 || val > 0xFF)
+            return false;
+        out_id = val;
+        return true;
+    }
+
+    bool IsWavExtension(const fs::path& p) {
+        std::string ext = p.extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+        return ext == ".wav";
+    }
+}
+
 size_t SdlAudioBackend::LoadOverridesFromAudioDir(const std::string& audio_dir) {
     std::error_code ec;
     if (!fs::exists(audio_dir, ec) || !fs::is_directory(audio_dir, ec))
         return 0;
 
     size_t loaded = 0;
+    // 1. Flat layout directly inside audio/
     for (const auto& entry : fs::directory_iterator(audio_dir, ec)) {
         if (!entry.is_regular_file(ec))
             continue;
         fs::path p = entry.path();
-        if (p.extension() != ".wav" && p.extension() != ".WAV")
+        if (!IsWavExtension(p))
             continue;
         std::string stem = p.stem().string();
         unsigned ch = 0, id = 0;
@@ -122,6 +159,58 @@ size_t SdlAudioBackend::LoadOverridesFromAudioDir(const std::string& audio_dir) 
                 ++loaded;
         }
     }
+
+    // 2. Organized subfolders: sfx_ch1/, sfx_ch2/, sfx_ch3/, music/
+    auto load_sfx_subdir = [this, &audio_dir, &loaded, &ec](const char* sub, uint8 ch) {
+        fs::path dir = fs::path(audio_dir) / sub;
+        if (!fs::exists(dir, ec) || !fs::is_directory(dir, ec))
+            return;
+        std::vector<fs::path> files;
+        for (const auto& entry : fs::directory_iterator(dir, ec)) {
+            if (entry.is_regular_file(ec) && IsWavExtension(entry.path()))
+                files.push_back(entry.path());
+        }
+        std::sort(files.begin(), files.end());
+        for (const auto& p : files) {
+            std::string stem = p.stem().string();
+            unsigned parsed_ch = 0, id = 0;
+            bool ok = false;
+            if (std::sscanf(stem.c_str(), "sfx_ch%u_%x", &parsed_ch, &id) == 2 && id <= 0xFF) {
+                ok = true;
+            } else if (ParseLeadingHexId(stem, id)) {
+                ok = true;
+            }
+            if (ok && LoadSfxWav(ch, static_cast<uint8>(id), p.string()))
+                ++loaded;
+        }
+    };
+
+    load_sfx_subdir("sfx_ch1", 1);
+    load_sfx_subdir("sfx_ch2", 2);
+    load_sfx_subdir("sfx_ch3", 3);
+
+    fs::path music_dir = fs::path(audio_dir) / "music";
+    if (fs::exists(music_dir, ec) && fs::is_directory(music_dir, ec)) {
+        std::vector<fs::path> files;
+        for (const auto& entry : fs::directory_iterator(music_dir, ec)) {
+            if (entry.is_regular_file(ec) && IsWavExtension(entry.path()))
+                files.push_back(entry.path());
+        }
+        std::sort(files.begin(), files.end());
+        for (const auto& p : files) {
+            std::string stem = p.stem().string();
+            unsigned id = 0;
+            bool ok = false;
+            if (std::sscanf(stem.c_str(), "music_%x", &id) == 1 && id <= 0xFF) {
+                ok = true;
+            } else if (ParseLeadingHexId(stem, id)) {
+                ok = true;
+            }
+            if (ok && LoadMusicWav(static_cast<uint8>(id), p.string()))
+                ++loaded;
+        }
+    }
+
     return loaded;
 }
 

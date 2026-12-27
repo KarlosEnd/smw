@@ -8,6 +8,7 @@
 #include "snes/ppu.h"
 #include "third_party/stb/stb_image.h"
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -89,6 +90,16 @@ bool HybridRenderBackend::LoadTexturePng(const std::string& texture_id, const st
     return true;
 }
 
+namespace {
+    bool IsPngExtension(const fs::path& p) {
+        std::string ext = p.extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+        return ext == ".png";
+    }
+}
+
 size_t HybridRenderBackend::LoadTexturesFromGfxDir(const std::string& gfx_dir) {
     std::error_code ec;
     if (!fs::exists(gfx_dir, ec) || !fs::is_directory(gfx_dir, ec))
@@ -99,10 +110,67 @@ size_t HybridRenderBackend::LoadTexturesFromGfxDir(const std::string& gfx_dir) {
         if (!entry.is_regular_file(ec))
             continue;
         fs::path p = entry.path();
-        if (p.extension() != ".png" && p.extension() != ".PNG")
+        if (!IsPngExtension(p))
             continue;
         std::string id = p.stem().string();
         if (LoadTexturePng(id, p.string()))
+            ++loaded;
+    }
+    return loaded;
+}
+
+size_t HybridRenderBackend::LoadTexturesFromSpritesDir(const std::string& sprites_dir) {
+    std::error_code ec;
+    if (!fs::exists(sprites_dir, ec) || !fs::is_directory(sprites_dir, ec))
+        return 0;
+
+    fs::path root(sprites_dir);
+    std::vector<fs::path> files;
+    for (const auto& entry : fs::recursive_directory_iterator(root, ec)) {
+        if (entry.is_regular_file(ec) && IsPngExtension(entry.path()))
+            files.push_back(entry.path());
+    }
+    std::sort(files.begin(), files.end());
+
+    size_t loaded = 0;
+    for (const auto& p : files) {
+        fs::path rel = fs::relative(p, root, ec);
+        if (ec) {
+            ec.clear();
+            continue;
+        }
+        rel.replace_extension();
+        std::string key = rel.generic_string();
+        if (LoadTexturePng(key, p.string())) {
+            ++loaded;
+            std::string stem = p.stem().string();
+            unsigned sprite_id = 0;
+            char trailing = '\0';
+            if (stem != key &&
+                std::sscanf(stem.c_str(), "sprite_%2x%c", &sprite_id, &trailing) == 1 &&
+                sprite_id <= 0xFF) {
+                textures_[stem] = textures_[key];
+                RegisterSpriteOverrideIfApplicable(stem);
+            }
+        }
+    }
+    return loaded;
+}
+
+size_t HybridRenderBackend::LoadTexturesFromGfxSheetsDir(const std::string& sheets_dir) {
+    std::error_code ec;
+    if (!fs::exists(sheets_dir, ec) || !fs::is_directory(sheets_dir, ec))
+        return 0;
+
+    size_t loaded = 0;
+    for (const auto& entry : fs::directory_iterator(sheets_dir, ec)) {
+        if (!entry.is_regular_file(ec))
+            continue;
+        fs::path p = entry.path();
+        if (!IsPngExtension(p))
+            continue;
+        std::string key = "gfx_sheets/" + p.stem().string();
+        if (LoadTexturePng(key, p.string()))
             ++loaded;
     }
     return loaded;

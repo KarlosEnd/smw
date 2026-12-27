@@ -25,6 +25,8 @@
 #include "hybrid_render_backend.h"
 #include "lua_script_engine.h"
 #include "mod_loader.h"
+#include "resource_pack_manager.h"
+#include "asset_exporter.h"
 #include "util.h"
 #include "smw_spc_player.h"
 
@@ -369,6 +371,11 @@ int main(int argc, char** argv) {
     g_debug_flag = true;
     argc -= 1, argv += 1;
   }
+  if (argc >= 2 && strcmp(argv[0], "--export-audio") == 0) {
+    LoadAssets();
+    bool ok = ExportSpcAudioToDirectory(argv[1]);
+    return ok ? 0 : 1;
+  }
   ParseConfigFile(config_file);
 
   LoadAssets();
@@ -484,6 +491,22 @@ error_reading:;
   }
   HybridRenderBackend::Instance().Initialize("mods", false);
   LuaScriptEngine::Instance().Initialize();
+  {
+    const char *packs_dir = "resourcepacks";
+    char exe_packs_buf[4096];
+    char *base_path = SDL_GetBasePath();
+    if (base_path) {
+      snprintf(exe_packs_buf, sizeof(exe_packs_buf), "%sresourcepacks", base_path);
+      SDL_free(base_path);
+      if (ModLoader::DirectoryExists(exe_packs_buf)) {
+        packs_dir = exe_packs_buf;
+      }
+    }
+    if (ModLoader::DirectoryExists(packs_dir)) {
+      printf("[ResourcePackManager] Using resourcepacks directory: %s\n", packs_dir);
+      ResourcePackManager::LoadAll(packs_dir);
+    }
+  }
   {
     const char *mods_dir = "mods";
     char exe_mods_buf[4096];

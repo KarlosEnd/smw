@@ -39,6 +39,14 @@ public:
     // Scan a single gfx directory for *.png files (keyed by filename stem).
     size_t LoadTexturesFromGfxDir(const std::string& gfx_dir);
 
+    // Recursively scan an organized sprites/ directory for *.png files.
+    // Textures are keyed by normalized relative path without extension (e.g. "player/small/00_idle").
+    // Files matching "sprite_XX.png" are also registered under "sprite_XX" for auto-override.
+    size_t LoadTexturesFromSpritesDir(const std::string& sprites_dir);
+
+    // Scan a gfx_sheets/ directory for *.png files (keyed as "gfx_sheets/<stem>").
+    size_t LoadTexturesFromGfxSheetsDir(const std::string& sheets_dir);
+
     // Scan mods/gfx/ and mods/*/gfx/ for *.png files (keyed by filename stem).
     size_t LoadTexturesFromModsDir(const std::string& mods_root = "mods");
 
