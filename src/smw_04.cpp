@@ -469,7 +469,22 @@ void HandleOverworldStarPipeWarp_SetPlayerDestination() {  // 04853b
 }
 
 void HandleCurrentOverworldProcess() {  // 048576
-  kHandleCurrentOverworldProcess_PtrsLong04857D[pointers.current_overworld_process()]();
+  switch (pointers.current_overworld_process()) {
+  case 0x00: OwProcess00_OverworldEntryInitialization(); break;
+  case 0x01: OwProcess01_ActivateEvents(); break;
+  case 0x02: OwProcess02_HandleLevelBeaten(); break;
+  case 0x03: OwProcess03_StandingStill(); break;
+  case 0x04: OwProcess04_PlayerIsMoving(); break;
+  case 0x05: OwProcess05_CheckPlayerSwitch(); break;
+  case 0x06:
+  case 0x08: OwProcess08_PlayerSwitchFadeIn(); break;
+  case 0x07: OwProcess07_SwitchingPlayers(); break;
+  case 0x09: OwProcess09_FinishedSwitchingPlayers(); break;
+  case 0x0A: OwProcess0A_SwitchBetweenSubmaps(); break;
+  case 0x0B: OwProcess0B_StarWarpAnimation(); break;
+  case 0x0C: OwProcess0C_IntroMarch(); break;
+  default: break;
+  }
 }
 
 void sub_485A4() {  // 0485a4
@@ -1623,7 +1638,17 @@ void BufferOverworldLayer2Tilemap(uint16 k, uint16 j, uint16 r14w, const uint8 *
 }
 
 void OwProcess0A_SwitchBetweenSubmaps() {  // 04daef
-  kOverworldProcess0A_SwitchBetweenSubmaps_Ptrs04DAF8[overworld.submap_switch_process()]();
+  switch (overworld.submap_switch_process()) {
+  case 0x00:
+  case 0x06: SubmapSwitchProcess06_EndWindowHDMA(); break;
+  case 0x01:
+  case 0x02:
+  case 0x03:
+  case 0x04: SubmapSwitchProcess01_UpdateLayer1(); break;
+  case 0x05: SubmapSwitchProcess05_UpdatePalette(); break;
+  case 0x07: SubmapSwitchProcess07_EndSubmapSwitch(); break;
+  default: break;
+  }
 }
 
 void SubmapSwitchProcess06_EndWindowHDMA() {  // 04db18
@@ -1833,7 +1858,17 @@ void BufferEventTileToLayer2Tilemap_Buffer6x6Tile(uint16 k, uint16 j, uint16 r4,
 }
 
 void OwProcess01_ActivateEvents() {  // 04e570
-  kOverworldProcess01_ActivateEvents_Ptrs04E577[pointers.overworld_event_process()]();
+  switch (pointers.overworld_event_process()) {
+  case 0x00: OwEventProcess00_CheckIfEventShouldRun(); break;
+  case 0x01:
+  case 0x06: OwEventProcess06_FadeInLayer1Tile(); break;
+  case 0x02: OwEventProcess02_SetEventTileIndexes(); break;
+  case 0x03: OwEventProcess03_GetLayer2Tile(); break;
+  case 0x04: OwEventProcess04_FadeInLayer2Tile(); break;
+  case 0x05: OwEventProcess05_GetLayer1Tile(); break;
+  case 0x07: OwEventProcess07_SilentEventsAndEndOfEvent(); break;
+  default: break;
+  }
 }
 
 void OwEventProcess00_CheckIfEventShouldRun() {  // 04e5ee
@@ -2415,7 +2450,17 @@ uint16 DrawFlyingSwitchBlocks_04F39C(uint8 k, uint8 j) {  // 04f39c
 }
 
 void DisplayOwPrompt(uint8 a) {  // 04f3e5
-  kDisplayOwPrompt_Ptrs04F3EA[(uint8)(a - 1)]();
+  switch ((uint8)(a - 1)) {
+  case 0x00:
+  case 0x04: OwPrompt01_InitializeOwPrompt(); break;
+  case 0x01:
+  case 0x03:
+  case 0x05:
+  case 0x07: OwPrompt02_ExpandPromptWindow(); break;
+  case 0x02: OwPrompt03_OverworldLifeExchanger(); break;
+  case 0x06: OwPrompt07_DisplayingSavePrompt(); break;
+  default: break;
+  }
 }
 
 void OwPrompt01_InitializeOwPrompt() {  // 04f3ff

@@ -457,7 +457,14 @@ uint8 DrawEndingThankYou_0CA183(uint8 k, uint8 j, uint16 r8, uint16 r0w, uint16 
 
 void GameMode1D_LoadYoshisHouse_0CA1D4() {  // 0ca1d4
   CreditsFadeOut();
-  kUnk_ca1de[scroll_sprites.current_state()[0]]();
+  switch (scroll_sprites.current_state()[0]) {
+  case 0x00: sub_CA1ED(); break;
+  case 0x01: YoshisWatchInExcitementDuringEnding(); break;
+  case 0x02: HatchYoshiEggsDuringEnding(); break;
+  case 0x03: SlideInThankYouDuringEnding(); break;
+  case 0x04: EveryoneCheeringDuringEnding(); break;
+  default: break;
+  }
 }
 
 void sub_CA1ED() {  // 0ca1ed
@@ -1186,25 +1193,61 @@ void GameMode19_Cutscene_ProcessCutscene() {  // 0cc98c
       --HIBYTE(pt[1].y);
   }
   CarryEggAwayFromCastle();
-  kGameMode19_Cutscene_Ptrs0CC9A5[(uint8)(misc.currently_active_boss_end_cutscene() - 1)]();
+  switch ((uint8)(misc.currently_active_boss_end_cutscene() - 1)) {
+  case 0x00: GameMode19_Cutscene_IggyCutscene(); break;
+  case 0x01: GameMode19_Cutscene_MortonCutscene(); break;
+  case 0x02: GameMode19_Cutscene_LemmyCutscene(); break;
+  case 0x03: GameMode19_Cutscene_LudwigCutscene(); break;
+  case 0x04: GameMode19_Cutscene_RoyCutscene(); break;
+  case 0x05: GameMode19_Cutscene_WendyCutscene(); break;
+  case 0x06: GameMode19_Cutscene_LarryCutscene(); break;
+  default: break;
+  }
 }
 
 void GameMode19_Cutscene_IggyCutscene() {  // 0cc9b3
   DrawTNTFuseBox();
   RaiseFlagUpFromRubble();
-  kGameMode19_Cutscene_Ptrs0CC9C0[scroll_sprites.current_state()[0]]();
+  switch (scroll_sprites.current_state()[0]) {
+  case 0x00: HandleTNTFuse(); break;
+  case 0x01: InitializeTNTExplosion(); break;
+  case 0x02: HandleTNTExplosion(); break;
+  case 0x03: InitializeCastleCrumblingDown(); break;
+  case 0x04: HandleCastleCrumblingDown(); break;
+  case 0x05: CheckIfPlayerCanEndCastleDestructionCutscene(); break;
+  default: break;
+  }
 }
 
 void GameMode19_Cutscene_MortonCutscene() {  // 0cc9cc
   RaiseFlagUpFromRubble();
-  kGameMode19_Cutscene_Ptrs0CC9D6[scroll_sprites.current_state()[0]]();
+  switch (scroll_sprites.current_state()[0]) {
+  case 0x00: PlayerDropkicksAndStompsCastle(); break;
+  case 0x01: InitializeCastleCrumblingDown(); break;
+  case 0x02: HandleCastleCrumblingDown(); break;
+  case 0x03: DrawPlayerCough_MortonCutscene(); break;
+  case 0x04: CheckIfPlayerCanEndCastleDestructionCutscene(); break;
+  default: break;
+  }
 }
 
 void GameMode19_Cutscene_RoyCutscene() {  // 0cc9e0
   DrawTNTFuseBox();
   RaiseFlagUpFromRubble();
   DrawPlayerCough_RoyCutscene();
-  kGameMode19_Cutscene_Ptrs0CC9F0[scroll_sprites.current_state()[0]]();
+  switch (scroll_sprites.current_state()[0]) {
+  case 0x00: HandleTNTFuse(); break;
+  case 0x01: InitializeDudTNTExplosion(); break;
+  case 0x02: HandleDudTNTExplosion(); break;
+  case 0x03: DelayTNTExplosionUntilPlayerComesBy(); break;
+  case 0x04: InitializeTNTExplosion(); break;
+  case 0x05: HandleTNTExplosion(); break;
+  case 0x06: InitializeCastleCrumblingDown(); break;
+  case 0x07: HandleCastleCrumblingDown(); break;
+  case 0x08: WaitForCastleDestructionTextToFinishInRoyCutscene(); break;
+  case 0x09: CheckIfPlayerCanEndCastleDestructionCutscene(); break;
+  default: break;
+  }
 }
 
 void GameMode19_Cutscene_LudwigCutscene() {  // 0cca04
@@ -1213,7 +1256,17 @@ void GameMode19_Cutscene_LudwigCutscene() {  // 0cca04
     scroll_sprites.timer()[1] = 4;
   if (scroll_sprites.current_state()[0] == 7)
     HandleFarawayCastleRocket_DrawSprite();
-  kGameMode19_Cutscene_Ptrs0CCA1F[scroll_sprites.current_state()[0]]();
+  switch (scroll_sprites.current_state()[0]) {
+  case 0x00: HandleTNTFuse(); break;
+  case 0x01: InitializeTNTExplosion(); break;
+  case 0x02: HandleTNTExplosion(); break;
+  case 0x03: InitializeCastleLiftoff(); break;
+  case 0x04: HandleCastleLiftoff(); break;
+  case 0x05: InitializeFarawayCastleRocket(); break;
+  case 0x06: HandleFarawayCastleRocket(); break;
+  case 0x07: CheckIfPlayerCanEndCastleDestructionCutscene(); break;
+  default: break;
+  }
 }
 
 void GameMode19_Cutscene_LemmyCutscene() {  // 0cca2f
@@ -1222,7 +1275,13 @@ void GameMode19_Cutscene_LemmyCutscene() {  // 0cca2f
   if (scroll_sprites.current_state()[0] != 3)
     SpawnHammerDebris();
   ProcessHammerDebris();
-  kGameMode19_Cutscene_Ptrs0CCA49[scroll_sprites.current_state()[0]]();
+  switch (scroll_sprites.current_state()[0]) {
+  case 0x00: WaitBeforeMakingHammeredCastleCrumble(); break;
+  case 0x01: InitializeCastleCrumblingDown(); break;
+  case 0x02: HandleCastleCrumblingDown(); break;
+  case 0x03: CheckIfPlayerCanEndCastleDestructionCutscene(); break;
+  default: break;
+  }
 }
 
 void GameMode19_Cutscene_WendyCutscene() {  // 0cca51
@@ -1232,11 +1291,22 @@ void GameMode19_Cutscene_WendyCutscene() {  // 0cca51
     sprites.cutscene_sprite_xpos_lo()[1] = 104;
     DrawWhiteFlag(0x30, r0);
   }
-  kGameMode19_Cutscene_Ptrs0CCA6E[scroll_sprites.current_state()[0]]();
+  switch (scroll_sprites.current_state()[0]) {
+  case 0x00: WaitForWendysCastleToBeFullyMopped(); break;
+  case 0x01: CheckIfPlayerCanEndCastleDestructionCutscene(); break;
+  default: break;
+  }
 }
 
 void GameMode19_Cutscene_LarryCutscene() {  // 0cca72
-  kGameMode19_Cutscene_Ptrs0CCA79[scroll_sprites.current_state()[0]]();
+  switch (scroll_sprites.current_state()[0]) {
+  case 0x00: UprootCastleFromGround(); break;
+  case 0x01: KickCastleAway(); break;
+  case 0x02: KickedCastleCreatesQuake(); break;
+  case 0x03: WaitForPlayerVictoryPoseAfterCastleQuake(); break;
+  case 0x04: CheckIfPlayerCanEndCastleDestructionCutscene(); break;
+  default: break;
+  }
 }
 
 void DrawThankYouSpeechBubble() {  // 0cca8f

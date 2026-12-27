@@ -28,51 +28,6 @@
 #include "overworld.h"
 #include "game_modes.h"
 
-static FuncV *const kInitAndMainLoop_GameModePtrs[42] = {
-    &GameMode00_LoadNintendoPresents,
-    &GameMode01_ShowNintendoPresents,
-    &GameModeXX_FadeInOrOut,
-    &GameMode11_LoadSublevel_GameMode03Entry,
-    &GameMode04_PrepareTitleScreen,
-    &GameModeXX_FadeInOrOut,
-    &GameMode06_CircleEffect,
-    &GameMode07_TitleScreenDemo,
-    &GameMode08_FileSelect,
-    &GameMode09_EraseFile,
-    &GameMode0A_PlayerSelect,
-    &GameModeXX_FadeInOrOut,
-    &GameMode0C_LoadOverworld,
-    &GameModeXX_FadeInOrOut,
-    &GameMode0E_ShowOverworld,
-    &GameModeXX_FadeInOrOut_MosaicFade,
-    &GameMode10_BufferLevelLoadMessage,
-    &GameMode11_LoadSublevel_0096D5,
-    &GameMode12_PrepareLevel,
-    &GameModeXX_FadeInOrOut_MosaicFade,
-    &GameMode14_InLevel,
-    &GameModeXX_FadeInOrOut,
-    &GameMode16_LoadDeathMessage,
-    &GameMode17_ShowDeathMessage,
-    &GameModeXX_FadeInOrOut,
-    &GameMode19_Cutscene,
-    &GameModeXX_FadeInOrOut,
-    &GameMode19_Cutscene_GameMode1BEntry,
-    &GameModeXX_FadeInOrOut,
-    &GameMode1D_LoadYoshisHouse,
-    &GameModeXX_FadeInOrOut,
-    &GameMode1D_LoadYoshisHouse_GameMode1FEntry,
-    &GameModeXX_FadeInOrOut,
-    &GameMode21_DelayEnemyRollcall,
-    &GameModeXX_FadeInOrOut,
-    &GameMode23_LoadEnemyRollcallScreen,
-    &GameModeXX_FadeInOrOut,
-    &GameMode25_ShowEnemyRollcallScreen,
-    &GameModeXX_FadeInOrOut,
-    &GameMode27_LoadTheEnd,
-    &GameMode28_ShowTheEnd,
-    &GameMode29_DoNothingOnTheEndScreen,
-};
-
 typedef void TileGenFunc(GenTileArgs *gta);
 static TileGenFunc *const kGenerateTile_TileGenerationPtr[27] = {
     &sub_C074,
@@ -102,22 +57,6 @@ static TileGenFunc *const kGenerateTile_TileGenerationPtr[27] = {
     &ChangeNetDoorTiles,
     &ChangeNetDoorTiles,
     &EraseLargeSwitch,
-};
-static FuncV *const kGameMode14_InLevel_PlayerStatePtrs[14] = {
-    &PlayerState00,
-    &PlayerStateXX_PowerupAnims_PowerDownEntry,
-    &PlayerStateXX_PowerupAnims_GrowAnimationEntry,
-    &PlayerStateXX_PowerupAnims_GotCape,
-    &PlayerStateXX_PowerupAnims_GotFlower,
-    &PlayerStateXX_EnterPipe_Horizontal,
-    &PlayerStateXX_EnterPipe_Vertical,
-    &PlayerState07_ShootOutOfPipe,
-    &PlayerState08_WarpToYoshiWingsBonus,
-    &PlayerState09_Death,
-    &PlayerState0A_NoYoshiCutscene,
-    &PlayerState0B_RescuedPeach,
-    &PlayerState0C_CastleDestructionMoves,
-    &GameMode14_InLevel_Return00C592,
 };
 
 static const uint8 kCompressOAMTileSizeBuffer_DATA_008475[31] = { 0x0, 0x0, 0x8, 0x0, 0x10, 0x0, 0x18, 0x0, 0x20, 0x0, 0x28, 0x0, 0x30, 0x0, 0x38, 0x0, 0x40, 0x0, 0x48, 0x0, 0x50, 0x0, 0x58, 0x0, 0x60, 0x0, 0x68, 0x0, 0x70, 0x0, 0x78,  };

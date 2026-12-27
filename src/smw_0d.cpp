@@ -760,19 +760,357 @@ static const uint8 kGhostObj31_WoodCrate_RightEdgeTiles[2] = { 0x64, 0x6a,  };
 static const uint8 kGhostObj2E_HorizontalLineOfSpikes_Tiles[1] = { 0x59,  };
 
 void ProcessExtendedObjects() {  // 0da100
-  FuncU8 *p = kProcessExtendedObjects_ExtendedObjectPtrs[level.size_or_type()];
-  if (p)
-    p(level.size_or_type());
-  else
-    Unreachable();
+  uint8 _idx = level.size_or_type();
+  switch (_idx) {
+  case 0x00: ExtObj00_ScreenExit(_idx); break;
+  case 0x01: ExtObj01_ScreenJump(_idx); break;
+  case 0x02:
+  case 0x03:
+  case 0x04:
+  case 0x05:
+  case 0x06:
+  case 0x07:
+  case 0x08:
+  case 0x09:
+  case 0x0A:
+  case 0x0B:
+  case 0x0C:
+  case 0x0D:
+  case 0x0E:
+  case 0x0F: Unreachable(); break;
+  case 0x10:
+  case 0x11:
+  case 0x12:
+  case 0x13:
+  case 0x14:
+  case 0x15:
+  case 0x16:
+  case 0x18:
+  case 0x19:
+  case 0x1A:
+  case 0x1B:
+  case 0x1C:
+  case 0x1D:
+  case 0x1E:
+  case 0x1F:
+  case 0x20:
+  case 0x21:
+  case 0x22:
+  case 0x23:
+  case 0x24:
+  case 0x25:
+  case 0x26:
+  case 0x27:
+  case 0x28:
+  case 0x29:
+  case 0x2A:
+  case 0x2B:
+  case 0x2C:
+  case 0x2D:
+  case 0x2E:
+  case 0x2F:
+  case 0x30:
+  case 0x31:
+  case 0x32:
+  case 0x33:
+  case 0x34:
+  case 0x35:
+  case 0x36:
+  case 0x37:
+  case 0x38:
+  case 0x39:
+  case 0x3A:
+  case 0x3B:
+  case 0x3C:
+  case 0x3D:
+  case 0x3E:
+  case 0x3F:
+  case 0x40: ExtObj18_3upMoon(_idx); break;
+  case 0x17: ExtObjXX_Generic1TileObject_GreenStarBlockEntry(_idx); break;
+  case 0x41: ExtObj41_YoshiCoin(_idx); break;
+  case 0x42:
+  case 0x43: ExtObj42_TopLeftSlope(_idx); break;
+  case 0x44:
+  case 0x45: ExtObjXX_PurpleTriangle(_idx); break;
+  case 0x46: ExtObj46_MidwayBar(_idx); break;
+  case 0x47:
+  case 0x48:
+  case 0x98:
+  case 0x99:
+  case 0x9A:
+  case 0x9B:
+  case 0x9C:
+  case 0x9D:
+  case 0x9E:
+  case 0x9F:
+  case 0xA0:
+  case 0xA1:
+  case 0xA2:
+  case 0xA3:
+  case 0xA4:
+  case 0xA5:
+  case 0xA6:
+  case 0xA7:
+  case 0xA8:
+  case 0xA9:
+  case 0xAA:
+  case 0xAB:
+  case 0xAC:
+  case 0xAD:
+  case 0xAE:
+  case 0xAF:
+  case 0xB0:
+  case 0xB1:
+  case 0xB2:
+  case 0xB3:
+  case 0xB4:
+  case 0xB5:
+  case 0xB6:
+  case 0xB7:
+  case 0xB8:
+  case 0xB9:
+  case 0xBA:
+  case 0xBB:
+  case 0xBC:
+  case 0xBD:
+  case 0xBE:
+  case 0xBF:
+  case 0xC0:
+  case 0xC1:
+  case 0xC2:
+  case 0xC3:
+  case 0xC4:
+  case 0xC5:
+  case 0xC6:
+  case 0xC7:
+  case 0xC8:
+  case 0xC9:
+  case 0xCA:
+  case 0xCB:
+  case 0xCC:
+  case 0xCD:
+  case 0xCE:
+  case 0xCF:
+  case 0xD0:
+  case 0xD1:
+  case 0xD2:
+  case 0xD3:
+  case 0xD4:
+  case 0xD5:
+  case 0xD6:
+  case 0xD7:
+  case 0xD8:
+  case 0xD9:
+  case 0xDA:
+  case 0xDB:
+  case 0xDC:
+  case 0xDD:
+  case 0xDE:
+  case 0xDF:
+  case 0xE0:
+  case 0xE1:
+  case 0xE2:
+  case 0xE3:
+  case 0xE4:
+  case 0xE5:
+  case 0xE6:
+  case 0xE7:
+  case 0xE8:
+  case 0xE9:
+  case 0xEA:
+  case 0xEB:
+  case 0xEC:
+  case 0xED:
+  case 0xEE:
+  case 0xEF:
+  case 0xF0:
+  case 0xF1:
+  case 0xF2:
+  case 0xF3:
+  case 0xF4:
+  case 0xF5:
+  case 0xF6:
+  case 0xF7:
+  case 0xF8:
+  case 0xF9:
+  case 0xFA:
+  case 0xFB:
+  case 0xFC:
+  case 0xFD:
+  case 0xFE:
+  case 0xFF: ExtObj47_Door(_idx); break;
+  case 0x49: ExtObj49_GhostHouseExit(_idx); break;
+  case 0x4A: ExtObj4A_ClimbingNetDoor(_idx); break;
+  case 0x4B:
+  case 0x4C: ExtObj4B_ConveyorEndTile1(_idx); break;
+  case 0x4D:
+  case 0x4E:
+  case 0x4F:
+  case 0x50: ExtObjXX_LineGuideQuarterLargeCircle(_idx); break;
+  case 0x51:
+  case 0x52:
+  case 0x53:
+  case 0x54: ExtObjXX_LineGuideQuarterSmallCircle(_idx); break;
+  case 0x55: ExtObj55_HorizontalLineGuideEnd(_idx); break;
+  case 0x56: ExtObj56_VerticalLineGuideEnd(_idx); break;
+  case 0x57:
+  case 0x58:
+  case 0x59:
+  case 0x5A:
+  case 0x5B:
+  case 0x5C:
+  case 0x5D:
+  case 0x5E: ExtObj5B_BitOfBrickBackground1(_idx); break;
+  case 0x5F: ExtObj5F_LargeBackgroundArea(_idx); break;
+  case 0x60: ExtObj60_CaveLavaInnerCorner(_idx); break;
+  case 0x61:
+  case 0x62:
+  case 0x63: ExtObj61_GhostHouseClock(_idx); break;
+  case 0x64:
+  case 0x65: ExtObj65_TopLeftCobweb(_idx); break;
+  case 0x66:
+  case 0x67: ExtObj66_GhostHouseTopRightToBottomLeftBeam2(_idx); break;
+  case 0x68:
+  case 0x69:
+  case 0x6A:
+  case 0x6B:
+  case 0x6C:
+  case 0x6D:
+  case 0x6E:
+  case 0x6F: ExtObj6B_CloudFringeBottomLeft(_idx); break;
+  case 0x70: ExtObj70_BitOfCanvas1(_idx); break;
+  case 0x71:
+  case 0x72:
+  case 0x73:
+  case 0x74: ExtObj71_Canvas1(_idx); break;
+  case 0x75:
+  case 0x76:
+  case 0x77:
+  case 0x78:
+  case 0x79:
+  case 0x7A:
+  case 0x7B: ExtObj75_CanvasTile1(_idx); break;
+  case 0x7C:
+  case 0x7D:
+  case 0x7E: ExtObj7C_BitOfCanvas1(_idx); break;
+  case 0x7F: ExtObj7F_TorpedoLauncher(_idx); break;
+  case 0x80: ExtObj80_GhostHouseEntrance(_idx); break;
+  case 0x81: ExtObj81_Seaweed(_idx); break;
+  case 0x82: ExtObjXX_LargeBush_BigBushEntry(_idx); break;
+  case 0x83: ExtObjXX_LargeBush_SmallBushEntry(_idx); break;
+  case 0x84: ExtObj84_CastleEntrance(_idx); break;
+  case 0x85: ExtObj85_YoshisHouse(_idx); break;
+  case 0x86: ExtObj86_GoalSign(_idx); break;
+  case 0x87: ExtObj8E_YellowSwitchBlock_GreenSwitchBlockEntry(_idx); break;
+  case 0x88:
+  case 0x89: ExtObj89_LeftTreeBranch(_idx); break;
+  case 0x8A:
+  case 0x8B:
+  case 0x8C:
+  case 0x8D: ExtObj8D_SwitchPalaceSwitch(_idx); break;
+  case 0x8E: ExtObj8E_YellowSwitchBlock(_idx); break;
+  case 0x8F: ExtObj8F_GhostHouseWindow(_idx); break;
+  case 0x90: ExtObj90_LargeBossDoor(_idx); break;
+  case 0x91:
+  case 0x92: ExtObj91_VerticalLevelSteepLeftSlope(_idx); break;
+  case 0x93:
+  case 0x94: ExtObj93_VerticalLevelNormalLeftSlope(_idx); break;
+  case 0x95:
+  case 0x96: ExtObj95_VerticalLevelVerySteepLeftSlope(_idx); break;
+  case 0x97: ExtObj97_SwitchPalaceRightAndBottomEdgeTile(_idx); break;
+  default: Unreachable(); break;
+  }
 }
 
 void ProcessStandardAndTilesetSpecificObjects() {  // 0da415
-  kProcessStandardAndTilesetSpecificObjects_TilesetPtrs[misc.level_tileset_setting()]();
+  switch (misc.level_tileset_setting()) {
+  case 0x00:
+  case 0x07:
+  case 0x0C: ProcessGrasslandObjects(); break;
+  case 0x01: ProcessCastleObjects(); break;
+  case 0x02:
+  case 0x06:
+  case 0x08: ProcessRopeObjects(); break;
+  case 0x03:
+  case 0x09:
+  case 0x0A:
+  case 0x0B:
+  case 0x0E: ProcessUndergroundObjects(); break;
+  case 0x04:
+  case 0x05:
+  case 0x0D: ProcessGhostHouseObjects(); break;
+  default: break;
+  }
 }
 
 void ProcessGrasslandObjects() {  // 0da44b
-  kProcessGrasslandObjects_GrasslandPtrs[(uint8)(level.object_number() - 1)](level.object_number() - 1);
+  uint8 _idx = (uint8)(level.object_number() - 1);
+  switch (_idx) {
+  case 0x00:
+  case 0x01:
+  case 0x02:
+  case 0x03:
+  case 0x04:
+  case 0x05:
+  case 0x06:
+  case 0x07:
+  case 0x08:
+  case 0x09:
+  case 0x0A:
+  case 0x0B:
+  case 0x0C:
+  case 0x0D: StdObj05_Coins(_idx); break;
+  case 0x0E: StdObj0F_VerticalPipes(_idx); break;
+  case 0x0F: StdObj10_HorizontalPipes(_idx); break;
+  case 0x10: StdObj11_BulletShooter(_idx); break;
+  case 0x11: StdObj12_Slopes(_idx); break;
+  case 0x12: StdObj13_GroundEdgesAndVine(_idx); break;
+  case 0x13: StdObj21_WideScaleGroundLedge_StandardLedgeEntry(_idx); break;
+  case 0x14: StdObj15_MidwayAndGoalPoint(_idx); break;
+  case 0x15: StdObj16_PurpleCoins(_idx); break;
+  case 0x16: StdObj17_RopeAndCloudLine(_idx); break;
+  case 0x17:
+  case 0x18:
+  case 0x19:
+  case 0x1A:
+  case 0x29:
+  case 0x2A:
+  case 0x2B:
+  case 0x2C:
+  case 0x2D:
+  case 0x2E: RopeObj2E_Unused(_idx); break;
+  case 0x1B: StdObj1C_DonutBridge(_idx); break;
+  case 0x1C: StdObj1D_ClimbingNetWithBottomEdge(_idx); break;
+  case 0x1D: StdObj1E_ClimbingNetWithSideEdge(_idx); break;
+  case 0x1E: StdObj1F_SkinnyVerticalPipeBoneLog(_idx); break;
+  case 0x1F: StdObj20_SkinnyHorizontalPipeBoneLog(_idx); break;
+  case 0x20: StdObj21_WideScaleGroundLedge(_idx); break;
+  case 0x21: LmStdObj22_DirectMap16(_idx); break;
+  case 0x22: LmStdObj23(_idx); break;
+  case 0x23: LmStdObj24(_idx); break;
+  case 0x24: LmStdObj25(_idx); break;
+  case 0x25: LmStdObj26_MusicBypass(_idx); break;
+  case 0x26: LmStdObj27(_idx); break;
+  case 0x27: LmStdObj28(_idx); break;
+  case 0x28: LmStdObj29(_idx); break;
+  case 0x2F: GrassObj30_IcyVerticalPipe(_idx); break;
+  case 0x30: StdObjXX_Generic1RepeatedTileObject_IcyTurnBlockEntry(_idx); break;
+  case 0x31: RopeObj33_BlueSwitchBlocks(_idx); break;
+  case 0x32: GrassObj33_ForestTreeTop(_idx); break;
+  case 0x33: GrassObj34_ForestGroundEdges(_idx); break;
+  case 0x34: GrassObj35_ForestGround(_idx); break;
+  case 0x35: GrassObj36_LargeTreeTrunk(_idx); break;
+  case 0x36: GrassObj37_SmallTreeTrunk(_idx); break;
+  case 0x37: GrassObj32_BlueSwitchBlocks_RedSwitchBlockEntry(_idx); break;
+  case 0x38: GrassObj39_RightFacingDiagonalPipe(_idx); break;
+  case 0x39: GrassObjXX_DiagonalLedge_LeftFacingDiagonalLedgeEntry(_idx); break;
+  case 0x3A: GrassObjXX_DiagonalLedge_RightFacingDiagonalLedgeEntry(_idx); break;
+  case 0x3B: GrassObj3C_ArchLedge(_idx); break;
+  case 0x3C: GrassObj3D_TopCloudFridge(_idx); break;
+  case 0x3D: GrassObj3E_SideCloudFridges(_idx); break;
+  case 0x3E: GrassObj3F_SmallBushes(_idx); break;
+  default: break;
+  }
 }
 
 void ExtObj00_ScreenExit(uint8 k) {  // 0da512
@@ -1231,7 +1569,19 @@ void StdObj12_Slopes(uint8 k) {  // 0dab3e
   uint8 i;
   for (i = level.size_or_type() & 0xF; !sign8(i - 10); i -= 10)
     ;
-  kStdObj12_Slopes_SlopesPtrs[i]();
+  switch (i) {
+  case 0x00: StdObj12_SlopesLeftSlope(); break;
+  case 0x01: StdObj12_Slopes_SteepLeftSlope(); break;
+  case 0x02: StdObj12_Slopes_GradualLeftSlope(); break;
+  case 0x03: StdObj12_SlopesRightSlope(); break;
+  case 0x04: StdObj12_Slopes_SteepRightSlope(); break;
+  case 0x05: StdObj12_Slopes_GradualRightSlope(); break;
+  case 0x06: StdObj12_Slopes_UpsideDownNormalLeftSlope(); break;
+  case 0x07: StdObj12_Slopes_UpsideDownNormalRightSlope(); break;
+  case 0x08: StdObj12_Slopes_UpsideDownSteepLeftSlope(); break;
+  case 0x09: StdObj12_Slopes_UpsideDownSteepRightSlope(); break;
+  default: break;
+  }
 }
 
 void StdObj12_SlopesLeftSlope() {  // 0dab6e
@@ -2447,7 +2797,73 @@ void StdObjXX_Generic1RepeatedTileObject_IcyTurnBlockEntry(uint8 k) {  // 0dbb63
 }
 
 void ProcessCastleObjects() {  // 0dc190
-  kProcessCastleObjects_CastlePtrs[(uint8)(level.object_number() - 1)](level.object_number() - 1);
+  uint8 _idx = (uint8)(level.object_number() - 1);
+  switch (_idx) {
+  case 0x00:
+  case 0x01:
+  case 0x02:
+  case 0x03:
+  case 0x04:
+  case 0x05:
+  case 0x06:
+  case 0x07:
+  case 0x08:
+  case 0x09:
+  case 0x0A:
+  case 0x0B:
+  case 0x0C:
+  case 0x0D: StdObj05_Coins(_idx); break;
+  case 0x0E: StdObj0F_VerticalPipes(_idx); break;
+  case 0x0F: StdObj10_HorizontalPipes(_idx); break;
+  case 0x10: StdObj11_BulletShooter(_idx); break;
+  case 0x11: StdObj12_Slopes(_idx); break;
+  case 0x12: StdObj13_GroundEdgesAndVine(_idx); break;
+  case 0x13: StdObj21_WideScaleGroundLedge_StandardLedgeEntry(_idx); break;
+  case 0x14: StdObj15_MidwayAndGoalPoint(_idx); break;
+  case 0x15: StdObj16_PurpleCoins(_idx); break;
+  case 0x16: StdObj17_RopeAndCloudLine(_idx); break;
+  case 0x17:
+  case 0x18:
+  case 0x19:
+  case 0x1A:
+  case 0x29:
+  case 0x2A:
+  case 0x2B:
+  case 0x2C:
+  case 0x2D:
+  case 0x2E:
+  case 0x2F:
+  case 0x30:
+  case 0x31:
+  case 0x32: RopeObj2E_Unused(_idx); break;
+  case 0x1B: StdObj1C_DonutBridge(_idx); break;
+  case 0x1C: StdObj1D_ClimbingNetWithBottomEdge(_idx); break;
+  case 0x1D: StdObj1E_ClimbingNetWithSideEdge(_idx); break;
+  case 0x1E: StdObj1F_SkinnyVerticalPipeBoneLog(_idx); break;
+  case 0x1F: StdObj20_SkinnyHorizontalPipeBoneLog(_idx); break;
+  case 0x20: StdObj21_WideScaleGroundLedge(_idx); break;
+  case 0x21: LmStdObj22_DirectMap16(_idx); break;
+  case 0x22: LmStdObj23(_idx); break;
+  case 0x23: LmStdObj24(_idx); break;
+  case 0x24: LmStdObj25(_idx); break;
+  case 0x25: LmStdObj26_MusicBypass(_idx); break;
+  case 0x26: LmStdObj27(_idx); break;
+  case 0x27: LmStdObj28(_idx); break;
+  case 0x28: LmStdObj29(_idx); break;
+  case 0x33: CastleObj34_VerticalDoubleEndedPipe(_idx); break;
+  case 0x34: CastleObj35_RockWallBackground(_idx); break;
+  case 0x35: CastleObj36_LargeSpikedPillar(_idx); break;
+  case 0x36: RopeObj38_HorizontalLineGuide(_idx); break;
+  case 0x37: CastleObj38_VerticalLineGuide(_idx); break;
+  case 0x38: RopeObj33_BlueSwitchBlocks(_idx); break;
+  case 0x39: GrassObj32_BlueSwitchBlocks_RedSwitchBlockEntry(_idx); break;
+  case 0x3A: CastleObj3B_GrassLedge(_idx); break;
+  case 0x3B: CastleObj3C_StoneBlock(_idx); break;
+  case 0x3C: CastleObj3D_Escalator(_idx); break;
+  case 0x3D: CastleObj3E_HorizontalLineOfSpikes(_idx); break;
+  case 0x3E: CastleObj3F_VerticalLineOfSpikes(_idx); break;
+  default: break;
+  }
 }
 
 void ExtObj4B_ConveyorEndTile1(uint8 k) {  // 0dc259
@@ -2491,7 +2907,11 @@ void ExtObj90_LargeBossDoor(uint8 k) {  // 0dc31e
 }
 
 void CastleObj3D_Escalator(uint8 k) {  // 0dc341
-  kCastleObj3D_Escalator_EscalatorPtrs[(uint8)(level.size_or_type() & 2) >> 1]();
+  switch ((uint8)(level.size_or_type() & 2) >> 1) {
+  case 0x00: CastleObj3D_Escalator_LeftSlope(); break;
+  case 0x01: CastleObj3D_Escalator_RightSlope(); break;
+  default: break;
+  }
 }
 
 void CastleObj3D_Escalator_LeftSlope() {  // 0dc358
@@ -2729,7 +3149,73 @@ void CastleObj34_VerticalDoubleEndedPipe(uint8 k) {  // 0dc5d8
 }
 
 void ProcessRopeObjects() {  // 0dcd90
-  kProcessRopeObjects_RopePtrs[(uint8)(level.object_number() - 1)](level.object_number() - 1);
+  uint8 _idx = (uint8)(level.object_number() - 1);
+  switch (_idx) {
+  case 0x00:
+  case 0x01:
+  case 0x02:
+  case 0x03:
+  case 0x04:
+  case 0x05:
+  case 0x06:
+  case 0x07:
+  case 0x08:
+  case 0x09:
+  case 0x0A:
+  case 0x0B:
+  case 0x0C:
+  case 0x0D: StdObj05_Coins(_idx); break;
+  case 0x0E: StdObj0F_VerticalPipes(_idx); break;
+  case 0x0F: StdObj10_HorizontalPipes(_idx); break;
+  case 0x10: StdObj11_BulletShooter(_idx); break;
+  case 0x11: StdObj12_Slopes(_idx); break;
+  case 0x12: StdObj13_GroundEdgesAndVine(_idx); break;
+  case 0x13: StdObj21_WideScaleGroundLedge_StandardLedgeEntry(_idx); break;
+  case 0x14: StdObj15_MidwayAndGoalPoint(_idx); break;
+  case 0x15: StdObj16_PurpleCoins(_idx); break;
+  case 0x16: StdObj17_RopeAndCloudLine(_idx); break;
+  case 0x17:
+  case 0x18:
+  case 0x19:
+  case 0x1A:
+  case 0x29:
+  case 0x2A:
+  case 0x2B:
+  case 0x2C:
+  case 0x2D:
+  case 0x2E:
+  case 0x2F:
+  case 0x30: RopeObj2E_Unused(_idx); break;
+  case 0x1B: StdObj1C_DonutBridge(_idx); break;
+  case 0x1C: StdObj1D_ClimbingNetWithBottomEdge(_idx); break;
+  case 0x1D: StdObj1E_ClimbingNetWithSideEdge(_idx); break;
+  case 0x1E: StdObj1F_SkinnyVerticalPipeBoneLog(_idx); break;
+  case 0x1F: StdObj20_SkinnyHorizontalPipeBoneLog(_idx); break;
+  case 0x20: StdObj21_WideScaleGroundLedge(_idx); break;
+  case 0x21: LmStdObj22_DirectMap16(_idx); break;
+  case 0x22: LmStdObj23(_idx); break;
+  case 0x23: LmStdObj24(_idx); break;
+  case 0x24: LmStdObj25(_idx); break;
+  case 0x25: LmStdObj26_MusicBypass(_idx); break;
+  case 0x26: LmStdObj27(_idx); break;
+  case 0x27: LmStdObj28(_idx); break;
+  case 0x28: LmStdObj29(_idx); break;
+  case 0x31: RopeObj32_LogBridge(_idx); break;
+  case 0x32: RopeObj33_BlueSwitchBlocks(_idx); break;
+  case 0x33: GrassObj32_BlueSwitchBlocks_RedSwitchBlockEntry(_idx); break;
+  case 0x34: RopeObj35_ColumnWithPlantOnTop(_idx); break;
+  case 0x35: RopeObj36_HorizontalConveyorRope(_idx); break;
+  case 0x36: CastleObj3D_Escalator(_idx); break;
+  case 0x37: RopeObj38_HorizontalLineGuide(_idx); break;
+  case 0x38: CastleObj38_VerticalLineGuide(_idx); break;
+  case 0x39: RopeObj3A_SlopedLineGuide(_idx); break;
+  case 0x3A: RopeObj3B_VerySteepSlopedLineGuide(_idx); break;
+  case 0x3B: RopeObj3C_MushroomTop(_idx); break;
+  case 0x3C: RopeObj3D_MushroomColumn(_idx); break;
+  case 0x3D: RopeObj3E_HorizontalLog(_idx); break;
+  case 0x3E: RopeObj3F_VerticalLog(_idx); break;
+  default: break;
+  }
 }
 
 void ExtObjXX_LineGuideQuarterLargeCircle(uint8 k) {  // 0dce67
@@ -2813,7 +3299,16 @@ void CastleObj38_VerticalLineGuide(uint8 k) {  // 0dcf33
 }
 
 void RopeObj3A_SlopedLineGuide(uint8 k) {  // 0dcf53
-  kRopeObj3A_SlopedLineGuide_SlopedLineGuidePtrs[level.size_or_type() & 0xF](level.size_or_type() & 0xF);
+  uint8 _idx = level.size_or_type() & 0xF;
+  switch (_idx) {
+  case 0x00: RopeObj3A_SlopedLineGuideLeftSlope(_idx); break;
+  case 0x01:
+  case 0x04: RopeObj3A_SlopedLineGuide_ONOFFLeftSlope(_idx); break;
+  case 0x02: RopeObj3A_SlopedLineGuideRightSlope(_idx); break;
+  case 0x03:
+  case 0x05: RopeObj3A_SlopedLineGuide_ONOFFRightSlope(_idx); break;
+  default: break;
+  }
 }
 
 void RopeObj3A_SlopedLineGuideLeftSlope(uint8 k) {  // 0dcf6e
@@ -2911,7 +3406,11 @@ void RopeObj3A_SlopedLineGuide_ONOFFRightSlope(uint8 k) {  // 0dd034
 }
 
 void RopeObj3B_VerySteepSlopedLineGuide(uint8 k) {  // 0dd070
-  kRopeObj3B_VerySteepSlopedLineGuide_VerySteepSlopedLineGuidePtrs[level.size_or_type() >> 4]();
+  switch (level.size_or_type() >> 4) {
+  case 0x00: RopeObj3B_VerySteepSlopedLineGuide_VerySteepLeftSlope(); break;
+  case 0x01: RopeObj3B_VerySteepSlopedLineGuide_VerySteepRightSlope(); break;
+  default: break;
+  }
 }
 
 void RopeObj3B_VerySteepSlopedLineGuide_VerySteepLeftSlope() {  // 0dd080
@@ -3090,7 +3589,73 @@ void RopeObj32_LogBridge(uint8 k) {  // 0dd24e
 }
 
 void ProcessUndergroundObjects() {  // 0dd990
-  kProcessUndergroundObjects_UndergroundPtrs[(uint8)(level.object_number() - 1)](level.object_number() - 1);
+  uint8 _idx = (uint8)(level.object_number() - 1);
+  switch (_idx) {
+  case 0x00:
+  case 0x01:
+  case 0x02:
+  case 0x03:
+  case 0x04:
+  case 0x05:
+  case 0x06:
+  case 0x07:
+  case 0x08:
+  case 0x09:
+  case 0x0A:
+  case 0x0B:
+  case 0x0C:
+  case 0x0D: StdObj05_Coins(_idx); break;
+  case 0x0E: StdObj0F_VerticalPipes(_idx); break;
+  case 0x0F: StdObj10_HorizontalPipes(_idx); break;
+  case 0x10: StdObj11_BulletShooter(_idx); break;
+  case 0x11: StdObj12_Slopes(_idx); break;
+  case 0x12: StdObj13_GroundEdgesAndVine(_idx); break;
+  case 0x13: StdObj21_WideScaleGroundLedge_StandardLedgeEntry(_idx); break;
+  case 0x14: StdObj15_MidwayAndGoalPoint(_idx); break;
+  case 0x15: StdObj16_PurpleCoins(_idx); break;
+  case 0x16: StdObj17_RopeAndCloudLine(_idx); break;
+  case 0x17:
+  case 0x18:
+  case 0x19:
+  case 0x1A:
+  case 0x29:
+  case 0x2A:
+  case 0x2B:
+  case 0x2C:
+  case 0x2D:
+  case 0x2E:
+  case 0x2F:
+  case 0x30:
+  case 0x31:
+  case 0x32: RopeObj2E_Unused(_idx); break;
+  case 0x1B: StdObj1C_DonutBridge(_idx); break;
+  case 0x1C: StdObj1D_ClimbingNetWithBottomEdge(_idx); break;
+  case 0x1D: StdObj1E_ClimbingNetWithSideEdge(_idx); break;
+  case 0x1E: StdObj1F_SkinnyVerticalPipeBoneLog(_idx); break;
+  case 0x1F: StdObj20_SkinnyHorizontalPipeBoneLog(_idx); break;
+  case 0x20: StdObj21_WideScaleGroundLedge(_idx); break;
+  case 0x21: LmStdObj22_DirectMap16(_idx); break;
+  case 0x22: LmStdObj23(_idx); break;
+  case 0x23: LmStdObj24(_idx); break;
+  case 0x24: LmStdObj25(_idx); break;
+  case 0x25: LmStdObj26_MusicBypass(_idx); break;
+  case 0x26: LmStdObj27(_idx); break;
+  case 0x27: LmStdObj28(_idx); break;
+  case 0x28: LmStdObj29(_idx); break;
+  case 0x33: RopeObj33_BlueSwitchBlocks(_idx); break;
+  case 0x34: GrassObj32_BlueSwitchBlocks_RedSwitchBlockEntry(_idx); break;
+  case 0x35: UndergroundObj36_4SidedGround(_idx); break;
+  case 0x36: UndergroundObj37_LargeCanvas(_idx); break;
+  case 0x37: UndergroundObj38_RightLavaEdge(_idx); break;
+  case 0x38: UndergroundObj39_SlopedCaveLava(_idx); break;
+  case 0x39:
+  case 0x3A: UndergroundObj3B_CaveLava(_idx); break;
+  case 0x3B: UndergroundObj3C_VerySteepSlope(_idx); break;
+  case 0x3C: UndergroundObj3D_CeilingLedge(_idx); break;
+  case 0x3D: UndergroundObj3E_CeilingEdges(_idx); break;
+  case 0x3E: UndergroundObj3F_SolidDirt(_idx); break;
+  default: break;
+  }
 }
 
 void ExtObj60_CaveLavaInnerCorner(uint8 k) {  // 0dda57
@@ -3150,7 +3715,13 @@ void UndergroundObj38_RightLavaEdge_0DDAE8(uint8 k, uint8 j, uint8 a, uint8 r0) 
 }
 
 void UndergroundObj39_SlopedCaveLava(uint8 k) {  // 0ddaf2
-  kUndergroundObj39_SlopedCaveLava_SlopedCaveLavaPtrs[level.size_or_type() & 3]();
+  switch (level.size_or_type() & 3) {
+  case 0x00: UndergroundObj39_SlopedCaveLavaLeftSlope(); break;
+  case 0x01: UndergroundObj39_SlopedCaveLava_SteepLeftSlope(); break;
+  case 0x02: UndergroundObj39_SlopedCaveLavaRightSlope(); break;
+  case 0x03: UndergroundObj39_SlopedCaveLava_SteepRightSlope(); break;
+  default: break;
+  }
 }
 
 void UndergroundObj39_SlopedCaveLavaLeftSlope() {  // 0ddb06
@@ -3385,7 +3956,10 @@ void UndergroundObj3F_SolidDirt(uint8 k) {  // 0ddd5c
 }
 
 void UndergroundObj3C_VerySteepSlope(uint8 k) {  // 0ddd87
-  kUndergroundObj3C_VerySteepSlope_VerySteepSlopePtrs[(level.size_or_type() & 0x10) != 0]();
+  if ((level.size_or_type() & 0x10) != 0)
+    UndergroundObj3C_VerySteepSlope_VerySteepRightSlope();
+  else
+    UndergroundObj3C_VerySteepSlope_VerySteepLeftSlope();
 }
 
 void UndergroundObj3C_VerySteepSlope_VerySteepLeftSlope() {  // 0ddd99
@@ -3630,7 +4204,73 @@ void UndergroundObj36_4SidedGround(uint8 k) {  // 0de135
 }
 
 void ProcessGhostHouseObjects() {  // 0de890
-  kProcessGhostHouseObjects_GhostHousePtrs[(uint8)(level.object_number() - 1)](level.object_number() - 1);
+  uint8 _idx = (uint8)(level.object_number() - 1);
+  switch (_idx) {
+  case 0x00:
+  case 0x01:
+  case 0x02:
+  case 0x03:
+  case 0x04:
+  case 0x05:
+  case 0x06:
+  case 0x07:
+  case 0x08:
+  case 0x09:
+  case 0x0A:
+  case 0x0B:
+  case 0x0C:
+  case 0x0D: StdObj05_Coins(_idx); break;
+  case 0x0E: StdObj0F_VerticalPipes(_idx); break;
+  case 0x0F: StdObj10_HorizontalPipes(_idx); break;
+  case 0x10: StdObj11_BulletShooter(_idx); break;
+  case 0x11: StdObj12_Slopes(_idx); break;
+  case 0x12: StdObj13_GroundEdgesAndVine(_idx); break;
+  case 0x13: StdObj21_WideScaleGroundLedge_StandardLedgeEntry(_idx); break;
+  case 0x14: StdObj15_MidwayAndGoalPoint(_idx); break;
+  case 0x15: StdObj16_PurpleCoins(_idx); break;
+  case 0x16: StdObj17_RopeAndCloudLine(_idx); break;
+  case 0x17:
+  case 0x18:
+  case 0x19:
+  case 0x1A:
+  case 0x29:
+  case 0x2A:
+  case 0x2B:
+  case 0x2C: RopeObj2E_Unused(_idx); break;
+  case 0x1B: StdObj1C_DonutBridge(_idx); break;
+  case 0x1C: StdObj1D_ClimbingNetWithBottomEdge(_idx); break;
+  case 0x1D: StdObj1E_ClimbingNetWithSideEdge(_idx); break;
+  case 0x1E: StdObj1F_SkinnyVerticalPipeBoneLog(_idx); break;
+  case 0x1F: StdObj20_SkinnyHorizontalPipeBoneLog(_idx); break;
+  case 0x20: StdObj21_WideScaleGroundLedge(_idx); break;
+  case 0x21: LmStdObj22_DirectMap16(_idx); break;
+  case 0x22: LmStdObj23(_idx); break;
+  case 0x23: LmStdObj24(_idx); break;
+  case 0x24: LmStdObj25(_idx); break;
+  case 0x25: LmStdObj26_MusicBypass(_idx); break;
+  case 0x26: LmStdObj27(_idx); break;
+  case 0x27: LmStdObj28(_idx); break;
+  case 0x28: LmStdObj29(_idx); break;
+  case 0x2D: GhostHouseObj2E_HorizontalLineOfSpikes(_idx); break;
+  case 0x2E: GhostHouseObj35_BrickBackground_LogBackgroundEntry(_idx); break;
+  case 0x2F: GhostHouseObj30_GrassLedge1(_idx); break;
+  case 0x30: GhostHouseObj31_WoodCrate(_idx); break;
+  case 0x31: GhostHouseObj32_GrassLedge2(_idx); break;
+  case 0x32: GhostHouseObj33_Cloud(_idx); break;
+  case 0x33: GhostHouseObj34_WoodLedgeOnColumn(_idx); break;
+  case 0x34:
+  case 0x35: GhostHouseObj36_WoodenBlocks(_idx); break;
+  case 0x36: GhostHouseObj37_HorizontalBackgroundLogAndRailing(_idx); break;
+  case 0x37: GhostHouseObj38_WoodenLedge(_idx); break;
+  case 0x38: GhostHouseObj39_VerticalBackgroundLog(_idx); break;
+  case 0x39: GhostHouseObj3A_SolidBrickWallAndVerticalLineOfSpikes(_idx); break;
+  case 0x3A: GhostHouseObj3B_BonusGameLedge(_idx); break;
+  case 0x3B: GhostHouseObj3C_SwitchPalaceCeiling(_idx); break;
+  case 0x3C: GhostHouseObj3D_SwitchPalaceLedge(_idx); break;
+  case 0x3D: GhostHouseObj3E_SwitchPalaceRightFacingWall(_idx); break;
+  case 0x3E: GhostHouseObj3F_SwitchPalaceLeftFacingWall(_idx); break;
+  default: break;
+  }
 }
 
 void ExtObj5B_BitOfBrickBackground1(uint8 k) {  // 0de95f

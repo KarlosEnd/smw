@@ -748,19 +748,155 @@ void CalculateRowOrColumnOfTilemapToUpdate() {  // 05877e
 }
 
 void BufferScrollingTiles_Layer1_Main() {  // 05881a
-  kBufferScrollingTiles_Layer1_Main_PtrsLong058823[misc.level_mode_setting()]();
+  switch (misc.level_mode_setting()) {
+  case 0x00:
+  case 0x01:
+  case 0x02:
+  case 0x05:
+  case 0x06:
+  case 0x0C:
+  case 0x0E:
+  case 0x0F:
+  case 0x11:
+  case 0x1E:
+  case 0x1F: BufferScrollingTiles_Layer1(); break;
+  case 0x03:
+  case 0x04:
+  case 0x07:
+  case 0x08:
+  case 0x0A:
+  case 0x0D: BufferScrollingTiles_Layer1_VerticalLevel(); break;
+  case 0x09:
+  case 0x0B:
+  case 0x10:
+  case 0x12:
+  case 0x13:
+  case 0x14:
+  case 0x15:
+  case 0x16:
+  case 0x17:
+  case 0x18:
+  case 0x19:
+  case 0x1A:
+  case 0x1B:
+  case 0x1C:
+  case 0x1D: BufferScrollingTiles_Layer1_NoScroll(); break;
+  default: break;
+  }
 }
 
 void BufferScrollingTiles_Layer2_Main() {  // 058883
-  kBufferScrollingTiles_Layer2_Main_PtrsLong05888C[misc.level_mode_setting()]();
+  switch (misc.level_mode_setting()) {
+  case 0x00:
+  case 0x09:
+  case 0x0A:
+  case 0x0B:
+  case 0x0C:
+  case 0x0D:
+  case 0x0E:
+  case 0x10:
+  case 0x11:
+  case 0x12:
+  case 0x13:
+  case 0x14:
+  case 0x15:
+  case 0x16:
+  case 0x17:
+  case 0x18:
+  case 0x19:
+  case 0x1A:
+  case 0x1B:
+  case 0x1C:
+  case 0x1D:
+  case 0x1E: BufferScrollingTiles_Layer2_NoScroll(); break;
+  case 0x01:
+  case 0x02:
+  case 0x03:
+  case 0x04:
+  case 0x0F:
+  case 0x1F: BufferScrollingTiles_Layer2(); break;
+  case 0x05:
+  case 0x06:
+  case 0x07:
+  case 0x08: BufferScrollingTiles_Layer2_VerticalLevel(); break;
+  default: break;
+  }
 }
 
 void BufferScrollingTiles_Layer1_Init() {  // 0588ec
-  kBufferScrollingTiles_Layer1_Init_PtrsLong0588F5[misc.level_mode_setting()]();
+  switch (misc.level_mode_setting()) {
+  case 0x00:
+  case 0x01:
+  case 0x02:
+  case 0x05:
+  case 0x06:
+  case 0x0C:
+  case 0x0E:
+  case 0x0F:
+  case 0x11:
+  case 0x1E:
+  case 0x1F: BufferScrollingTiles_Layer1(); break;
+  case 0x03:
+  case 0x04:
+  case 0x07:
+  case 0x08:
+  case 0x0A:
+  case 0x0D: BufferScrollingTiles_Layer1_VerticalLevel(); break;
+  case 0x09:
+  case 0x0B:
+  case 0x10:
+  case 0x12:
+  case 0x13:
+  case 0x14:
+  case 0x15:
+  case 0x16:
+  case 0x17:
+  case 0x18:
+  case 0x19:
+  case 0x1A:
+  case 0x1B:
+  case 0x1C:
+  case 0x1D: BufferScrollingTiles_Layer1_NoScroll(); break;
+  default: break;
+  }
 }
 
 void BufferScrollingTiles_Layer2_Init() {  // 058955
-  kBufferScrollingTiles_Layer2_Init_PtrsLong05895E[misc.level_mode_setting()]();
+  switch (misc.level_mode_setting()) {
+  case 0x00:
+  case 0x0A:
+  case 0x0C:
+  case 0x0D:
+  case 0x0E:
+  case 0x11:
+  case 0x1E: BufferScrollingTiles_Layer2_Background(); break;
+  case 0x01:
+  case 0x02:
+  case 0x03:
+  case 0x04:
+  case 0x0F:
+  case 0x1F: BufferScrollingTiles_Layer2(); break;
+  case 0x05:
+  case 0x06:
+  case 0x07:
+  case 0x08: BufferScrollingTiles_Layer2_VerticalLevel(); break;
+  case 0x09:
+  case 0x0B:
+  case 0x10:
+  case 0x12:
+  case 0x13:
+  case 0x14:
+  case 0x15:
+  case 0x16:
+  case 0x17:
+  case 0x18:
+  case 0x19:
+  case 0x1A:
+  case 0x1B:
+  case 0x1C:
+  case 0x1D: BufferScrollingTiles_Layer2_NoScroll(); break;
+  default: break;
+  }
 }
 
 static const uint16 kLevelDataLayout_StdHoriz[] = {
@@ -1287,7 +1423,24 @@ void ProcessScrollSprites_Layer1() {  // 05bc76
   scroll_spr_layer_index = 0;
   if (!game_flags.sprites_locked()) {
     if (scroll_sprites.spriteid()[0])
-      kProcessScrollSprites_Ptrs05BC87[scroll_sprites.spriteid()[0]]();
+      switch (scroll_sprites.spriteid()[0]) {
+      case 0x00:
+      case 0x01: Layer1SpecialScrolling00_VariableScroll(); break;
+      case 0x02:
+      case 0x03:
+      case 0x06:
+      case 0x09:
+      case 0x0D:
+      case 0x0E: ProcessScrollSprites_Return(); break;
+      case 0x04: Layer1SpecialScrolling04_Unused(); break;
+      case 0x05: Layer1SpecialScrolling05_Unused(); break;
+      case 0x07: Spr0EC_UnusedSprite_Return05BFF5(); break;
+      case 0x08: Layer1SpecialScrolling08_Layer2ScrollSOrL(); break;
+      case 0x0A: Layer1SpecialScrolling0A_Unused(); break;
+      case 0x0B: Layer1SpecialScrolling0B_Layer2OnOffControlled(); break;
+      case 0x0C: Layer1SpecialScrolling0C_RegularAutoScroll(); break;
+      default: break;
+      }
   }
 }
 
@@ -1295,7 +1448,24 @@ void ProcessScrollSprites_Layer2() {  // 05bca5
   scroll_spr_layer_index = 4;
   if (scroll_sprites.spriteid()[1]) {
     if (!game_flags.sprites_locked())
-      kProcessScrollSprites_Ptrs05BCB8[scroll_sprites.spriteid()[1]]();
+      switch (scroll_sprites.spriteid()[1]) {
+      case 0x00: Layer1SpecialScrolling00_VariableScroll(); break;
+      case 0x01: Layer2SpecialScrolling01_VariableScroll(); break;
+      case 0x02: Layer2SpecialScrolling02_Layer2Smash(); break;
+      case 0x03: Layer2SpecialScrolling03_Layer2Scroll(); break;
+      case 0x04: Layer1SpecialScrolling04_Unused(); break;
+      case 0x05: ProcessScrollSprites_Return(); break;
+      case 0x06: Layer2SpecialScrolling06_Unused(); break;
+      case 0x07: Spr0EC_UnusedSprite_Return05BFF5(); break;
+      case 0x08: Layer1SpecialScrolling08_Layer2ScrollSOrL(); break;
+      case 0x09: Layer2SpecialScrolling0D_FastBGScroll_NonFlagged(); break;
+      case 0x0A: Layer1SpecialScrolling0A_Unused(); break;
+      case 0x0B: Layer1SpecialScrolling0B_Layer2OnOffControlled(); break;
+      case 0x0C: Layer1SpecialScrolling0C_RegularAutoScroll(); break;
+      case 0x0D: Layer2SpecialScrolling0D_FastBGScroll_Flagged(); break;
+      case 0x0E: Layer2SpecialScrolling0E_Layer2ScrollWhenTouched(); break;
+      default: break;
+      }
   }
 }
 
@@ -1307,12 +1477,46 @@ void InitializeScrollSprites() {  // 05bcd6
 }
 
 void InitializeScrollSprites_05BCE9() {  // 05bce9
-  kInitializeScrollSprites_Ptrs05BCF0[scroll_sprites.spriteid()[0]]();
+  switch (scroll_sprites.spriteid()[0]) {
+  case 0x00:
+  case 0x01: Spr0E7_SpecialAutoScroll(); break;
+  case 0x02: Spr0E9_Layer2Smash(); break;
+  case 0x03: Spr0EA_Layer2Scroll(); break;
+  case 0x04: Spr0EB_UnusedSprite(); break;
+  case 0x05: Spr0EC_UnusedSprite(); break;
+  case 0x06: Spr0ED_Layer2Falls(); break;
+  case 0x07: InitializeScrollSprites_Return05BD35(); break;
+  case 0x08: Spr0EF_Layer2ScrollSOrL(); break;
+  case 0x09: ProcessScrollSprites_Return(); break;
+  case 0x0A: Spr0F1_UnusedSprite(); break;
+  case 0x0B: Spr0F2_Layer2OnOffControlled(); break;
+  case 0x0C: Spr0F3_RegularAutoScroll(); break;
+  case 0x0D: Spr0F4_FastBGScroll(); break;
+  case 0x0E: Spr0F5_Layer2ScrollWhenTouched(); break;
+  default: break;
+  }
 }
 
 void InitializeScrollSprites_05BD0E() {  // 05bd0e
   if (scroll_sprites.spriteid()[1])
-    kUnk_5bd17[scroll_sprites.spriteid()[1]]();
+    switch (scroll_sprites.spriteid()[1]) {
+    case 0x00:
+    case 0x01: Spr0E7_SpecialAutoScroll_Layer2(); break;
+    case 0x02:
+    case 0x05:
+    case 0x06:
+    case 0x0B:
+    case 0x0C:
+    case 0x0D:
+    case 0x0E: ProcessScrollSprites_Return(); break;
+    case 0x03: Spr0EA_Layer2Scroll_05BF20(); break;
+    case 0x04: Spr0EB_UnusedSprite_05BDF0(); break;
+    case 0x07: InitializeScrollSprites_Return05BD35(); break;
+    case 0x08: Spr0EF_Layer2ScrollSOrL_05BEC6(); break;
+    case 0x09: Spr0F4_FastBGScroll_05C022(); break;
+    case 0x0A: Spr0F1_UnusedSprite_05BE4D(); break;
+    default: break;
+    }
 }
 
 void InitializeScrollSprites_Return05BD35() {  // 05bd35
@@ -2160,7 +2364,13 @@ void Layer2SpecialScrolling02_Layer2Smash_05C95B(uint8 k, uint8 j) {  // 05c95b
 }
 
 void ProcessLevelEndRoutines() {  // 05cc07
-  kProcessLevelEndRoutines_Ptrs05CC0E[pointers.current_overworld_process()]();
+  switch (pointers.current_overworld_process()) {
+  case 0x00: ShowCourseClearText(); break;
+  case 0x01: DisplayCourseClearTextBonusStars(); break;
+  case 0x02: GiveTimeBonusAndBonusStars(); break;
+  case 0x03: GiveTimeBonusAndBonusStars_Return(); break;
+  default: break;
+  }
 }
 
 void ShowCourseClearText() {  // 05cc66
