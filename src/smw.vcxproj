@@ -166,7 +166,6 @@
     <ClCompile Include="config.cpp" />
     <ClCompile Include="glsl_shader.cpp" />
     <ClCompile Include="hybrid_render_backend.cpp" />
-    <ClCompile Include="intro_scene.cpp" />
     <ClCompile Include="lm.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="opengl.cpp" />
@@ -276,7 +275,6 @@
     <ClInclude Include="game_modes.h" />
     <ClInclude Include="graphics.h" />
     <ClInclude Include="hybrid_render_backend.h" />
-    <ClInclude Include="intro_scene.h" />
     <ClInclude Include="io.h" />
     <ClInclude Include="level.h" />
     <ClInclude Include="lunar_magic.h" />

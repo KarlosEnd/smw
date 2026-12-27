@@ -44,3 +44,10 @@ void RenderManager::SubmitSpriteOverlay(const SpriteDrawCmd& cmd) {
         g_active_backend->SubmitSpriteOverlay(cmd);
     }
 }
+
+void RenderManager::FlushOverlays(uint8* dst_pixels, int dst_pitch,
+                                  int dst_w, int dst_h, int render_scale) {
+    if (g_active_backend) {
+        g_active_backend->FlushOverlays(dst_pixels, dst_pitch, dst_w, dst_h, render_scale);
+    }
+}

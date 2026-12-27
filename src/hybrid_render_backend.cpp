@@ -1,4 +1,7 @@
 #include "hybrid_render_backend.h"
+#include "event_system.h"
+#include "mirror.h"
+#include "sprite.h"
 #include "variables.h"
 #include "smw_rtl.h"
 #include "snes/snes.h"
@@ -17,19 +20,41 @@ HybridRenderBackend& HybridRenderBackend::Instance() {
 }
 
 void HybridRenderBackend::Initialize(const std::string& mods_root) {
-    textures_.clear();
-    pending_overlays_.clear();
-    size_t loaded = LoadTexturesFromModsDir(mods_root);
+    size_t loaded = ReloadFromModsDir(mods_root);
     if (loaded > 0) {
-        printf("[HybridRenderBackend] Loaded %zu custom PNG texture(s) from %s/\n",
-               loaded, mods_root.c_str());
+        printf("[HybridRenderBackend] Loaded %zu custom PNG texture(s) from %s/ (%zu sprite auto-override(s))\n",
+               loaded, mods_root.c_str(), sprite_override_count_);
+    }
+    if (!frame_hook_installed_) {
+        frame_hook_installed_ = true;
+        EventSystem::SubscribeFrameUpdate([this]() {
+            QueueAutomaticSpriteOverlays();
+        });
     }
     RenderManager::SetBackend(this);
+}
+
+size_t HybridRenderBackend::ReloadFromModsDir(const std::string& mods_root) {
+    ClearTextures();
+    return LoadTexturesFromModsDir(mods_root);
 }
 
 void HybridRenderBackend::ClearTextures() {
     textures_.clear();
     pending_overlays_.clear();
+    for (auto& s : sprite_overrides_)
+        s.clear();
+    sprite_override_count_ = 0;
+}
+
+void HybridRenderBackend::RegisterSpriteOverrideIfApplicable(const std::string& texture_id) {
+    unsigned id = 0;
+    char trailing = '\0';
+    if (std::sscanf(texture_id.c_str(), "sprite_%2x%c", &id, &trailing) == 1 && id <= 0xFF) {
+        if (sprite_overrides_[id].empty())
+            ++sprite_override_count_;
+        sprite_overrides_[id] = texture_id;
+    }
 }
 
 bool HybridRenderBackend::LoadTexturePng(const std::string& texture_id, const std::string& path) {
@@ -56,6 +81,7 @@ bool HybridRenderBackend::LoadTexturePng(const std::string& texture_id, const st
     stbi_image_free(raw);
 
     textures_[texture_id] = std::move(tex);
+    RegisterSpriteOverrideIfApplicable(texture_id);
     return true;
 }
 
@@ -91,6 +117,10 @@ size_t HybridRenderBackend::LoadTexturesFromModsDir(const std::string& mods_root
         }
     }
     return loaded;
+}
+
+bool HybridRenderBackend::HasTexture(const std::string& texture_id) const {
+    return textures_.find(texture_id) != textures_.end();
 }
 
 const HybridRenderBackend::Texture* HybridRenderBackend::FindTexture(const std::string& texture_id) const {
@@ -142,6 +172,30 @@ void HybridRenderBackend::BlitTextureARGB(uint8* dst_pixels, int dst_pitch, int 
     }
 }
 
+void HybridRenderBackend::QueueAutomaticSpriteOverlays() {
+    if (sprite_override_count_ == 0)
+        return;
+
+    const int32 cam_x = static_cast<int32>(mirror.current_layer1_xpos());
+    const int32 cam_y = static_cast<int32>(mirror.current_layer1_ypos());
+
+    for (uint8 k = 0; k < 12; ++k) {
+        Sprite spr(k);
+        if (spr.current_status() < 8)
+            continue;
+        const std::string& tex_id = sprite_overrides_[spr.spriteid()];
+        if (tex_id.empty())
+            continue;
+
+        SpriteDrawCmd cmd;
+        cmd.texture_id = tex_id;
+        cmd.x = static_cast<int32>(spr.xpos()) - cam_x;
+        cmd.y = static_cast<int32>(spr.ypos()) - cam_y;
+        cmd.layer = 100 + k;
+        SubmitSpriteOverlay(cmd);
+    }
+}
+
 void HybridRenderBackend::UploadOAM(const uint8* oam_data, uint32 size) {
     // Keep exact legacy PPU/OAM upload behavior.
     memcpy(g_ppu->oam, oam_data, size);
@@ -157,9 +211,12 @@ void HybridRenderBackend::SubmitSpriteOverlay(const SpriteDrawCmd& cmd) {
     pending_overlays_.push_back(cmd);
 }
 
-void HybridRenderBackend::FlushOverlays(uint8* dst_pixels, int dst_pitch, int dst_w, int dst_h) {
+void HybridRenderBackend::FlushOverlays(uint8* dst_pixels, int dst_pitch,
+                                        int dst_w, int dst_h, int render_scale) {
     if (pending_overlays_.empty())
         return;
+
+    const int scale = render_scale > 0 ? render_scale : 1;
 
     std::stable_sort(pending_overlays_.begin(), pending_overlays_.end(),
                      [](const SpriteDrawCmd& a, const SpriteDrawCmd& b) {
@@ -170,9 +227,11 @@ void HybridRenderBackend::FlushOverlays(uint8* dst_pixels, int dst_pitch, int ds
         const Texture* tex = FindTexture(cmd.texture_id);
         if (!tex)
             continue;
+        int w = (cmd.w > 0 ? cmd.w : tex->width) * scale;
+        int h = (cmd.h > 0 ? cmd.h : tex->height) * scale;
         BlitTextureARGB(dst_pixels, dst_pitch, dst_w, dst_h,
-                        *tex, cmd.x, cmd.y, tex->width, tex->height,
-                        cmd.flip_x, cmd.flip_y, 255);
+                        *tex, cmd.x * scale, cmd.y * scale, w, h,
+                        cmd.flip_x, cmd.flip_y, cmd.opacity);
     }
     pending_overlays_.clear();
 }

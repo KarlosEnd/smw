@@ -1,15 +1,19 @@
 #pragma once
 
+#include <array>
 #include <string>
 #include <unordered_map>
 #include <vector>
 #include "render_manager.h"
 
-// Hybrid rendering backend implementing IRenderBackend.
+// Hybrid rendering backend implementing IRenderBackend:
 // - Keeps 100% legacy PPU/OAM rendering for all un-modded sprites and backgrounds.
 // - Loads external PNG textures from "mods/gfx/" and "mods/*/gfx/" using stb_image.
-// - Composites queued SpriteDrawCmd overlays directly into the ARGB8888 output buffer
-//   (works with both SDL2 and OpenGL output methods).
+// - Composites queued SpriteDrawCmd overlays directly into the ARGB8888 output
+//   buffer (works identically with both SDL2 and OpenGL output methods).
+// - Has NO 128-sprite or 32-per-scanline OAM limit for queued PNG overlays.
+// - Automatically overlays any "sprite_XX.png" (2-digit hex sprite ID) found in
+//   mods/ when that sprite slot is active on screen (zero overhead when unused).
 class HybridRenderBackend : public IRenderBackend {
 public:
     struct Texture {
@@ -21,16 +25,23 @@ public:
     HybridRenderBackend() = default;
     ~HybridRenderBackend() override = default;
 
-    // Activate this backend on RenderManager and scan mods/ for PNG textures.
+    // Activate this backend on RenderManager, scan mods/ for PNG textures,
+    // and register the optional automatic sprite_XX.png overlay hook.
     void Initialize(const std::string& mods_root = "mods");
 
-    // Load a PNG file and cache it under texture_id.
+    // Re-scan mods/ directory for PNG textures without losing backend registration.
+    size_t ReloadFromModsDir(const std::string& mods_root = "mods");
+
+    // Load a single PNG file and cache it under texture_id.
+    // If texture_id matches "sprite_XX" (2-digit hex), registers an auto-override.
     bool LoadTexturePng(const std::string& texture_id, const std::string& path);
 
     // Scan mods/gfx/ and mods/*/gfx/ for *.png files (keyed by filename stem).
     size_t LoadTexturesFromModsDir(const std::string& mods_root = "mods");
 
+    bool HasTexture(const std::string& texture_id) const;
     const Texture* FindTexture(const std::string& texture_id) const;
+    size_t TextureCount() const { return textures_.size(); }
     void ClearTextures();
 
     // Draw a cached texture scaled/positioned into an ARGB8888 destination buffer.
@@ -38,17 +49,22 @@ public:
                                 const Texture& tex, int x, int y, int w, int h,
                                 bool flip_x = false, bool flip_y = false, uint8 opacity = 255);
 
-    // Composite all queued SpriteDrawCmd overlays into dst_pixels and clear the queue.
-    void FlushOverlays(uint8* dst_pixels, int dst_pitch, int dst_w, int dst_h);
-
     // IRenderBackend overrides
     void UploadOAM(const uint8* oam_data, uint32 size) override;
     void DrawFrame() override;
     void SubmitSpriteOverlay(const SpriteDrawCmd& cmd) override;
+    void FlushOverlays(uint8* dst_pixels, int dst_pitch,
+                       int dst_w, int dst_h, int render_scale) override;
 
     static HybridRenderBackend& Instance();
 
 private:
+    void QueueAutomaticSpriteOverlays();
+    void RegisterSpriteOverrideIfApplicable(const std::string& texture_id);
+
     std::unordered_map<std::string, Texture> textures_;
     std::vector<SpriteDrawCmd> pending_overlays_;
+    std::array<std::string, 256> sprite_overrides_{};
+    size_t sprite_override_count_ = 0;
+    bool frame_hook_installed_ = false;
 };
