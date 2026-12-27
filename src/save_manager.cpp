@@ -3,6 +3,8 @@
 #include "player.h"
 #include "overworld.h"
 #include "yoshi.h"
+#include "misc_state.h"
+#include "event_system.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -183,4 +185,31 @@ bool SaveManager::LoadSlot(int slot) {
     if (!LoadFromFile(path, data)) return false;
     Apply(data);
     return true;
+}
+
+namespace {
+    bool g_autosave_enabled = true;
+    bool g_autosave_hook_installed = false;
+}
+
+void SaveManager::InstallAutoSaveHook() {
+    if (g_autosave_hook_installed)
+        return;
+    g_autosave_hook_installed = true;
+    EventSystem::SubscribeLevelComplete([](uint8 /*exit_action*/) {
+        if (!g_autosave_enabled)
+            return;
+        int slot = static_cast<int>(misc.current_save_file()) + 1;
+        if (slot < 1 || slot > 3)
+            slot = 1;
+        SaveSlot(slot);
+    });
+}
+
+void SaveManager::SetAutoSaveEnabled(bool enabled) {
+    g_autosave_enabled = enabled;
+}
+
+bool SaveManager::IsAutoSaveEnabled() {
+    return g_autosave_enabled;
 }

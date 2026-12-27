@@ -3,6 +3,7 @@
 #include "smw_rtl.h"
 #include "player.h"
 #include "variables.h"
+#include "stripe_uploader.h"
 #include "players.h"
 #include "pointers.h"
 #include "switch_block.h"
@@ -14,6 +15,7 @@
 #include "scroll_sprites.h"
 #include "graphics.h"
 #include "io.h"
+#include "audio_manager.h"
 #include "mirror.h"
 #include "palettes.h"
 #include "camera.h"
@@ -344,8 +346,8 @@ LABEL_52:
         if (!overworld.active_earthquake_event())
           goto LABEL_51;
         if (overworld.active_earthquake_event() == 0xFE) {
-          io.sound_ch1() = 33;
-          io.music_ch1() = 8;
+          AudioManager::PlaySfx1(33);
+          AudioManager::PlayMusic(8);
         }
         if ((kOwEarthquakeFrameMask_048231[overworld.active_earthquake_event() >> 4] & counters.global_frames()) == 0) {
           LOBYTE(mirror.current_layer1_xpos()) = mirror.current_layer1_xpos() ^ 1;
@@ -355,7 +357,7 @@ LABEL_52:
         }
         if (overworld.active_earthquake_event() >= 0x80 || pointers.current_overworld_process() == 2) {
           if (!--overworld.active_earthquake_event())
-            io.sound_ch1() = 34;
+            AudioManager::PlaySfx1(34);
         } else {
 LABEL_51:
           HandleCurrentOverworldProcess();
@@ -665,7 +667,7 @@ void GameMode0C_LoadOverworld_048D91() {  // 048d91
         }
       }
     }
-    io.music_ch1() = kOwSubmapMusic_048D8A[overworld.players_map()[player.current_character()]];
+    AudioManager::PlayMusic(kOwSubmapMusic_048D8A[overworld.players_map()[player.current_character()]]);
   }
 }
 
@@ -810,7 +812,7 @@ void OwProcess03_StandingStill() {  // 049120
       if (HandleOverworldStarPipeWarp_GetIndex()) {
         overworld.star_launch_speed() = 0;
         timers.wait_before_star_launch() = 0;
-        io.sound_ch1() = 13;
+        AudioManager::PlaySfx1(13);
         pointers.current_overworld_process() = 11;
         OwProcess0B_StarWarpAnimation();
       }
@@ -841,7 +843,7 @@ LABEL_15:;
     player.riding_yoshi_flag() = yoshi.carry_over_levels_flag();
     player.current_item_box() = players.item_box()[player.current_character()];
     timers.keep_game_mode_active() = 2;
-    io.music_ch1() = 0x80;
+    AudioManager::PlayMusic(0x80);
     ++misc.game_mode();
     return;
   }
@@ -1140,7 +1142,8 @@ LABEL_42:
       }
       *(uint16 *)scroll_sprites.timer() = 1;
       if (overworld.tile_player_is_standing_on() != 95 && overworld.tile_player_is_standing_on() != 91 && overworld.tile_player_is_standing_on() != 130) {
-        *(uint16 *)&io.sound_ch3() = 35;
+        AudioManager::PlaySfx3(35);
+        unusedram_7e1dfd = 0;
       }
       if ((uint8)overworld.tile_player_is_standing_on() != 130) {
 //        r6w = 0;
@@ -1348,11 +1351,11 @@ void HandleOverworldPathExits_SetLayerPositions() {  // 049a93
 }
 
 void UpdateLevelName(uint16 r0w) {  // 049d07
-  uint16 v0; v0 = stripe_image_upload;
-  uint16 r2w = stripe_image_upload + 38;
-  stripe_image_upload += 42;
-  *(uint16 *)&stripe_image_upload_data[v0 + 2] = 0x2500;
-  *(uint16 *)&stripe_image_upload_data[v0] = 0x8b50;
+  uint16 v0; v0 = stripe_uploader.index();
+  uint16 r2w = stripe_uploader.index() + 38;
+  stripe_uploader.index() += 42;
+  *(uint16 *)&stripe_uploader.data()[v0 + 2] = 0x2500;
+  *(uint16 *)&stripe_uploader.data()[v0] = 0x8b50;
   uint16 v1; v1 = kUpdateLevelName_DATA_049C91[(uint16)(2 * ((r0w >> 8) & 0x7F)) >> 1];
   if ((kUpdateLevelName_LevelNameStrings[v1] & 0x80) == 0)
     v0 = UpdateLevelName_049D7F(v0, v1, r2w);
@@ -1362,7 +1365,7 @@ void UpdateLevelName(uint16 r0w) {  // 049d07
   v0 = UpdateLevelName_049D7F(v0, kUpdateLevelName_DATA_049CED[(uint16)(2 * (r0w & 0xF)) >> 1], r2w);
   while (v0 < r2w)
     v0 = UpdateLevelName_049D7F(v0, 0x1CB, r2w);
-  stripe_image_upload_data[v0 + 4] = -1;
+  stripe_uploader.data()[v0 + 4] = -1;
 }
 
 uint16 UpdateLevelName_049D7F(uint16 k, uint16 j, uint16 r2w) {  // 049d7f
@@ -1370,8 +1373,8 @@ uint16 UpdateLevelName_049D7F(uint16 k, uint16 j, uint16 r2w) {  // 049d7f
   do {
     t = kUpdateLevelName_LevelNameStrings[j];
     if (k < r2w) {
-      stripe_image_upload_data[k + 4] = t & 0x7F;
-      stripe_image_upload_data[k + 5] = 57;
+      stripe_uploader.data()[k + 4] = t & 0x7F;
+      stripe_uploader.data()[k + 5] = 57;
       k += 2;
     }
     ++j;
@@ -1664,7 +1667,7 @@ void SubmapSwitchProcess07_EndSubmapSwitch() {  // 04dbcf
   pointers.current_overworld_process() = 4;
   uint8 v0; v0 = (uint8)player.current_characterx4() >> 2;
   if (!game_flags.two_player_game() || game_flags.change_submap_music_on_player_switch() || overworld.players_map()[v0] != overworld.players_map()[v0 ^ 1]) {
-    io.music_ch1() = kOwSubmapMusic_048D8A[overworld.players_map()[v0]];
+    AudioManager::PlayMusic(kOwSubmapMusic_048D8A[overworld.players_map()[v0]]);
     game_flags.change_submap_music_on_player_switch() = 0;
   }
 }
@@ -1850,7 +1853,7 @@ void OwEventProcess00_CheckIfEventShouldRun() {  // 04e5ee
     if (overworld.level_number_lo() == 24)
       overworld.active_earthquake_event() = -1;
     if (pointers.overworld_event_process() != 2)
-      io.sound_ch3() = 22;
+      AudioManager::PlaySfx3(22);
   }
 }
 
@@ -1909,10 +1912,10 @@ void OwEventProcess03_GetLayer2Tile() {  // 04e6f9
     v0 = BufferEventTileToStripeImageTable_Buffer6x6Tile(r0w, r2w, 0xefff, r12);
   else
     v0 = BufferEventTileToStripeImageTable_Buffer2x2Tile(r0w, r2w, 0xefff, r12);
-  *(uint16 *)&stripe_image_upload_data[v0] = 255;
-  stripe_image_upload = v0;
+  *(uint16 *)&stripe_uploader.data()[v0] = 255;
+  stripe_uploader.index() = v0;
   BufferEventTileToLayer2Tilemap();
-  io.sound_ch3() = 21;
+  AudioManager::PlaySfx3(21);
   ++pointers.overworld_event_process();
 }
 
@@ -1926,9 +1929,9 @@ uint16 BufferEventTileToStripeImageTable_Buffer2x2Tile(uint16 r0w, uint16 r2w, u
   uint16 r8;
 
   uint16 n = 1;
-  uint16 v0; v0 = stripe_image_upload;
+  uint16 v0; v0 = stripe_uploader.index();
   do {
-    *(uint16 *)&stripe_image_upload_data[v0] = r2w;
+    *(uint16 *)&stripe_uploader.data()[v0] = r2w;
     uint16 v1; v1 = v0 + 2;
     int16 v2; v2 = 768;
     r8 = (r2w >> 8) & 0x1F;
@@ -1938,12 +1941,12 @@ uint16 BufferEventTileToStripeImageTable_Buffer2x2Tile(uint16 r0w, uint16 r2w, u
       HIBYTE(v3) = 2 * r8 - 1;
       v2 = v3;
     }
-    *(uint16 *)&stripe_image_upload_data[v1] = v2;
+    *(uint16 *)&stripe_uploader.data()[v1] = v2;
     v0 = v1 + 2;
     uint16 r4; r4 = 1;
     uint16 v4; v4 = r0w;
     do {
-      *(uint16 *)&stripe_image_upload_data[v0] = r10 & WORD(r12[v4]);
+      *(uint16 *)&stripe_uploader.data()[v0] = r10 & WORD(r12[v4]);
       v0 += 2;
       v4 += 2;
       if ((v4 & 0x3F) == 0 && r4) {
@@ -1954,11 +1957,11 @@ uint16 BufferEventTileToStripeImageTable_Buffer2x2Tile(uint16 r0w, uint16 r2w, u
         int8 v7; v7 = v6;
         LOBYTE(v6) = HIBYTE(v6);
         HIBYTE(v6) = v7;
-        *(uint16 *)&stripe_image_upload_data[v0] = v6;
+        *(uint16 *)&stripe_uploader.data()[v0] = v6;
         uint16 v8; v8 = v0 + 2;
         LOBYTE(v6) = (uint16)(2 * r8 - 1) >> 8;
         HIBYTE(v6) = 2 * r8 - 1;
-        *(uint16 *)&stripe_image_upload_data[v8] = v6;
+        *(uint16 *)&stripe_uploader.data()[v8] = v6;
         v0 = v8 + 2;
       }
       --r4;
@@ -1997,9 +2000,9 @@ uint16 BufferEventTileToStripeImageTable_Buffer6x6Tile(uint16 r0w, uint16 r2w, u
   uint16 r8;
 
   uint16 n = 5;
-  uint16 v0; v0 = stripe_image_upload;
+  uint16 v0; v0 = stripe_uploader.index();
   do {
-    *(uint16 *)&stripe_image_upload_data[v0] = r2w;
+    *(uint16 *)&stripe_uploader.data()[v0] = r2w;
     uint16 v1; v1 = v0 + 2;
     int16 v2; v2 = 0xb00;
     r8 = (r2w >> 8) & 0x1F;
@@ -2010,12 +2013,12 @@ uint16 BufferEventTileToStripeImageTable_Buffer6x6Tile(uint16 r0w, uint16 r2w, u
       v2 = v3;
       r8 = 6 - r8;
     }
-    *(uint16 *)&stripe_image_upload_data[v1] = v2;
+    *(uint16 *)&stripe_uploader.data()[v1] = v2;
     v0 = v1 + 2;
     uint16 r4; r4 = 5;
     uint16 v4; v4 = r0w;
     do {
-      *(uint16 *)&stripe_image_upload_data[v0] = r10 & WORD(r12[v4]);
+      *(uint16 *)&stripe_uploader.data()[v0] = r10 & WORD(r12[v4]);
       v0 += 2;
       v4 += 2;
       if ((v4 & 0x3F) == 0 && r4) {
@@ -2026,11 +2029,11 @@ uint16 BufferEventTileToStripeImageTable_Buffer6x6Tile(uint16 r0w, uint16 r2w, u
         int8 v7; v7 = v6;
         LOBYTE(v6) = HIBYTE(v6);
         HIBYTE(v6) = v7;
-        *(uint16 *)&stripe_image_upload_data[v0] = v6;
+        *(uint16 *)&stripe_uploader.data()[v0] = v6;
         uint16 v8; v8 = v0 + 2;
         LOBYTE(v6) = (uint16)(2 * r8 - 1) >> 8;
         HIBYTE(v6) = 2 * r8 - 1;
-        *(uint16 *)&stripe_image_upload_data[v8] = v6;
+        *(uint16 *)&stripe_uploader.data()[v8] = v6;
         v0 = v8 + 2;
       }
     } while ((--r4 & 0x8000) == 0);
@@ -2225,7 +2228,7 @@ void OwEventProcess05_GetLayer1Tile() {  // 04ec78
       return;
     }
   }
-  io.sound_ch3() = 1;
+  AudioManager::PlaySfx3(1);
   ++pointers.overworld_event_process();
   overworld.on_screen_xpos_of_current_event_tile() = tt * 16;
   overworld.on_screen_ypos_of_current_event_tile() = tt & 0xf0;
@@ -2253,21 +2256,21 @@ void OwEventProcess01_DestroyTileAnimation_04ED83() {  // 04ed83
   else
     p = kOverworldEventProcess01_DestroyTileAnimation_DATA_04ECD3 + 8 * v0;
       
-  OwEventProcess01_DestroyTileAnimation_04EDE6(stripe_image_upload, r0w, p);
+  OwEventProcess01_DestroyTileAnimation_04EDE6(stripe_uploader.index(), r0w, p);
 }
 
 void OwEventProcess01_DestroyTileAnimation_04EDE6(uint16 k, uint16 r0w, const uint8 *p) {  // 04ede6
   uint16 v2; v2 = r0w;
-  *(uint16 *)&stripe_image_upload_data[k] = r0w;
-  *(uint16 *)&stripe_image_upload_data[k + 8] = v2 + 0x2000;
-  *(uint16 *)&stripe_image_upload_data[k + 2] = 768;
-  *(uint16 *)&stripe_image_upload_data[k + 10] = 768;
-  *(uint16 *)&stripe_image_upload_data[k + 4] = *(uint16 *)p;
-  *(uint16 *)&stripe_image_upload_data[k + 12] = *(uint16 *)(p + 2);
-  *(uint16 *)&stripe_image_upload_data[k + 6] = *(uint16 *)(p + 4);
-  *(uint16 *)&stripe_image_upload_data[k + 14] = *(uint16 *)(p + 6);
-  *(uint16 *)&stripe_image_upload_data[k + 16] = 255;
-  stripe_image_upload = k + 16;
+  *(uint16 *)&stripe_uploader.data()[k] = r0w;
+  *(uint16 *)&stripe_uploader.data()[k + 8] = v2 + 0x2000;
+  *(uint16 *)&stripe_uploader.data()[k + 2] = 768;
+  *(uint16 *)&stripe_uploader.data()[k + 10] = 768;
+  *(uint16 *)&stripe_uploader.data()[k + 4] = *(uint16 *)p;
+  *(uint16 *)&stripe_uploader.data()[k + 12] = *(uint16 *)(p + 2);
+  *(uint16 *)&stripe_uploader.data()[k + 6] = *(uint16 *)(p + 4);
+  *(uint16 *)&stripe_uploader.data()[k + 14] = *(uint16 *)(p + 6);
+  *(uint16 *)&stripe_uploader.data()[k + 16] = 255;
+  stripe_uploader.index() = k + 16;
 }
 
 void OwEventProcess04_FadeInLayer2Tile_04EE30() {  // 04ee30
@@ -2284,8 +2287,8 @@ void OwEventProcess04_FadeInLayer2Tile_04EE30() {  // 04ee30
     v0 = BufferEventTileToStripeImageTable_Buffer6x6Tile(r0w, r2w, 0xffff, r12);
   else
     v0 = BufferEventTileToStripeImageTable_Buffer2x2Tile(r0w, r2w, 0xffff, r12);
-  *(uint16 *)&stripe_image_upload_data[v0] = 255;
-  stripe_image_upload = v0;
+  *(uint16 *)&stripe_uploader.data()[v0] = 255;
+  stripe_uploader.index() = v0;
 }
 
 void OwEventProcess01_DestroyTileAnimation_04EEAA() {  // 04eeaa
@@ -2299,22 +2302,22 @@ void OwEventProcess01_DestroyTileAnimation_04EEAA() {  // 04eeaa
     p = LmHook_DestroyTileAnimation3(r2);
   }
 
-  uint16 v0; v0 = stripe_image_upload;
+  uint16 v0; v0 = stripe_uploader.index();
   if (!sign16(overworld.destroy_tile_event_tile_index() - 3)) {
     v2 = r0w;
-    *(uint16 *)&stripe_image_upload_data[v0] = r0w;
+    *(uint16 *)&stripe_uploader.data()[v0] = r0w;
     v2 += 0x2000;
-    *(uint16 *)&stripe_image_upload_data[v0 + 8] = v2;
+    *(uint16 *)&stripe_uploader.data()[v0 + 8] = v2;
     v2 = swap16(v2);
     v2 = HAS_LM_FEATURE(kLmFeature_DestroyTileAnims) ? LmHook_DestroyTileAnimation2(v2) : v2 + 32;
     v2 = swap16(v2);
     r0w = v2;
-    *(uint16 *)&stripe_image_upload_data[v0 + 2] = 768;
-    *(uint16 *)&stripe_image_upload_data[v0 + 10] = 768;
-    *(uint16 *)&stripe_image_upload_data[v0 + 4] = *(uint16 *)(p + 0);
-    *(uint16 *)&stripe_image_upload_data[v0 + 12] = *(uint16 *)(p + 2);
-    *(uint16 *)&stripe_image_upload_data[v0 + 6] = *(uint16 *)(p + 4);
-    *(uint16 *)&stripe_image_upload_data[v0 + 14] = *(uint16 *)(p + 6);
+    *(uint16 *)&stripe_uploader.data()[v0 + 2] = 768;
+    *(uint16 *)&stripe_uploader.data()[v0 + 10] = 768;
+    *(uint16 *)&stripe_uploader.data()[v0 + 4] = *(uint16 *)(p + 0);
+    *(uint16 *)&stripe_uploader.data()[v0 + 12] = *(uint16 *)(p + 2);
+    *(uint16 *)&stripe_uploader.data()[v0 + 6] = *(uint16 *)(p + 4);
+    *(uint16 *)&stripe_uploader.data()[v0 + 14] = *(uint16 *)(p + 6);
     v0 += 16;
     if (HAS_LM_FEATURE(kLmFeature_DestroyTileAnims))
       p = LmHook_DestroyTileAnimation3(LmHook_RemapDestroyTile(r2));
@@ -2332,7 +2335,7 @@ void DrawFlyingSwitchBlocks() {  // 04f290
   if (switch_block.block_event_ejection_counter() < 0xC) {
     if (!switch_block.block_event_wait_counter()) {
       if (switch_block.block_event_ejection_counter() < 8) {
-        io.sound_ch3() = 28;
+        AudioManager::PlaySfx3(28);
         uint8 r0; r0 = 7;
         uint8 v0; v0 = switch_block.block_event_blocks_thrown_ctr();
         do {
@@ -2419,7 +2422,7 @@ void DisplayOwPrompt(uint8 a) {  // 04f3e5
 }
 
 void OwPrompt01_InitializeOwPrompt() {  // 04f3ff
-  io.sound_ch3() = 34;
+  AudioManager::PlaySfx3(34);
   ++pointers.display_overworld_prompt();
   OwPrompt01_InitializeOwPrompt_04F407();
 }
@@ -2491,7 +2494,7 @@ LABEL_6:;
     if ((int8)players.lives()[v1] > 0 && sign8(players.lives()[v2] - 98)) {
       ++players.lives()[v2];
       --players.lives()[v1];
-      io.sound_ch3() = 35;
+      AudioManager::PlaySfx3(35);
     }
   }
   OamEnt *oam; oam = get_OamEnt(oam_buf, 0);
@@ -2503,28 +2506,28 @@ LABEL_6:;
   sprites.oamtile_size_buffer()[40] = 2;
   LoadOverworldLifeCounter();
   int8 v4; v4 = 80;
-  LOBYTE(stripe_image_upload) = stripe_image_upload + 80;
-  uint8 v5; v5 = stripe_image_upload;
+  LOBYTE(stripe_uploader.index()) = stripe_uploader.index() + 80;
+  uint8 v5; v5 = stripe_uploader.index();
   do
-    stripe_image_upload_data[v5--] = kOwLifeExchangeTextTiles[(uint8)v4--];
+    stripe_uploader.data()[v5--] = kOwLifeExchangeTextTiles[(uint8)v4--];
   while (v4 >= 0);
   uint8 v6; v6 = v5 + 1;
   if ((players.lives()[0] & 0x80) == 0) {
-    *(uint16 *)&stripe_image_upload_data[v6 + 68] = 0x38fc;
-    *(uint16 *)&stripe_image_upload_data[v6 + 70] = 0x38fc;
+    *(uint16 *)&stripe_uploader.data()[v6 + 68] = 0x38fc;
+    *(uint16 *)&stripe_uploader.data()[v6 + 70] = 0x38fc;
   }
   uint8 v7; v7 = players.lives()[1];
   if ((players.lives()[1] & 0x80) == 0) {
-    *(uint16 *)&stripe_image_upload_data[v6 + 76] = 0x38fc;
-    *(uint16 *)&stripe_image_upload_data[v6 + 78] = 0x38fc;
+    *(uint16 *)&stripe_uploader.data()[v6 + 76] = 0x38fc;
+    *(uint16 *)&stripe_uploader.data()[v6 + 78] = 0x38fc;
   }
   if ((++timers.life_exchange_blinking_arrow_frames() & 0x18) != 0) {
     v7 = 2 * game_flags.who_gets_lives_in_exchange_menu();
     int v8; v8 = (uint8)(2 * game_flags.who_gets_lives_in_exchange_menu()) >> 1;
-    *(uint16 *)&stripe_image_upload_data[v6 + 52] = kOwPrompt03_OverworldLifeExchanger_DATA_04F503[v8];
-    *(uint16 *)&stripe_image_upload_data[v6 + 54] = kOwPrompt03_OverworldLifeExchanger_DATA_04F507[v8];
-    *(uint16 *)&stripe_image_upload_data[v6 + 60] = kOwPrompt03_OverworldLifeExchanger_DATA_04F50B[v8];
-    *(uint16 *)&stripe_image_upload_data[v6 + 62] = kOwPrompt03_OverworldLifeExchanger_DATA_04F50F[v8];
+    *(uint16 *)&stripe_uploader.data()[v6 + 52] = kOwPrompt03_OverworldLifeExchanger_DATA_04F503[v8];
+    *(uint16 *)&stripe_uploader.data()[v6 + 54] = kOwPrompt03_OverworldLifeExchanger_DATA_04F507[v8];
+    *(uint16 *)&stripe_uploader.data()[v6 + 60] = kOwPrompt03_OverworldLifeExchanger_DATA_04F50B[v8];
+    *(uint16 *)&stripe_uploader.data()[v6 + 62] = kOwPrompt03_OverworldLifeExchanger_DATA_04F50F[v8];
   }
   OwPrompt03_OverworldLifeExchanger_04F60E(v6, v7, players.lives()[0]);
   OwPrompt03_OverworldLifeExchanger_04F60E(v6 + 10, v7, players.lives()[1]);
@@ -2535,8 +2538,8 @@ void OwPrompt03_OverworldLifeExchanger_04F60E(uint8 k, uint8 j, uint8 a) {  // 0
   uint8 second; second = v3.second;
   if (!LOBYTE(v3.second))
     second = -4;
-  stripe_image_upload_data[k + 36] = v3.first;
-  stripe_image_upload_data[k + 34] = second;
+  stripe_uploader.data()[k + 36] = v3.first;
+  stripe_uploader.data()[k + 34] = second;
 }
 
 void LoadOverworldSprites() {  // 04f675
@@ -2585,7 +2588,7 @@ void OverworldLightningAndRandomCloudSpawning() {  // 04f708
     v0 = kOverworldLightningAndRandomCloudSpawning_DATA_04F700[v1];
     palettes.lightning_flash_color_index() = v0;
     timers.lightning_frame_duration() = 8;
-    io.sound_ch3() = 24;
+    AudioManager::PlaySfx3(24);
   }
   if ((--timers.lightning_frame_duration() & 0x80) != 0) {
     --palettes.lightning_flash_color_index();
@@ -2803,7 +2806,7 @@ void OWSpr03_CheepCheep(uint8 k) {  // 04fa3e
         v5 = 0x80;
       OverworldSprite(k).table0df5() = ((uint8)((v4 >> 1) + v5) >> 1) & 0x40 | 0x12;
       OverworldSprite(k).zspeed() = 36;
-      io.sound_ch1() = 14;
+      AudioManager::PlaySfx1(14);
       OWSpr03_CheepCheep_04FA7D(k);
     }
   }

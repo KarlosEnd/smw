@@ -41,4 +41,9 @@ struct SaveManager {
     static bool LoadFromFile(const std::string& path, SaveData& out);
     static bool SaveSlot(int slot);
     static bool LoadSlot(int slot);
+
+    // Optional hook to auto-save JSON when a level is completed (uses EventSystem).
+    static void InstallAutoSaveHook();
+    static void SetAutoSaveEnabled(bool enabled);
+    static bool IsAutoSaveEnabled();
 };

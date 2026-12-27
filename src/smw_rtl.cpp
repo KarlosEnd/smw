@@ -31,6 +31,7 @@
 #include "pointers.h"
 #include "event_system.h"
 #include "render_manager.h"
+#include "stripe_uploader.h"
 
 Player_t player;
 LevelLoader_t level;
@@ -55,6 +56,7 @@ BooRingState_t boo_ring;
 BowserClownCarState_t bowser_clown_car;
 SwitchBlockEvent_t switch_block;
 GamePointers_t pointers;
+StripeUploader_t stripe_uploader;
 
 
 const uint8 *ptr_layer1_data;

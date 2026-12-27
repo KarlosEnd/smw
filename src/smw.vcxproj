@@ -294,6 +294,7 @@
     <ClInclude Include="sprite.h" />
     <ClInclude Include="sprite_registry.h" />
     <ClInclude Include="sprite_state.h" />
+    <ClInclude Include="stripe_uploader.h" />
     <ClInclude Include="switch_block.h" />
     <ClInclude Include="timers.h" />
     <ClInclude Include="yoshi.h" />

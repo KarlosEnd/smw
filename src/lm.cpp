@@ -2,6 +2,8 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "variables.h"
+#include "player.h"
+#include "stripe_uploader.h"
 #include "lunar_magic.h"
 #include "pointers.h"
 #include "counters.h"
@@ -12,6 +14,7 @@
 #include "smoke_sprite.h"
 #include "graphics.h"
 #include "io.h"
+#include "audio_manager.h"
 #include "mirror.h"
 #include "palettes.h"
 #include "camera.h"
@@ -563,7 +566,7 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
 
   game_flags.layer1_vert_scroll_level_setting() = 0;
   BYTE(mirror.current_layer1_ypos()) = 0;
-  if (player_riding_yoshi_flag && (ptr_layer1_data[4] & 0x30) != 0x30) {
+  if (player.riding_yoshi_flag() && (ptr_layer1_data[4] & 0x30) != 0x30) {
     BYTE(mirror.current_layer1_ypos()) = ptr_layer1_data[4] & 0x30;
   }
 
@@ -573,7 +576,7 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
   }
   if (extra_flags_and_horiz_level_mode & 0x40)
     t--;
-  t += player_ypos;
+  t += player.ypos();
   if (sign16(t) || BYTE(mirror.current_layer1_ypos()) && !(BYTE(mirror.current_layer1_ypos()) == 0x20 && t == r6) && sign16(t -= 8))
     t = 0;
   mirror.current_layer1_ypos() = t;
@@ -666,11 +669,11 @@ bool LmHook_GameMode11_LoadSublevel(void) {
   uint8 a = lm.var13CD();
   lm.var13CD() = 0;
   if (a & 0x40) {
-    player_facing_direction = 0;
+    player.facing_direction() = 0;
   }
   lunar_magic_F9 = (a & 0x40) ? 0xc0 : 0x40;
   if (a & 0x80) {
-    player_relative_position_needed_to_scroll_screen = 0x80;
+    player.relative_position_needed_to_scroll_screen() = 0x80;
     return true;
   }
   return false;
@@ -1909,11 +1912,11 @@ void LmHook_ExpandLvlHdr(uint16 j) {
   misc.level_header_entrance_settings() |= v2 & 0xC0;
   if ((v2 & 0x20) != 0) {
     uint8 v3 = 8 * (v2 & 0x18);
-    LOBYTE(player_xpos) = 2 * v3;
-    HIBYTE(player_xpos) = 4 * v3;
-    LOBYTE(player_xpos) = (16 * kLevelInfo_05F200[j]) & 0x70 | (2 * v3);
-    LOBYTE(player_ypos) = 16 * kLevelInfo_05F000[j];
-    HIBYTE(player_ypos) = R4_ & 0x3F;
+    LOBYTE(player.xpos()) = 2 * v3;
+    HIBYTE(player.xpos()) = 4 * v3;
+    LOBYTE(player.xpos()) = (16 * kLevelInfo_05F200[j]) & 0x70 | (2 * v3);
+    LOBYTE(player.ypos()) = 16 * kLevelInfo_05F000[j];
+    HIBYTE(player.ypos()) = R4_ & 0x3F;
   }
 }
 
@@ -2140,7 +2143,7 @@ void LmHook_DisplayMessage(void) {
   } else {
     v1 = overworld.level_number_lo();
     if ( overworld.level_number_lo() == kLmDisplayMessage_Tab1[0]) {
-      v0 = player_riding_yoshi_flag != 0;
+      v0 = player.riding_yoshi_flag() != 0;
     } else {
       v0 = misc.display_message() - 1;
       if ( misc.display_message() == 1 ) {
@@ -2155,12 +2158,12 @@ void LmHook_DisplayMessage(void) {
     }
   }
   uint16 r0 = kLmDisplayMessage_3BE80[(2 * v1 + v0)];
-  v2 = stripe_image_upload;
+  v2 = stripe_uploader.index();
   v3 = 14;
   uint16 r2 = 0;
   do {
-    WORD(stripe_image_upload_data[v2]) = kLmDisplayMessage_3BC7F[v3 >> 1];
-    WORD(stripe_image_upload_data[v2 + 2]) = 8960;
+    WORD(stripe_uploader.data()[v2]) = kLmDisplayMessage_3BC7F[v3 >> 1];
+    WORD(stripe_uploader.data()[v2 + 2]) = 8960;
     v6 = v3;
     r2 = 18;
     v4 = r0;
@@ -2173,16 +2176,16 @@ void LmHook_DisplayMessage(void) {
           v5 = 31;
         }
       }
-      stripe_image_upload_data[v2 + 4] = v5;
-      stripe_image_upload_data[v2 + 5] = 57;
+      stripe_uploader.data()[v2 + 4] = v5;
+      stripe_uploader.data()[v2 + 5] = 57;
       v2 += 2;
     } while ( --r2 );
     r0 = v4;
     v2 += 4;
     v3 = v6 - 2;
   } while ( (int16)v3 >= 0 );
-  WORD(stripe_image_upload_data[v2]) = 255;
-  stripe_image_upload = v2;
+  WORD(stripe_uploader.data()[v2]) = 255;
+  stripe_uploader.index() = v2;
   mirror.layer3_xpos() = 0;
   mirror.layer3_ypos() = 0;
   game_flags.disable_layer3_scroll() = 1;
@@ -2201,19 +2204,19 @@ void LmHook_LevelNamesPatch(uint16 a) {
 
   uint16 r0 = 16 * a;
   v1 = 16 * a + 3 * a;
-  v2 = stripe_image_upload;
-  uint16 r2 = stripe_image_upload + 38;
-  stripe_image_upload += 42;
-  WORD(stripe_image_upload_data[v2 + 2]) = 0x2500;
-  WORD(stripe_image_upload_data[v2]) = 0x8B50;
+  v2 = stripe_uploader.index();
+  uint16 r2 = stripe_uploader.index() + 38;
+  stripe_uploader.index() += 42;
+  WORD(stripe_uploader.data()[v2 + 2]) = 0x2500;
+  WORD(stripe_uploader.data()[v2]) = 0x8B50;
   do
   {
-    stripe_image_upload_data[v2 + 4] = kLmLevelNamesPatch[v1];
-    stripe_image_upload_data[v2 + 5] = 57;
+    stripe_uploader.data()[v2 + 4] = kLmLevelNamesPatch[v1];
+    stripe_uploader.data()[v2 + 5] = 57;
     v2 += 2;
     ++v1;
   } while ( v2 < r2);
-  stripe_image_upload_data[v2 + 4] = -1;
+  stripe_uploader.data()[v2 + 4] = -1;
 }
 
 int LmHook_LoadLevelInfo_E(uint16 k, uint16 lvl, uint8 r0, uint8 r1) {
@@ -2228,9 +2231,9 @@ int LmHook_LoadLevelInfo_E(uint16 k, uint16 lvl, uint8 r0, uint8 r1) {
   r4 |= kLm6FC00[lvl] & 0x80;
   lm.var13CD() = kLm6FE00[lvl] & 0x3F | g & 0xC0;
   if ((f & 0x40) != 0) {
-    player_xpos = 8 * (f & 0x30) | (r1 >> 1) & 0x70;
-    LOBYTE(player_ypos) = 16 * r0;
-    HIBYTE(player_ypos) = r2 & 0x3F;
+    player.xpos() = 8 * (f & 0x30) | (r1 >> 1) & 0x70;
+    LOBYTE(player.ypos()) = 16 * r0;
+    HIBYTE(player.ypos()) = r2 & 0x3F;
   }
   if ((r2 & 0x80) != 0) {
     misc.game_mode() = static_cast<uint8>(GameMode::LoadOverworld);
@@ -2309,7 +2312,7 @@ void HackHandleWalljump() {
   uint8 v3;
   uint8 v4;
 
-  if ((player_blocked_flags & 4) != 0) {
+  if ((player.blocked_flags() & 4) != 0) {
     wallkick_flags = 0;
     return;
   }
@@ -2319,32 +2322,32 @@ void HackHandleWalljump() {
       io.controller_hold1() &= ~(wallkick_flags >> 2);
       io.controller_press1() &= ~(wallkick_flags >> 2);
     }
-    if ((player_yspeed & 0x80u) == 0 &&
-        !(player_riding_yoshi_flag |
-          (uint8)(timers.end_level() | player_carrying_something_flag1 | player_spin_jump_flag | player_cape_flying_phase |
-                            player_swimming_flag | player_climbing_flag | player_ducking_flag | player_current_state)) &&
-        (uint8)player_on_screen_pos_x >= 9u && (uint8)player_on_screen_pos_x < 0xE8u &&
-        (player_blocked_flags & (wallkick_flags >> 2)) == 0 && (io.controller_hold1() & 3) != 3 &&
-        (player_blocked_flags & io.controller_hold1()) != 0) {
-      wallkick_flags = player_blocked_flags & io.controller_hold1();
-      wallkick_temp_y_spd = player_yspeed;
+    if ((player.yspeed() & 0x80u) == 0 &&
+        !(player.riding_yoshi_flag() |
+          (uint8)(timers.end_level() | player.carrying_something_flag1() | player.spin_jump_flag() | player.cape_flying_phase() |
+                            player.swimming_flag() | player.climbing_flag() | player.ducking_flag() | player.current_state())) &&
+        (uint8)player.on_screen_pos_x() >= 9u && (uint8)player.on_screen_pos_x() < 0xE8u &&
+        (player.blocked_flags() & (wallkick_flags >> 2)) == 0 && (io.controller_hold1() & 3) != 3 &&
+        (player.blocked_flags() & io.controller_hold1()) != 0) {
+      wallkick_flags = player.blocked_flags() & io.controller_hold1();
+      wallkick_temp_y_spd = player.yspeed();
     }
     return;
   }
-  if (player_riding_yoshi_flag | (uint8)(player_carrying_something_flag1 | player_swimming_flag | player_current_state) ||
-      (uint8)(player_xspeed + 7) >= 0xFu || (io.controller_hold1() & 3) == 3 || (wallkick_flags & io.controller_hold1()) == 0) {
+  if (player.riding_yoshi_flag() | (uint8)(player.carrying_something_flag1() | player.swimming_flag() | player.current_state()) ||
+      (uint8)(player.xspeed() + 7) >= 0xFu || (io.controller_hold1() & 3) == 3 || (wallkick_flags & io.controller_hold1()) == 0) {
     wallkick_flags = 0;
     return;
   }
   io.controller_hold1() &= ~0x40u;
   io.controller_press1() &= ~0x40u;
-  player_facing_direction = wallkick_flags - 1;
+  player.facing_direction() = wallkick_flags - 1;
   if ((io.controller_press1() & 0x80u) != 0) {
-    io.sound_ch2() = 1;
+    AudioManager::PlaySfx2(1);
   } else {
     if ((io.controller_press2() & 0x80u) == 0) {
       if ((counters.local_frames() & 7) == 0) {
-        v0 = player_facing_direction;
+        v0 = player.facing_direction();
         v1 = 3;
         while (SmokeSprite(v1).spriteid()) {
           if ((--v1 & 0x80u) != 0)
@@ -2352,31 +2355,31 @@ void HackHandleWalljump() {
         }
         SmokeSprite(v1).spriteid() = 3;
         static const uint8 kWallKickSmokeXOffs[2] = {12, -2};
-        SmokeSprite(v1).xpos_lo() = kWallKickSmokeXOffs[v0] + player_xpos;
-        SmokeSprite(v1).ypos_lo() = player_ypos + 16;
+        SmokeSprite(v1).xpos_lo() = kWallKickSmokeXOffs[v0] + player.xpos();
+        SmokeSprite(v1).ypos_lo() = player.ypos() + 16;
         SmokeSprite(v1).timer() = 19;
       }
 LABEL_27:
-      player_current_pose = 13;
+      player.current_pose() = 13;
       v2 = (char)(wallkick_temp_y_spd + 4) < 0;
       v3 = wallkick_temp_y_spd + 4;
-      player_yspeed = wallkick_temp_y_spd + 4;
+      player.yspeed() = wallkick_temp_y_spd + 4;
       wallkick_temp_y_spd += 4;
       if (!v2 && v3 >= 0x24u) {
-        player_yspeed = 36;
+        player.yspeed() = 36;
         wallkick_temp_y_spd = 36;
       }
       return;
     }
-    ++player_spin_jump_flag;
-    io.sound_ch3() = 4;
+    ++player.spin_jump_flag();
+    AudioManager::PlaySfx3(4);
   }
   ++camera.bounce_off_spring_flag();
-  io.sound_ch1() = 1;
-  player_in_air_flag = 11;
-  player_yspeed = -72;
+  AudioManager::PlaySfx1(1);
+  player.in_air_flag() = 11;
+  player.yspeed() = -72;
   static const uint8 kWallKickXSpeed[2] = { -32, 32 };
-  player_xspeed = kWallKickXSpeed[player_facing_direction];
+  player.xspeed() = kWallKickXSpeed[player.facing_direction()];
   io.controller_hold1() &= ~wallkick_flags;
   io.controller_press1() &= ~wallkick_flags;
   wallkick_flags *= 4;
@@ -2387,8 +2390,8 @@ LABEL_27:
       return;
   }
   SmokeSprite(v4).spriteid() = 1;
-  SmokeSprite(v4).xpos_lo() = player_xpos;
-  SmokeSprite(v4).ypos_lo() = player_ypos + 16;
+  SmokeSprite(v4).xpos_lo() = player.xpos();
+  SmokeSprite(v4).ypos_lo() = player.ypos() + 16;
   SmokeSprite(v4).timer() = 16;
 }
 

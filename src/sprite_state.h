@@ -52,6 +52,19 @@ struct SpriteState_t {
     uint8& sprite_buoyancy_settings() { return sprites_sprite_buoyancy_settings; }
     uint8& color_of_flat_palace_switch_to_spawn() { return sprites_color_of_flat_palace_switch_to_spawn; }
     uint8* load_status() { return sprites_load_status; }
+    uint8& current_slotid() { return spr_current_slotid; }
+    uint8* decrementing_table1fe2() { return spr_decrementing_table1fe2; }
+    uint8* unused_table1fd6() { return spr_unused_table1fd6; }
+    uint8& slot_to_overwrite() { return spr_slot_to_overwrite_when_slots_full; }
+    uint8& mextspr_slot_to_overwrite() { return mextspr_slot_to_overwrite_when_slots_full; }
+    uint8& ext_spr_slot_to_overwrite() { return ext_spr_slot_to_overwrite_when_slots_full; }
+    uint8& cluster_spr_slot_to_overwrite() { return cluster_spr_slot_to_overwrite_when_slots_full; }
+    uint8& bounce_spr_slot_to_overwrite() { return bounce_spr_slot_to_overwrite_when_slots_full; }
+    uint8& shooter_spr_slot_to_overwrite() { return shooter_spr_slot_to_overwrite_when_slots_full; }
+    uint8& score_spr_slot_to_overwrite() { return score_spr_slot_to_overwrite_when_slots_full; }
+    uint8& smoke_spr_slot_to_overwrite() { return smoke_spr_slot_to_overwrite_when_slots_full; }
+    uint8& smoke_spr_copy_of_slot_to_overwrite() { return smoke_spr_copy_of_slot_to_overwrite_when_slots_full; }
+    uint8& block_coin_spr_slot_to_overwrite() { return block_coin_spr_slot_to_overwrite_when_slots_full; }
 };
 
 extern SpriteState_t sprites;

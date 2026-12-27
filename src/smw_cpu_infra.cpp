@@ -3,6 +3,7 @@
 #include "sprite.h"
 #include "entity.h"
 #include "render_manager.h"
+#include "save_manager.h"
 #include "snes/snes.h"
 #include "variables.h"
 #include "lunar_magic.h"
@@ -269,8 +270,9 @@ void SmwCpuInitialize(void) {
 
   }
 
-  // Initialize the entity system
+  // Initialize the entity system and modern save hook
   InitActiveEntities();
+  SaveManager::InstallAutoSaveHook();
 }
 
 static void SmwFixSnapshotForCompare(Snapshot *b, Snapshot *a) {

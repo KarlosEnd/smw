@@ -13,6 +13,7 @@ struct ScrollSprites_t {
     uint8* timer() { return l1_l2_scroll_spr_timer; }
     PointU16* speed() { return l1_l2_scroll_spr_speed; }
     PointU16* sub_pos() { return l1_l2_scroll_spr_sub_pos; }
+    uint8& layer_index() { return scroll_spr_layer_index; }
 };
 
 extern ScrollSprites_t scroll_sprites;
