@@ -248,7 +248,10 @@
     <ClInclude Include="types.h" />
     <ClInclude Include="util.h" />
     <ClInclude Include="variables.h" />
+    <ClInclude Include="bounce_sprite.h" />
+    <ClInclude Include="cluster_sprite.h" />
     <ClInclude Include="entity.h" />
+    <ClInclude Include="ext_sprite.h" />
     <ClInclude Include="player.h" />
     <ClInclude Include="sprite.h" />
   </ItemGroup>

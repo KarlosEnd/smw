@@ -16,7 +16,8 @@ Entity legacy_entities[12] = {
 
 void InitActiveEntities() {
     for (int i = 0; i < 12; i++) {
-        delete active_entities[i]; // safe even if nullptr
+        if (active_entities[i] && active_entities[i] != &legacy_entities[i])
+            delete active_entities[i];
         active_entities[i] = &legacy_entities[i];
     }
 }

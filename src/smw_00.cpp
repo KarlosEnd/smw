@@ -3,6 +3,7 @@
 #include "smw_rtl.h"
 #include "player.h"
 #include "sprite.h"
+#include "ext_sprite.h"
 #include "variables.h"
 #include "assets/smw_assets.h"
 #include "level.h"
@@ -6492,7 +6493,7 @@ void Spr07B_GoalTape_TriggerGoalTape() {  // 00fa80
     }
   }
   for (int8 j = 7; j >= 0; --j)
-    ext_spr_spriteid[(uint8)j] = 0;
+    ExtSprite((uint8)j).spriteid() = 0;
 }
 
 void Spr07B_GoalTape_LvlEndPowerUp(uint8 j) {  // 00fb00
@@ -6634,17 +6635,17 @@ void SpawnPlayerBreathBubble() {  // 00fd08
     v0 = 127;
   if (!(flag_sprites_locked | (uint8)(counter_local_frames & v0))) {
     uint8 v1; v1 = 7;
-    while (ext_spr_spriteid[v1]) {
+    while (ExtSprite(v1).spriteid()) {
       if ((--v1 & 0x80) != 0)
         return;
     }
-    ext_spr_spriteid[v1] = 18;
-    SetHiLo(&ext_spr_xpos_hi[v1], &ext_spr_xpos_lo[v1],
+    ExtSprite(v1).spriteid() = 18;
+    SetHiLo(&ExtSprite(v1).xpos_hi(), &ExtSprite(v1).xpos_lo(),
         player.xpos() + kSpawnPlayerBreathBubble_xlo[player.facing_direction()]);
     if (!player.current_power_up() || (v3 = 4, player.ducking_flag()))
       v3 = 12;
-    SetHiLo(&ext_spr_ypos_hi[v1], &ext_spr_ypos_lo[v1], player.ypos() + v3);
-    ext_spr_decrementing_table176f[v1] = 0;
+    SetHiLo(&ExtSprite(v1).ypos_hi(), &ExtSprite(v1).ypos_lo(), player.ypos() + v3);
+    ExtSprite(v1).decrementing_table176f() = 0;
   }
 }
 
@@ -6692,12 +6693,12 @@ LABEL_5:
       player.xspeed() = 0;
     uint8 v5; v5 = player.current_power_up() ? 3 : 2;
     do {
-      if (!ext_spr_spriteid[v5]) {
-        ext_spr_spriteid[v5] = 18;
-        ext_spr_table1765[v5] = 8 * v5 + 0xf7;
-        SetHiLo(&ext_spr_ypos_hi[v5], &ext_spr_ypos_lo[v5], player.ypos() + kSpawnPlayerWaterSplashAndBubbles_Bubble_YLo[v5]);
-        SetHiLo(&ext_spr_xpos_hi[v5], &ext_spr_xpos_lo[v5], player.xpos() + kSpawnPlayerWaterSplashAndBubbles_Bubble_XLo[v5]);
-        ext_spr_decrementing_table176f[v5] = 0;
+      if (!ExtSprite(v5).spriteid()) {
+        ExtSprite(v5).spriteid() = 18;
+        ExtSprite(v5).table1765() = 8 * v5 + 0xf7;
+        SetHiLo(&ExtSprite(v5).ypos_hi(), &ExtSprite(v5).ypos_lo(), player.ypos() + kSpawnPlayerWaterSplashAndBubbles_Bubble_YLo[v5]);
+        SetHiLo(&ExtSprite(v5).xpos_hi(), &ExtSprite(v5).xpos_lo(), player.xpos() + kSpawnPlayerWaterSplashAndBubbles_Bubble_XLo[v5]);
+        ExtSprite(v5).decrementing_table176f() = 0;
       }
     } while ((--v5 & 0x80) == 0);
   }
@@ -6725,21 +6726,21 @@ void SpawnPlayerTurnAroundSmoke_00FE72(uint8 j) {  // 00fe72
 
 void SpawnPlayerFireball() {  // 00fea8
   uint8 v0; v0 = 9;
-  while (ext_spr_spriteid[v0]) {
+  while (ExtSprite(v0).spriteid()) {
     if (--v0 == 7)
       return;
   }
   io_sound_ch3 = 6;
   timer_display_player_shoot_fireball_pose = 10;
-  ext_spr_spriteid[v0] = 5;
-  ext_spr_yspeed[v0] = 48;
+  ExtSprite(v0).spriteid() = 5;
+  ExtSprite(v0).yspeed() = 48;
   uint8 dir = player.facing_direction();
-  ext_spr_xspeed[v0] = kSpawnPlayerFireball_InitialXSpeed[dir];
+  ExtSprite(v0).xspeed() = kSpawnPlayerFireball_InitialXSpeed[dir];
   if (player.riding_yoshi_flag())
     dir += yoshi_ducking_flag ? 4 : 2;
-  SetHiLo(&ext_spr_xpos_hi[v0], &ext_spr_xpos_lo[v0], player.xpos() + PAIR16(kSpawnPlayerFireball_xhi[dir], kSpawnPlayerFireball_xlo[dir]));
-  SetHiLo(&ext_spr_ypos_hi[v0], &ext_spr_ypos_lo[v0], player.ypos() + kSpawnPlayerFireball_ylo[dir]);
-  ext_spr_table1779[v0] = player.current_layer_priority();
+  SetHiLo(&ExtSprite(v0).xpos_hi(), &ExtSprite(v0).xpos_lo(), player.xpos() + PAIR16(kSpawnPlayerFireball_xhi[dir], kSpawnPlayerFireball_xlo[dir]));
+  SetHiLo(&ExtSprite(v0).ypos_hi(), &ExtSprite(v0).ypos_lo(), player.ypos() + kSpawnPlayerFireball_ylo[dir]);
+  ExtSprite(v0).table1779() = player.current_layer_priority();
 }
 
 void Spr088_WingedCage_SyncPlayerPosToLayer1() {  // 00ff07

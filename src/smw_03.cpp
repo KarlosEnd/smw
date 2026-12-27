@@ -3,6 +3,7 @@
 #include "smw_rtl.h"
 #include "player.h"
 #include "sprite.h"
+#include "ext_sprite.h"
 #include "variables.h"
 #include "assets/smw_assets.h"
 #include "level.h"
@@ -1885,7 +1886,7 @@ void Spr0A9_Reznor(uint8 k) {  // 039890
         Sprite(7).decrementing_table163e() = -112;
         DespawnNonBossSprites();
         for (int8 i = 7; i >= 0; --i)
-          ext_spr_spriteid[(uint8)i] = 0;
+          ExtSprite((uint8)i).spriteid() = 0;
       }
     }
     if (Sprite(k).current_status() == 8) {
@@ -1983,21 +1984,21 @@ void Spr0A9_Reznor(uint8 k) {  // 039890
 
 void Spr0A9_Reznor_ReznorFireRt(uint8 k) {  // 039af8
   uint8 j = 7;
-  while (ext_spr_spriteid[j]) {
+  while (ExtSprite(j).spriteid()) {
     if ((--j & 0x80) != 0)
       return;
   }
   io_sound_ch1 = 16;
-  ext_spr_spriteid[j] = 2;
+  ExtSprite(j).spriteid() = 2;
   uint16 xpos; xpos = GetSprXPos(k);
   uint16 ypos; ypos = GetSprYPos(k);
-  SetHiLo(&ext_spr_xpos_hi[j], &ext_spr_xpos_lo[j], xpos - 8);
-  SetHiLo(&ext_spr_ypos_hi[j], &ext_spr_ypos_lo[j], ypos - 20);
+  SetHiLo(&ExtSprite(j).xpos_hi(), &ExtSprite(j).xpos_lo(), xpos - 8);
+  SetHiLo(&ExtSprite(j).ypos_hi(), &ExtSprite(j).ypos_lo(), ypos - 20);
   SetSprXYPos(k, xpos - 8, ypos - 20);
   PointU8 pt; pt = AimTowardsPlayer_Bank23(k, 0x10);
   SetSprXYPos(k, xpos, ypos);
-  ext_spr_yspeed[j] = pt.y;
-  ext_spr_xspeed[j] = pt.x;
+  ExtSprite(j).yspeed() = pt.y;
+  ExtSprite(j).xspeed() = pt.x;
 }
 
 void Spr0A9_Reznor_Draw(uint8 k) {  // 039b75
@@ -3741,14 +3742,14 @@ void Spr030_ThrowingDryBones_03C3DA(uint8 k) {  // 03c3da
 void Spr030_ThrowingDryBones_SpawnDryBonesBone(uint8 k) {  // 03c44e
   if (!(Sprite(k).yoffscreen_flag() | Sprite(k).xoffscreen_flag())) {
     uint8 v1; v1 = 7;
-    while (ext_spr_spriteid[v1]) {
+    while (ExtSprite(v1).spriteid()) {
       if ((--v1 & 0x80) != 0)
         return;
     }
-    ext_spr_spriteid[v1] = 6;
-    SetHiLo(&ext_spr_ypos_hi[v1], &ext_spr_ypos_lo[v1], GetSprYPos(k) - 16);
-    SetHiLo(&ext_spr_xpos_hi[v1], &ext_spr_xpos_lo[v1], GetSprXPos(k));
-    ext_spr_xspeed[v1] = (Sprite(k).table157c() & 1) ? -24 : 24;
+    ExtSprite(v1).spriteid() = 6;
+    SetHiLo(&ExtSprite(v1).ypos_hi(), &ExtSprite(v1).ypos_lo(), GetSprYPos(k) - 16);
+    SetHiLo(&ExtSprite(v1).xpos_hi(), &ExtSprite(v1).xpos_lo(), GetSprXPos(k));
+    ExtSprite(v1).xspeed() = (Sprite(k).table157c() & 1) ? -24 : 24;
   }
 }
 

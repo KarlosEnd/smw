@@ -4,6 +4,8 @@
 #include "player.h"
 #include "entity.h"
 #include "sprite.h"
+#include "ext_sprite.h"
+#include "cluster_sprite.h"
 #include "variables.h"
 #include "assets/smw_assets.h"
 #include "level.h"
@@ -1720,7 +1722,7 @@ void Spr01A_ClassicPiranhaPlant(uint8 k) {  // 018e76
 
 uint8 CheckAvailableExtendedSpriteSlot(uint8 k) {  // 018eef
   uint8 j = 7;
-  while (ext_spr_spriteid[j]) {
+  while (ExtSprite(j).spriteid()) {
     if ((--j & 0x80) != 0) {
       if ((--ext_spr_slot_to_overwrite_when_slots_full & 0x80) != 0)
         ext_spr_slot_to_overwrite_when_slots_full = 7;
@@ -1762,10 +1764,10 @@ void Spr01D_HoppingFlame_018F50(uint8 k) {  // 018f50
     SprXXX_Generic_Init_MakeSpriteFacePlayer(k);
   if (!CheckIfNormalSpriteOffScreen(k)) {
     uint8 j = CheckAvailableExtendedSpriteSlot(k);
-    SetHiLo(&ext_spr_xpos_hi[j], &ext_spr_xpos_lo[j], GetSprXPos(k) + 4);
-    SetHiLo(&ext_spr_ypos_hi[j], &ext_spr_ypos_lo[j], GetSprYPos(k) + 8);
-    ext_spr_spriteid[j] = 3;
-    ext_spr_decrementing_table176f[j] = -1;
+    SetHiLo(&ExtSprite(j).xpos_hi(), &ExtSprite(j).xpos_lo(), GetSprXPos(k) + 4);
+    SetHiLo(&ExtSprite(j).ypos_hi(), &ExtSprite(j).ypos_lo(), GetSprYPos(k) + 8);
+    ExtSprite(j).spriteid() = 3;
+    ExtSprite(j).decrementing_table176f() = -1;
   }
 }
 
@@ -6405,16 +6407,16 @@ void Spr029_KoopaKid_MortonRoyLudwig_01D3B1(uint8 k) {  // 01d3b1
   if (Sprite(k).table151c() < 3) {
     for (uint8 i = 10; i != 7; --i) {
       sprites_second_tracked_sprite_index = i;
-      if (ext_spr_spriteid[i] == 5) {
+      if (ExtSprite(i).spriteid() == 5) {
         CollInfo ci;
-        SetHiLo(&ci.r8, &ci.r0, PAIR16(ext_spr_xpos_hi[i], ext_spr_xpos_lo[i]));
-        SetHiLo(&ci.r9, &ci.r1, PAIR16(ext_spr_ypos_hi[i], ext_spr_ypos_lo[i]));
+        SetHiLo(&ci.r8, &ci.r0, PAIR16(ExtSprite(i).xpos_hi(), ExtSprite(i).xpos_lo()));
+        SetHiLo(&ci.r9, &ci.r1, PAIR16(ExtSprite(i).ypos_hi(), ExtSprite(i).ypos_lo()));
         ci.r2 = 8;
         ci.r3 = 8;
         Spr029_KoopaKid_MortonRoyLudwig_01D40B(k, &ci);
         if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
-          ext_spr_spriteid[i] = 1;
-          ext_spr_decrementing_table176f[i] = 15;
+          ExtSprite(i).spriteid() = 1;
+          ExtSprite(i).decrementing_table176f() = 15;
           io_sound_ch1 = 1;
           if (++Sprite(k).table1626() >= 0xC)
             Spr029_KoopaKid_MortonRoyLudwig_01CFD0(k);
@@ -7220,17 +7222,17 @@ void Spr082_BonusGame_Spawn1ups() {  // 01e26a
 
 void Spr082_BonusGame_01E281() {  // 01e281
   uint8 v0; v0 = 7;
-  while (cluster_spr_spriteid[v0]) {
+  while (ClusterSprite(v0).spriteid()) {
     if ((--v0 & 0x80) != 0)
       return;
   }
-  cluster_spr_spriteid[v0] = 1;
-  cluster_spr_ypos_lo[v0] = 0;
-  cluster_spr_ypos_hi[v0] = 1;
-  cluster_spr_xpos_lo[v0] = 24;
-  cluster_spr_xpos_hi[v0] = 0;
-  cluster_spr_table1e66[v0] = 1;
-  cluster_spr_table1e52[v0] = 16;
+  ClusterSprite(v0).spriteid() = 1;
+  ClusterSprite(v0).ypos_lo() = 0;
+  ClusterSprite(v0).ypos_hi() = 1;
+  ClusterSprite(v0).xpos_lo() = 24;
+  ClusterSprite(v0).xpos_hi() = 0;
+  ClusterSprite(v0).table1e66() = 1;
+  ClusterSprite(v0).table1e52() = 16;
 }
 
 void Spr04E_LedgeMontyMole(uint8 k) {  // 01e2cf
@@ -8233,16 +8235,16 @@ void Spr035_Yoshi_MouthState00(uint8 k) {  // 01f14b
 
 void Spr035_Yoshi_01F295(uint8 k, uint8 r0) {  // 01f295
   uint8 j = CheckAvailableExtendedSpriteSlot(k);
-  ext_spr_spriteid[j] = 17;
-  SetHiLo(&ext_spr_xpos_hi[j], &ext_spr_xpos_lo[j], GetSprXPos(k));
-  SetHiLo(&ext_spr_ypos_hi[j], &ext_spr_ypos_lo[j], GetSprYPos(k));
-  ext_spr_table1779[j] = 0;
+  ExtSprite(j).spriteid() = 17;
+  SetHiLo(&ExtSprite(j).xpos_hi(), &ExtSprite(j).xpos_lo(), GetSprXPos(k));
+  SetHiLo(&ExtSprite(j).ypos_hi(), &ExtSprite(j).ypos_lo(), GetSprYPos(k));
+  ExtSprite(j).table1779() = 0;
   uint8 v2; v2 = Sprite(k).table157c() & 1;
   uint8 v3; v3 = r0;
   uint8 v4; v4 = kSpr035_Yoshi_YoshiFireballInitialXSpeed[r0];
-  ext_spr_xspeed[j] = v2 ? -v4 : v4;
-  ext_spr_yspeed[j] = kSpr035_Yoshi_YoshiFireballInitialYSpeed[v3];
-  ext_spr_decrementing_table176f[j] = -96;
+  ExtSprite(j).xspeed() = v2 ? -v4 : v4;
+  ExtSprite(j).yspeed() = kSpr035_Yoshi_YoshiFireballInitialYSpeed[v3];
+  ExtSprite(j).decrementing_table176f() = -96;
 }
 
 void Spr035_Yoshi_01F2DF(uint8 j) {  // 01f2df
@@ -8904,9 +8906,9 @@ void Spr029_KoopaKid_IggyLarry_01FC62(uint8 k, PointU16 pt) {  // 01fc62
     } else {
       for (uint8 i = 10; i != 7; --i) {
         sprites_second_tracked_sprite_index = i;
-        if (ext_spr_spriteid[i] == 5) {
-          uint8 r4; r4 = ext_spr_xpos_lo[i] - mirror_current_layer1_xpos;
-          uint8 r5; r5 = ext_spr_ypos_lo[i] - mirror_current_layer1_ypos;
+        if (ExtSprite(i).spriteid() == 5) {
+          uint8 r4; r4 = ExtSprite(i).xpos_lo() - mirror_current_layer1_xpos;
+          uint8 r5; r5 = ExtSprite(i).ypos_lo() - mirror_current_layer1_ypos;
           ci = CollInfo{ 
             .r0 = (uint8)(pt.x - 8),
             .r1 = (uint8)(pt.y + 96),
@@ -8914,8 +8916,8 @@ void Spr029_KoopaKid_IggyLarry_01FC62(uint8 k, PointU16 pt) {  // 01fc62
             .r3 = 12,
             .r4 = r4, .r5 = r5, .r6 = 8, .r7 = 8, .r8 = 0, .r9 = 0, .r10 = 0, .r11 = 0 };
           if (StandardSpriteToSpriteCollisionChecks_CheckContact(&ci)) {
-            ext_spr_spriteid[i] = 1;
-            ext_spr_decrementing_table176f[i] = 15;
+            ExtSprite(i).spriteid() = 1;
+            ExtSprite(i).decrementing_table176f() = 15;
             io_sound_ch1 = 1;
             Sprite(k).decrementing_table154c() = 16;
           }
