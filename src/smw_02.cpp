@@ -5546,7 +5546,12 @@ LABEL_14:;
 }
 
 uint8 UpdateNormalSpritePosition_X(uint8 k) {  // 02d288
-  return UpdateNormalSpritePosition_Y(k + 12);
+  uint16 t; t = Sprite(k).sub_xpos() + (uint8)(16 * Sprite(k).xspeed());
+  Sprite(k).sub_xpos() = t;
+  uint16 disp = ((int8)Sprite(k).xspeed() >> 4) + (t >> 8);
+  AddSprXPos(k, disp);
+  sprites.position_disp() = disp;
+  return disp;
 }
 
 uint8 UpdateNormalSpritePosition_Y(uint8 k) {  // 02d294
