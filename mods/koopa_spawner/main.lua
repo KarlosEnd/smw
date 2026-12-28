@@ -18,9 +18,9 @@ smw.entities.register("koopa_dyn", {
     on_init = function(id, ent)
         local dir = (id % 2 == 0) and 1 or -1
         smw.entities.set(id, "vx", dir * 0.75)
-        smw.entities.set(id, "vy", -1.5)
+        smw.entities.set(id, "vy", 0.0) -- Spawn exactamente donde se dio clic (sin brincar hacia arriba)
         smw.entities.set(id, "flip_x", dir < 0)
-        -- Guarda la altura de "suelo" virtual donde rebota al caer
+        -- Guarda la altura de "suelo" virtual un poco debajo del punto de clic
         smw.entities.set_prop(id, "floor_y", ent.y + 40)
         smw.entities.set_prop(id, "cooldown", 0)
     end,

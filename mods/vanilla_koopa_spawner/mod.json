@@ -1,0 +1,9 @@
+{
+  "id": "vanilla_koopa_spawner",
+  "name": "Vanilla Koopa Click Spawner",
+  "version": "1.0.0",
+  "author": "SMW Modding",
+  "priority": 15,
+  "enabled": false,
+  "script": "main.lua"
+}

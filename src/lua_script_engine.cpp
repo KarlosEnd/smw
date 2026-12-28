@@ -535,6 +535,8 @@ namespace {
                 s.set_ypos(py);
                 s.xspeed() = 0;
                 s.yspeed() = 0;
+                InitializeNormalSpriteRAMTables(k);
+                AssignEntityForSlot(k, sprite_id);
                 lua_pushinteger(L, k);
                 return 1;
             }
