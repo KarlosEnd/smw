@@ -9,6 +9,7 @@
 #include "snes/snes.h"
 #include "snes/ppu.h"
 #include "third_party/stb/stb_image.h"
+#include "oam_buffer.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -658,7 +659,7 @@ void HybridRenderBackend::UploadOAM(const uint8* oam_data, uint32 size) {
     // Keep exact legacy PPU/OAM upload behavior.
     memcpy(g_ppu->oam, oam_data, size);
     RtlPpuWrite(OAMADDH, 0x80);
-    RtlPpuWrite(OAMADDL, mirror_oamaddress_lo);
+    RtlPpuWrite(OAMADDL, oam_state.mirror_address_lo());
 }
 
 void HybridRenderBackend::DrawFrame() {

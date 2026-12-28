@@ -27,6 +27,8 @@
 #include "assets/smw_assets.h"
 #include "level.h"
 #include "overworld.h"
+#include "extra_state.h"
+#include "oam_buffer.h"
 
 
 void (*kUnk_1817d[201])(uint8) = {
@@ -1013,7 +1015,7 @@ void Spr01E_Lakitu_Init(uint8 k) {  // 01846b
   }
   timers.respawn_sprite() = 0;
   timers.disappearing_sprite() = 0;
-  gen_spr_spriteid = 0;
+  extra_state.gen_spr_spriteid_ref() = 0;
   sprites.ypos_of_respawning_sprite() = GetSprYPos(k);
   uint8 j = FindFreeNormalSpriteSlot_HighPriority();
   if ((j & 0x80) == 0) {
@@ -1372,7 +1374,7 @@ LABEL_43:
 LABEL_23:
     Sprite(k).table1570() = 0;
     SprXXX_Generic_018B43(k);
-    get_OamEnt(oam_buf, Sprite(k).oamindex())[64].charnum = (Sprite(k).spriteid() != 2) ? 0x86 : 0xE6;
+    get_OamEnt(oam_state.buf(), Sprite(k).oamindex())[64].charnum = (Sprite(k).spriteid() != 2) ? 0x86 : 0xE6;
     return;
   }
   if (CheckNormalSpriteLevelColl_Floor(k)) {
@@ -1642,7 +1644,7 @@ void Spr010_ParaGoomba_GoombaWingDraw(uint8 k) {  // 018de9
     uint8 v8; v8 = r2 + i;
     if (!r4)
       v3 += 8;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
     oam[64].xpos = kSpr010_ParaGoomba_WingXDisp[v3] + drt.x;
     oam[64].ypos = kSpr010_ParaGoomba_WingYDisp[v8] + drt.y;
     int v5; v5 = r5;
@@ -1652,7 +1654,7 @@ void Spr010_ParaGoomba_GoombaWingDraw(uint8 k) {  // 018de9
     uint8 v7; v7 = kSpr010_ParaGoomba_WingProp[r3];
     if (!(r4 & 1))
       v7 ^= 0x40;
-    get_OamEnt(oam_buf, v1)[64].flags = sprites.tile_priority() | v7;
+    get_OamEnt(oam_state.buf(), v1)[64].flags = sprites.tile_priority() | v7;
     v1 += 8;
   }
   FinishOAMWrite(k, 0xFF, 2);
@@ -1668,7 +1670,7 @@ void Spr01A_ClassicPiranhaPlant(uint8 k) {  // 018e76
     if (!Sprite(k).table15d0())
       sprites.tile_priority() = 16;
     GenericGFXRtDraw2Tiles16x16sStacked_Sub(k);
-    OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
     oam[66].flags = oam[66].flags & 0xF0 | 0xB;
     sprites.tile_priority() = v3;
   }
@@ -1749,7 +1751,7 @@ void Spr01E_Lakitu(uint8 k) {  // 018f97
   Sprite(k).table1602() = Sprite(k).decrementing_table1558() ? 2 : 0;
   GenericGFXRtDraw2Tiles16x16sStacked_Sub(k);
   if (Sprite(k).decrementing_table1558()) {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
     oam[65].ypos -= 3;
   }
   if (Sprite(k).table151c())
@@ -1959,7 +1961,7 @@ void HandleNormalSpriteLevelColl_0192C9(uint8 k) {  // 0192c9
 }
 
 uint8 GetCurrentSlope(int i) {
-  return (kSlopeDataTables_ShapeOfSlope + R5_slopeptr.addr - 0xE632)[i];
+  return (kSlopeDataTables_ShapeOfSlope + extra_state.R5_slopeptr_ref().addr - 0xE632)[i];
 }
 
 void HandleNormalSpriteLevelColl_01933B(uint8 k, uint8 a, uint8 r10, uint8 r12, uint8 r15) {  // 01933b
@@ -2280,14 +2282,14 @@ void StunnedShellGFXRt_01980F(uint8 k, uint8 a) {  // 01980f
       return;
     if (v4 < 0x30) {
 LABEL_8:;
-      OamEnt *oam; oam = get_OamEnt(oam_buf, v3);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v3);
       int xpos; xpos = oam[66].xpos + (v4 & 1);
       if (xpos < 256)
         oam[66].xpos = xpos;
     }
     if (Sprite(k).spriteid() != 17 && !CheckIfNormalSpriteOffScreen(k)) {
       uint8 r0; r0 = __CFSHL__(Sprite(k).table15f6(), 1) ? 0 : 8;
-      OamEnt *v9 = get_OamEnt(oam_buf, v3);
+      OamEnt *v9 = get_OamEnt(oam_state.buf(), v3);
       uint8 v10; v10 = v9[66].xpos + 2;
       v9[64].xpos = v10;
       v9[65].xpos = v10 + 4;
@@ -2296,7 +2298,7 @@ LABEL_8:;
       v9[65].ypos = v11;
       uint8 v17; v17 = v3;
       uint8 v12; v12 = ((counters.local_frames() & 0xF8) == 0) ? 77 : 100;
-      OamEnt *v13; v13 = get_OamEnt(oam_buf, v17);
+      OamEnt *v13; v13 = get_OamEnt(oam_state.buf(), v17);
       v13[64].charnum = v12;
       v13[65].charnum = v12;
       uint8 v14; v14 = sprites.tile_priority();
@@ -2438,7 +2440,7 @@ void KickedShellDraw(uint8 k) {  // 019a2a
   uint8 v2; v2 = (counters.local_frames() >> 2) & 3;
   StunnedShellGFXRt_01980F(k, kKickedShellGFXRt_ShellAniTiles[v2]);
   Sprite(k).decrementing_table1558() = 0;
-  OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
   oam[66].flags ^= kKickedShellGFXRt_Prop[v2];
 }
 
@@ -2446,7 +2448,7 @@ void SprStatus04_SpinJumpKill(uint8 k) {  // 019a52
   if (Sprite(k).decrementing_table1540()) {
     GenericGFXRtDraw1Tile16x16(k);
     uint8 v1; v1 = kSprStatus04_SpinJumpKill_SmokeTiles[(Sprite(k).decrementing_table1540() >> 3) & 3];
-    OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
     oam[64].charnum = v1;
     oam[64].flags = v1;
     oam[64].flags = v1 & 0x30;
@@ -2526,7 +2528,7 @@ void SprStatus03_Smushed(uint8 k) {  // 019ae4
   }
   if (Sprite(k).spriteid() == 111) {
     GenericGFXRtDraw1Tile16x16(k);
-    get_OamEnt(oam_buf, Sprite(k).oamindex())[64].charnum = -84;
+    get_OamEnt(oam_state.buf(), Sprite(k).oamindex())[64].charnum = -84;
   } else {
     GenericSmushedSpriteDraw(k);
   }
@@ -2589,7 +2591,7 @@ void GenericGFXRtDraw4Tiles8x8Square_Entry1(uint8 k, uint8 a, uint8 j) {  // 019
   uint8 r4; r4 = 3;
   do {
     uint8 v4; v4 = r4;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v3);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v3);
     oam[64].xpos = kGenericSpriteOAMData_XDisp[r4] + drt.x;
     oam[64].ypos = kGenericSpriteOAMData_YDisp[v4] + drt.y;
     oam[64].charnum = *((uint8 *)kGenericSpriteOAMData_Tiles + (uint8)(r4 + r2));
@@ -2612,7 +2614,7 @@ void GenericGFXRtDraw2Tiles16x16sStacked_Sub(uint8 k) {  // 019d67
       v2 += (v3 >= 0xF) + 4;
     uint8 v4; v4 = v2;
     uint8 v5; v5 = kGenericSpriteOAMData_TilesOffset[Sprite(k).spriteid()] + 2 * Sprite(k).table1602();
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v2);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v2);
     oam[64].charnum = *((uint8 *)kGenericSpriteOAMData_Tiles + v5);
     oam[65].charnum = *((uint8 *)kGenericSpriteOAMData_Tiles + v5 + 1);
     uint8 v7; v7 = sprites.current_slotid();
@@ -2626,7 +2628,7 @@ void GenericGFXRtDraw2Tiles16x16sStacked_Sub(uint8 k) {  // 019d67
 
 void GenericGFXRtDraw2Tiles16x16sStacked_019DA9(uint8 k, uint8 j, uint8 r0) {  // 019da9
   uint8 v2; v2 = r0;
-  OamEnt *oam; oam = get_OamEnt(oam_buf, j);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), j);
   oam[64].xpos = r0;
   oam[65].xpos = v2;
   uint8 v4; v4 = sprites.tile_priority() | Sprite(k).table15f6();
@@ -2648,7 +2650,7 @@ void GenericGFXRtDraw2Tiles16x16sStacked_UpsideDown(uint8 k) {  // 019dd9
     return;
   uint8 r2; r2 = Sprite(k).table157c();
   uint8 v2; v2 = kGenericSpriteOAMData_TilesOffset[Sprite(k).spriteid()] + 2 * Sprite(k).table1602();
-  OamEnt *oam; oam = get_OamEnt(oam_buf, (uint8)(drt.idx + 8));
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), (uint8)(drt.idx + 8));
   oam[65].charnum = *((uint8 *)kGenericSpriteOAMData_Tiles + v2);
   oam[64].charnum = *((uint8 *)kGenericSpriteOAMData_Tiles + v2 + 1);
   uint8 v4; v4 = sprites.current_slotid();
@@ -2676,7 +2678,7 @@ void DrawWingTiles_019E37(uint8 k, uint8 r2) {  // 019e37
     uint8 v1; v1 = Sprite(k).oamindex();
     uint8 v2; v2 = r2 + 2 * Sprite(k).table157c();
     uint16 t; t = xpos + PAIR16(kDrawWingTiles_XDispHi[v2], kDrawWingTiles_XDispLo[v2]);
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
     uint16 t2 = t - mirror.current_layer1_xpos();
     oam[64].xpos = t2;
     if (t2 < 256) {
@@ -2723,7 +2725,7 @@ void GenericGFXRtDraw1Tile16x16_019F0F(uint8 k, uint8 r4) {  // 019f0f
     return;
   uint8 r2; r2 = Sprite(k).table157c();
   uint8 v1; v1 = Sprite(k).oamindex();
-  OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
   uint8 fixt = Sprite(k).spriteid();
   fixt = (fixt >= 84) ? 0 : fixt;
   oam[64].charnum =
@@ -2771,7 +2773,7 @@ LABEL_9:
       goto LABEL_9;
     HandleHeldPBalloonAndInLakituCloudMovement(k);
     SprStatus0B_Carried_01A0B1(k);
-    get_OamEnt(oam_buf, Sprite(k).oamindex())[64].ypos = -16;
+    get_OamEnt(oam_state.buf(), Sprite(k).oamindex())[64].ypos = -16;
     return;
   }
   HandleNormalSpriteLevelCollision(k);
@@ -2912,7 +2914,7 @@ LABEL_20:
         SprStatus02_Dead_SetNorSprStatus04(k);
       } else {
         GenericSmushedSpriteDraw(k);
-        OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+        OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
         oam[64].flags &= ~1;
       }
       return;
@@ -2921,7 +2923,7 @@ LABEL_20:
     GenericGFXRtDraw1Tile16x16(k);
     v2 = 66;
 LABEL_30:
-    get_OamEnt(oam_buf, Sprite(k).oamindex())[64].charnum = v2;
+    get_OamEnt(oam_state.buf(), Sprite(k).oamindex())[64].charnum = v2;
     return;
   case 0x2F: Spr02F_PortableSpringboard_01E6F0(k); return;
   case 0xD:
@@ -2932,7 +2934,7 @@ LABEL_30:
   if (v1 != 45) {
     if (v1 == 0x85) {
       GenericGFXRtDraw1Tile16x16(k);
-      get_OamEnt(oam_buf, Sprite(k).oamindex())[64].charnum = 71;
+      get_OamEnt(oam_state.buf(), Sprite(k).oamindex())[64].charnum = 71;
       return;
     }
     goto LABEL_20;
@@ -2994,7 +2996,7 @@ void ProcessStunnedNormalSprite_StunnedBabyYoshi_01A2B5(uint8 k) {  // 01a2b5
   Sprite(k).table15f6() = v2 & 0xFE;
   Sprite(k).table1602() = 12;
   --Sprite(k).table160e();
-  growing_yoshi_timer = 64;
+  extra_state.growing_yoshi_timer_ref() = 64;
 }
 
 void ProcessStunnedNormalSprite_StunnedBabyYoshi_01A2F4(uint8 k) {  // 01a2f4
@@ -3052,7 +3054,7 @@ GetDrawInfoRes GetDrawInfo_Bank01_ReturnsTwice(uint8 k) {  // 01a365
 }
 
 void GenericGFXRtMoveTileOffscreenVertically(uint8 k, uint8 j) {  // 01a3df
-  OamEnt *oam; oam = get_OamEnt(oam_buf, (uint8)(4 * j));
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), (uint8)(4 * j));
   uint8 v2; v2 = Sprite(k).yoffscreen_flag();
   if (v2 & 1) {
     sprites.oamtile_size_buffer()[j + 64] = 1;
@@ -3755,7 +3757,7 @@ void Spr083_LeftFlyingBlock(uint8 k) {  // 01ad6e
       Sprite(k).oamindex() = 4;
   }
   GenericGFXRtDraw1Tile16x16(k);
-  OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
   --oam[64].ypos;
   Sprite(k).table1528() = 0;
   if (!Sprite(k).table00c2()) {
@@ -3807,7 +3809,7 @@ void Spr083_LeftFlyingBlock(uint8 k) {  // 01ad6e
     v6 = v12;
   }
   uint8 r0; r0 = kSpr083_LeftFlyingBlock_DATA_01AE7F[v6 >> 1];
-  OamEnt *v10 = get_OamEnt(oam_buf, Sprite(k).oamindex());
+  OamEnt *v10 = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
   v10[64].ypos -= r0;
   v10[64].charnum = Sprite(k).table00c2() ? 46 : 42;
 }
@@ -3897,7 +3899,7 @@ void Spr026_Thwomp_Draw(uint8 k) {  // 01af54
   if (r2)
     v2 = 4;
   do {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
     oam[64].xpos = kSpr026_Thwomp_XDisp[v2] + drt.x;
     oam[64].ypos = kSpr026_Thwomp_YDisp[v2] + drt.y;
     oam[64].flags = sprites.tile_priority() | kSpr026_Thwomp_Prop[v2];
@@ -4192,7 +4194,7 @@ void NormalSpritePlatformDraw(uint8 k) {  // 01b2d1
     uint8 r0; r0 = Sprite(k).spriteid() == 94;
     uint8 v1; v1 = drt.idx;
     int8 v2; v2 = Sprite(k).ypos_lo() - mirror.current_layer1_ypos();
-    OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
     oam[64].ypos = v2;
     oam[66].ypos = v2;
     oam[68].ypos = v2;
@@ -4220,7 +4222,7 @@ void NormalSpritePlatformDraw(uint8 k) {  // 01b2d1
     int8 v7; v7 = Sprite(sprites.current_slotid()).xpos_lo() - mirror.current_layer1_xpos();
     uint8 v8; v8 = v17;
     do {
-      OamEnt *v9 = get_OamEnt(oam_buf, v1);
+      OamEnt *v9 = get_OamEnt(oam_state.buf(), v1);
       v9[64].xpos = v7;
       int8 v18; v18 = v7 + 8;
       v9[64].charnum = kNormalSpritePlatformGFXRt_DiagPlatTiles[v8];
@@ -4236,11 +4238,11 @@ void NormalSpritePlatformDraw(uint8 k) {  // 01b2d1
     uint8 v12; v12 = Sprite(sprites.current_slotid()).oamindex();
     if (!r0) {
       if (Sprite(sprites.current_slotid()).spriteid() >= 0x5B) {
-        OamEnt *v14 = get_OamEnt(oam_buf, v12);
+        OamEnt *v14 = get_OamEnt(oam_state.buf(), v12);
         v14[68].charnum = -53;
         v14[67].charnum = -28;
       } else {
-        OamEnt *v13; v13 = get_OamEnt(oam_buf, v12);
+        OamEnt *v13; v13 = get_OamEnt(oam_state.buf(), v12);
         v13[68].charnum = -123;
         v13[67].charnum = -120;
       }
@@ -4261,7 +4263,7 @@ void NormalSpritePlatformGFXRt_DrawFlatPlatform(uint8 k) {  // 01b2df
     return;
   uint8 r1; r1 = Sprite(k).table1602();
   int8 v2; v2 = Sprite(k).ypos_lo() - mirror.current_layer1_ypos();
-  OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
   oam[64].ypos = v2;
   oam[65].ypos = v2;
   oam[66].ypos = v2;
@@ -4465,7 +4467,7 @@ void SprXXX_BuoyantPlatformsAndMine_SpikeBallDraw(uint8 k) {  // 01b666
   if ((drt = GetDrawInfo_Bank01_ReturnsTwice(k)).idx == 0xff)
     return;
   for (uint8 i = 3; (i & 0x80) == 0; --i) {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
     oam[64].xpos = kSprXXX_BuoyantPlatformsAndMine_SpikeBallXDisp[i] + drt.x;
     oam[64].ypos = kSprXXX_BuoyantPlatformsAndMine_SpikeBallYDisp[i] + drt.y;
     oam[64].charnum = ((uint8)((counters.local_frames() >> 2) & 4) >> 1) - 86;
@@ -4520,7 +4522,7 @@ uint16 SprXXX_TurnBlockBridge_Draw(uint8 k) {  // 01b710
   arr[v1] = v2;
   arr[v1 + 1] = v2 >> 1;
   int8 v3; v3 = Sprite(k).ypos_lo() - mirror.current_layer1_ypos();
-  OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
   oam[68].ypos = v3;
   oam[66].ypos = v3 - arr[2];
   oam[67].ypos = v3 - arr[3];
@@ -4561,7 +4563,7 @@ void FinishOAMWrite(uint8 k, uint8 j, uint8 a) {  // 01b7bb
     if ((r11 & 0x80) != 0)
       v5 = sprites.oamtile_size_buffer()[v4 + 64] & 2;
     sprites.oamtile_size_buffer()[v4 + 64] = v5;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v3);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v3);
     uint16 r4w = r2w + (int8)(oam[64].xpos - r7);
     if (FinishOAMWrite_01B844(r4w))
       sprites.oamtile_size_buffer()[(v3 >> 2) + 64] |= 1;
@@ -4760,7 +4762,7 @@ void Spr054_ClimbingNetDoor(uint8 k) {  // 01bacd
     uint8 v3; v3 = r2;
     uint8 r6; r6 = kSpr054_ClimbingNetDoor_AnimationFrame[r2];
     int8 v4; v4 = kSpr054_ClimbingNetDoor_XDisp[r2] + r0;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, 0x30);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), 0x30);
     oam[64].xpos = v4;
     oam[65].xpos = v4;
     oam[66].xpos = v4;
@@ -4791,7 +4793,7 @@ void Spr054_ClimbingNetDoor(uint8 k) {  // 01bacd
     uint8 n = 8;
     uint8 v9; v9 = 9 * r6;
     do {
-      get_OamEnt(oam_buf, v2)[64].charnum = kSpr054_ClimbingNetDoor_Tiles[v9];
+      get_OamEnt(oam_state.buf(), v2)[64].charnum = kSpr054_ClimbingNetDoor_Tiles[v9];
       v2 += 4;
       ++v9;
     } while ((--n & 0x80) == 0);
@@ -4802,7 +4804,7 @@ void Spr054_ClimbingNetDoor(uint8 k) {  // 01bacd
         v12 = sprites.tile_priority() | 0x49;
       if (!i || i == 3 || i == 6)
         v12 |= 0x80;
-      get_OamEnt(oam_buf, v10)[64].flags = v12;
+      get_OamEnt(oam_state.buf(), v10)[64].flags = v12;
       v10 += 4;
     }
     uint8 v13; v13 = r6;
@@ -4876,7 +4878,7 @@ void Spr020_Magic_Draw(uint8 k) {  // 01bcf0
   uint8 r2; r2 = (r3 + 12) & 0xF;
   drt.y -= 4;
   drt.x -= 4;
-  OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
   oam[64].ypos = kSpr020_Magic_Disp[(r3 + 12) & 0xF] + drt.y;
   oam[64].xpos = kSpr020_Magic_Disp[r3] + drt.x;
   r2 = (r2 + 5) & 0xF;
@@ -4996,7 +4998,7 @@ void Spr01F_MagiKoopa_BE86(uint8 k, uint8 a) {  // 01be86
   Sprite(k).table1602() = kSpr01F_MagiKoopa_DATA_01BE69[a >> 6] | ((Sprite(k).decrementing_table1540() & 8) != 0);
   GenericGFXRtDraw2Tiles16x16sStacked_Sub(k);
   if ((uint8)(Sprite(k).table1602() - 2) >= 2 && (Sprite(k).table1602() - 2) & 1) {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
     ++oam[64].ypos;
     k = sprites.current_slotid();
   }
@@ -5004,7 +5006,7 @@ void Spr01F_MagiKoopa_BE86(uint8 k, uint8 a) {  // 01be86
     SpawnSparklesSpriteEntry(k);
   if (Sprite(k).table1602() >= 4) {
     uint8 v3; v3 = Sprite(k).oamindex();
-    OamEnt *v4 = get_OamEnt(oam_buf, v3);
+    OamEnt *v4 = get_OamEnt(oam_state.buf(), v3);
     v4[66].xpos = kSpr01F_MagiKoopa_WandXDisp[Sprite(k).table157c()] + Sprite(k).xpos_lo() - mirror.current_layer1_xpos();
     v4[66].ypos = Sprite(k).ypos_lo() - mirror.current_layer1_ypos() + 16;
     int8 v5; v5 = 0;
@@ -5190,7 +5192,7 @@ void Spr07B_GoalTape_Draw(uint8 k) {  // 01c12d
     if ((drt = GetDrawInfo_Bank01_ReturnsTwice(k)).idx == 0xff)
       return;
     int8 v2; v2 = drt.x - 8;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
     oam[64].xpos = drt.x - 8;
     v2 += 8;
     oam[65].xpos = v2;
@@ -5217,7 +5219,7 @@ void Spr079_VineHead(uint8 k) {  // 01c183
   int8 v1; v1 = -84;
   if ((counters.local_frames() & 8) != 0)
     v1 = -82;
-  get_OamEnt(oam_buf, Sprite(k).oamindex())[64].charnum = v1;
+  get_OamEnt(oam_state.buf(), Sprite(k).oamindex())[64].charnum = v1;
   sprites.tile_priority() = v2;
   if (!game_flags.sprites_locked()) {
     Sprite(k).yspeed() = -16;
@@ -5334,7 +5336,7 @@ void SprXXX_PowerUps_FireFlowerEntry(uint8 k) {  // 01c349
 void SprXXX_PowerUps_StarEntry(uint8 k) {  // 01c353
   if (Sprite(k).table160e()) {
     GenericGFXRtDraw1Tile16x16(k);
-    OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
     oam[64].charnum = 0x80;
     oam[64].flags = sprites.tile_priority() | kSprXXX_PowerUps_EatenBerryGfxProp[yoshi.berry_being_eaten()];
     return;
@@ -5564,7 +5566,7 @@ void PowerUpAndItemDraw(uint8 k) {  // 01c61a
   } else {
     if (Sprite(k).spriteid() == 118)
       r10 = kPowerUpAndItemGFXRt_StarPalValues[(counters.global_frames() >> 1) & 3];
-    OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
     oam[64].xpos = drt.x;
     oam[64].ypos = drt.y - 1;
     int8 v3; v3 = 0;
@@ -5582,7 +5584,7 @@ void PowerUpAndItemGFXRt_DrawCoinSprite(uint8 k) {  // 01c645
 
   if ((drt = GetDrawInfo_Bank01_ReturnsTwice(k)).idx == 0xff)
     return;
-  OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
   oam[64].xpos = drt.x;
   oam[64].ypos = drt.y;
   oam[64].charnum = -24;
@@ -5591,7 +5593,7 @@ void PowerUpAndItemGFXRt_DrawCoinSprite(uint8 k) {  // 01c645
     uint8 ka = k;
     uint8 v4; v4 = ((uint8)(counters.local_frames() + k) >> 2) & 3;
     int8 v5; v5 = drt.x + 4;
-    OamEnt *v6 = get_OamEnt(oam_buf, drt.idx);
+    OamEnt *v6 = get_OamEnt(oam_state.buf(), drt.idx);
     v6[64].xpos = drt.x + 4;
     v6[65].xpos = v5;
     v6[65].ypos = drt.y + 8;
@@ -5670,7 +5672,7 @@ void Spr05F_BrownChainedPlatform(uint8 k) {  // 01c773
   Sprite(k).table151c() = v24;
   sprites.position_disp() = pt.x - Sprite(k).table00c2();
   Sprite(k).table00c2() = pt.x;
-  OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
   oam[64].ypos = pt.y - mirror.current_layer1_ypos() - 8;
   oam[64].xpos = pt.x - mirror.current_layer1_xpos() - 8;
   oam[64].charnum = -94;
@@ -5695,7 +5697,7 @@ void Spr05F_BrownChainedPlatform(uint8 k) {  // 01c773
   uint16 r8w = r4w;
   uint8 v8; v8 = Sprite(k).oamindex() + 4;
   uint8 r10; r10 = ctpa.temp14b2 - mirror.current_layer1_ypos() - 8;
-  OamEnt *v9 = get_OamEnt(oam_buf, v8);
+  OamEnt *v9 = get_OamEnt(oam_state.buf(), v8);
   v9[64].ypos = ctpa.temp14b2 - mirror.current_layer1_ypos() - 8;
   uint8 r11; r11 = ctpa.temp14b0 - mirror.current_layer1_xpos() - 8;
   v9[64].xpos = r11;
@@ -5703,7 +5705,7 @@ void Spr05F_BrownChainedPlatform(uint8 k) {  // 01c773
   v9[64].flags = 49;
   for (int8 i = 3; i >= 0; --i) {
     v8 += 4;
-    OamEnt *v12 = get_OamEnt(oam_buf, v8);
+    OamEnt *v12 = get_OamEnt(oam_state.buf(), v8);
     if (r0)
       v12[64].ypos = r10 - (r6 >> 8);
     else
@@ -5720,7 +5722,7 @@ void Spr05F_BrownChainedPlatform(uint8 k) {  // 01c773
   for (uint8 j = 3; (j & 0x80) == 0; --j) {
 //    r2 = j;
     v8 += 4;
-    OamEnt *v14 = get_OamEnt(oam_buf, v8);
+    OamEnt *v14 = get_OamEnt(oam_state.buf(), v8);
     v14[64].ypos = pt.y - mirror.current_layer1_ypos() - 16;
     v14[64].xpos = kSpr05F_BrownChainedPlatform_PlatformXDisp[j] + pt.x - mirror.current_layer1_xpos();
     v14[64].charnum = kSpr05F_BrownChainedPlatform_PlatformTiles[j];
@@ -5730,14 +5732,14 @@ void Spr05F_BrownChainedPlatform(uint8 k) {  // 01c773
   uint16 r0w = ctpa.temp14b2 - 8;
   r2w = ctpa.temp14b0 - 8;
   uint8 v15; v15 = Sprite(sprites.current_slotid()).oamindex();
-  OamEnt *v16 = get_OamEnt(oam_buf, v15);
+  OamEnt *v16 = get_OamEnt(oam_state.buf(), v15);
   uint8 ypos; ypos = v16[65].ypos;
   uint8 xpos; xpos = v16[65].xpos;
   PointU16 pt2;
   do {
     sprites.oamtile_size_buffer()[(v15 >> 2) + 64] = 2;
     int8 v17; v17 = 0;
-    OamEnt *v18; v18 = get_OamEnt(oam_buf, v15);
+    OamEnt *v18; v18 = get_OamEnt(oam_state.buf(), v15);
     int8 v19; v19 = v18[64].xpos - xpos;
     uint16 r4w = r2w + (int8)v19;
     if (FinishOAMWrite_01B844(r4w) & 1)
@@ -5753,7 +5755,7 @@ void Spr05F_BrownChainedPlatform(uint8 k) {  // 01c773
     v15 += 4;
   } while ((--R8 & 0x80) == 0);
   uint8 v22; v22 = sprites.current_slotid();
-  get_OamEnt(oam_buf, Sprite(sprites.current_slotid()).oamindex())[65].ypos = -16;
+  get_OamEnt(oam_state.buf(), Sprite(sprites.current_slotid()).oamindex())[65].ypos = -16;
   if (!game_flags.sprites_locked()) {
     Spr05F_BrownChainedPlatform_UpdateAngle(v22);
     sub_1C9EC(v22, pt2);
@@ -6468,7 +6470,7 @@ void Spr034_LudwigFireball(uint8 k) {  // 01d44e
     v9 = v4;
     int8 v8; v8 = v4;
     uint8 v5; v5 = r2 + v4;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v3);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v3);
     oam[64].xpos = kSpr034_LudwigFireball_XDisp[v5] + drt.x;
     uint8 v7; v7 = ((counters.local_frames() & 2) != 0) ? 0x80 : 0;
     oam[64].flags = kSpr034_LudwigFireball_Prop[v5] | v7;
@@ -6875,7 +6877,7 @@ void Spr0B4_NonLineGuideGrinder_Draw(uint8 k) {  // 01dba2
   if ((drt = GetDrawInfo_Bank01_ReturnsTwice(k)).idx == 0xff)
     return;
   for (uint8 i = 3; (i & 0x80) == 0; --i) {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
     oam[64].xpos = kSpr0B4_NonLineGuideGrinder_XDisp[i] + drt.x;
     oam[64].ypos = kSpr0B4_NonLineGuideGrinder_YDisp[i] + drt.y;
     oam[64].charnum = counters.local_frames() & 2 | 0x6C;
@@ -6887,7 +6889,7 @@ void Spr0B4_NonLineGuideGrinder_Draw(uint8 k) {  // 01dba2
 
 void SprXXX_LineGuided_01DBD4(uint8 k) {  // 01dbd4
   GenericGFXRtDraw1Tile16x16(k);
-  OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
   oam[64].xpos -= 8;
   oam[64].ypos -= 8;
   bool v2; v2 = (counters.local_frames() & 4) != 0;
@@ -6902,7 +6904,7 @@ void SprXXX_LineGuided_01DC0B(uint8 k) {  // 01dc0b
   if ((drt = GetDrawInfo_Bank01_ReturnsTwice(k)).idx == 0xff)
     return;
   for (uint8 i = 3; (i & 0x80) == 0; --i) {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
     oam[64].xpos = kSprXXX_LineGuided_DATA_01DC3B[i] + drt.x;
     oam[64].ypos = kSprXXX_LineGuided_DATA_01DC3F[i] + drt.y;
     oam[64].charnum = counters.local_frames() & 2 | 0x6C;
@@ -6926,7 +6928,7 @@ void SprXXX_LineGuided_01DC54(uint8 k) {  // 01dc54
   uint8 v2; v2 = Sprite(k).oamindex();
   uint8 v3; v3 = 0;
   do {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v2);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v2);
     oam[64].xpos = drt.x;
     uint8 v5; v5 = drt.y;
     oam[64].ypos = drt.y;
@@ -6935,7 +6937,7 @@ void SprXXX_LineGuided_01DC54(uint8 k) {  // 01dc54
     oam[64].flags = v3 ? 49 : 55;
     v2 += 4;
   } while (++v3 != r3);
-  get_OamEnt(oam_buf, v2)[63].charnum = -34;
+  get_OamEnt(oam_state.buf(), v2)[63].charnum = -34;
   uint8 v8; v8 = (sprites.current_slotid() >= 6 && sprites.sprite_memory_setting()) ? 8 : 4;
   FinishOAMWrite(sprites.current_slotid(), 2, v8);
 }
@@ -7013,7 +7015,7 @@ void Spr082_BonusGame_01DF19(uint8 k) {  // 01df19
   uint8 r0; r0 = kSpr082_BonusGame_DATA_01DF10[Sprite(k).decrementing_table1540() >> 1];
   uint8 v1; v1 = Sprite(k).oamindex();
   int8 v2; v2 = Sprite(k).xpos_lo() - mirror.current_layer1_xpos();
-  OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
   oam[68].xpos = v2;
   oam[64].xpos = v2;
   oam[66].xpos = v2;
@@ -7153,7 +7155,7 @@ void Spr033_Podoboo(uint8 k) {  // 01e093
       GenericGFXRtDraw1Tile16x16(k);
       uint8 v6; v6 = Sprite(k).oamindex();
       uint8 v7; v7 = ((uint8)(sprites.current_slotid() + ((uint8)(counters.local_frames() & 0xC) >> 1)) >> 1) & 3;
-      OamEnt *oam; oam = get_OamEnt(oam_buf, v6);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v6);
       oam[64].charnum = kSpr033_Podoboo_BowserFlameTiles[v7];
       oam[64].flags = sprites.tile_priority() | kSpr033_Podoboo_BowserFlameProp[v7];
     } else {
@@ -7213,7 +7215,7 @@ void Spr00E_Keyhole(uint8 k) {  // 01e1c8
 LABEL_15:
   if ((drt = GetDrawInfo_Bank01_ReturnsTwice(k)).idx == 0xff)
     return;
-  OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
   oam[64].xpos = drt.x;
   oam[65].xpos = drt.x;
   oam[64].ypos = drt.y;
@@ -7450,7 +7452,7 @@ LABEL_46:;
   if (v1 >= 0x10 && v1 < 0xF0)
     v2 = 46;
   uint8 v3; v3 = Sprite(k).oamindex();
-  OamEnt *oam; oam = get_OamEnt(oam_buf, v3);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v3);
   oam[64].charnum = v2;
   Sprite(k).oamindex() = v3 + 4;
   oam[65].xpos = kSpr030_ThrowingDryBones_DATA_01E43C[Sprite(k).table157c()] + oam[64].xpos;
@@ -7565,7 +7567,7 @@ void GenericSmushedSpriteDraw(uint8 k) {  // 01e700
     return;
   if (!CheckIfNormalSpriteOffScreen(k)) {
     uint8 v2; v2 = drt.x;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, drt.idx);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), drt.idx);
     oam[64].xpos = drt.x;
     oam[65].xpos = v2 + 8;
     int8 v4; v4 = drt.y + 8;
@@ -7681,7 +7683,7 @@ void Spr087_LakituCloud_Draw(uint8 k) {  // 01e8ca
     uint8 r3; r3 = 3;
     do {
       uint8 v2; v2 = r2 + r3;
-      OamEnt *oam; oam = get_OamEnt(oam_buf, oam_idxs[r3]);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), oam_idxs[r3]);
       oam[64].xpos = temp14b0 + kSpr087_LakituCloud_XDisp[(uint8)(r2 + r3)];
       oam[64].ypos = temp14b2 + kSpr087_LakituCloud_YDisp[v2];
       uint8 v4; v4 = sprites.current_slotid();
@@ -7697,7 +7699,7 @@ void Spr087_LakituCloud_Draw(uint8 k) {  // 01e8ca
     Sprite(v6).oamindex() = misc.scratch7e18b6();
     FinishOAMWrite(v6, 2, 1);
     if (!Sprite(v6).xoffscreen_flag()) {
-      OamEnt *v7 = get_OamEnt(oam_buf, 0);
+      OamEnt *v7 = get_OamEnt(oam_state.buf(), 0);
       v7[2].xpos = temp14b0 + 4;
       v7[2].ypos = temp14b2 + 7;
       v7[2].charnum = 77;
@@ -7778,7 +7780,7 @@ void PlayerGFXRt_01EA70() {  // 01ea70
 void PlayerGFXRt_01EA8F(uint8 k) {  // 01ea8f
   uint8 v1, v2;
 
-  if (misc.currently_active_boss_end_cutscene() | growing_yoshi_timer)
+  if (misc.currently_active_boss_end_cutscene() | extra_state.growing_yoshi_timer_ref())
     goto LABEL_35;
   yoshi.ducking_flag() = 0;
   if (Sprite(k).table00c2() < 2) {
@@ -7860,7 +7862,7 @@ void Spr035_Yoshi(uint8 k) {  // 01ebca
   game_flags.display_yoshis_wings() = yoshi.yoshi_has_wings();
   yoshi.yoshi_has_wings() = 0;
   yoshi.stomp_ground_flag() = 0;
-  unusedram_7e191b = 0;
+  extra_state.unusedram_7e191b_ref() = 0;
   if (Sprite(k).current_status() != 8) {
     yoshi.carry_over_levels_flag() = 0;
     Spr035_Yoshi_HandleOffYoshi(k);
@@ -7870,15 +7872,15 @@ void Spr035_Yoshi(uint8 k) {  // 01ebca
   if (!player.riding_yoshi_flag()) {
     SubOffscreen_Bank01_Entry1(k);
     if (!Sprite(k).current_status()) {
-      if (!in_yoshi_wings_bonus_area)
+      if (!extra_state.in_yoshi_wings_bonus_area_ref())
         yoshi.carry_over_levels_flag() = 0;
       return;
     }
   }
   if ((!player.riding_yoshi_flag() || !yoshi.in_pipe()) && !yoshi.egg_lay_timer()) {
-    uint8 v1; v1 = growing_yoshi_timer;
-    if (growing_yoshi_timer) {
-      --growing_yoshi_timer;
+    uint8 v1; v1 = extra_state.growing_yoshi_timer_ref();
+    if (extra_state.growing_yoshi_timer_ref()) {
+      --extra_state.growing_yoshi_timer_ref();
       game_flags.sprites_locked() = v1;
       player.freeze_player_flag() = v1;
       if (v1 == 1) {
@@ -8009,10 +8011,10 @@ void Spr035_Yoshi_HandleOffYoshi(uint8 k) {  // 01ee61
   if (yoshi.in_pipe() == 2)
     Sprite(k).table1602() = 3;
   uint8 r14; r14 = Spr035_Yoshi_01EF18(k);
-  OamEnt *oam; oam = get_OamEnt(oam_buf, r14);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), r14);
   uint16 r0w = oam[64].charnum;
   oam[64].charnum = 6;
-  OamEnt *v2 = get_OamEnt(oam_buf, Sprite(k).oamindex());
+  OamEnt *v2 = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
   uint16 r2w = v2[64].charnum;
   v2[64].charnum = 8;
   *(uint16 *)&graphics.dynamic_sprite_pointers_top_lo()[6] = 32 * r0w + 0x8500;
@@ -8058,7 +8060,7 @@ uint8 Spr035_Yoshi_01EF18(uint8 k) {  // 01ef18
     Sprite(k).oamindex() = 4;
   uint8 r14; r14 = Sprite(k).oamindex();
   GenericGFXRtDraw1Tile16x16(k);
-  OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
   oam[64].ypos += kSpr035_Yoshi_YoshiHeadYDisp[misc.scratch7e185e()];
   Sprite(k).oamindex() = v15 + 4;
   SetSprXPos(k, old_x);
@@ -8068,18 +8070,18 @@ uint8 Spr035_Yoshi_01EF18(uint8 k) {  // 01ef18
   SetSprYPos(k, old_y);
   uint8 v7; v7 = r14;
   if ((r15 & 0x80) != 0)
-    get_OamEnt(oam_buf, r14)[64].ypos = -16;
+    get_OamEnt(oam_state.buf(), r14)[64].ypos = -16;
   uint8 v8; v8 = Sprite(k).table00c2();
   if (!v8) {
     if ((counters.local_frames() & 0x30) == 0) {
       v9 = 42;
 LABEL_23:
-      get_OamEnt(oam_buf, v7)[64].charnum = v9;
+      get_OamEnt(oam_state.buf(), v7)[64].charnum = v9;
       goto LABEL_24;
     }
 LABEL_17:
-    if (Sprite(k).table1594() == 3 || Sprite(k).table151c() && get_OamEnt(oam_buf, v7)[64].charnum != 36)
-      get_OamEnt(oam_buf, v7)[64].charnum = 42;
+    if (Sprite(k).table1594() == 3 || Sprite(k).table151c() && get_OamEnt(oam_state.buf(), v7)[64].charnum != 36)
+      get_OamEnt(oam_state.buf(), v7)[64].charnum = 42;
     if (timers.yoshi_tongue_init())
       goto LABEL_22;
     goto LABEL_24;
@@ -8118,7 +8120,7 @@ LABEL_33:
     goto LABEL_33;
   }
 LABEL_34:
-  get_OamEnt(oam_buf, r14)[64].charnum = v11;
+  get_OamEnt(oam_state.buf(), r14)[64].charnum = v11;
   if (v10 < 0xF && v10 >= 5) {
     uint8 v12; v12 = v10 - 5;
     if (Sprite(k).table157c())
@@ -8129,11 +8131,11 @@ LABEL_34:
     if (!CheckIfNormalSpriteOffScreen(k)) {
       uint8 r0; r0 = Sprite(k).xpos_lo() - mirror.current_layer1_xpos();
       uint8 r1; r1 = Sprite(k).ypos_lo() - mirror.current_layer1_ypos();
-      OamEnt *v14 = get_OamEnt(oam_buf, 0);
+      OamEnt *v14 = get_OamEnt(oam_state.buf(), 0);
       v14[64].xpos = kSpr035_Yoshi_YoshiThroatXDisp[r2] + r0;
       v14[64].ypos = kSpr035_Yoshi_YoshiThroatYDisp[r2] + r1;
       v14[64].charnum = 63;
-      v14[64].flags = get_OamEnt(oam_buf, Sprite(k).oamindex())[64].flags | 1;
+      v14[64].flags = get_OamEnt(oam_state.buf(), Sprite(k).oamindex())[64].flags | 1;
       sprites.oamtile_size_buffer()[64] = 0;
     }
   }
@@ -8194,7 +8196,7 @@ void Spr035_Yoshi_MouthState03_Spitting(uint8 k) {  // 01f12e
 }
 
 void Spr035_Yoshi_MouthState00(uint8 k) {  // 01f14b
-  if (in_yoshi_wings_bonus_area)
+  if (extra_state.in_yoshi_wings_bonus_area_ref())
     yoshi.yoshi_has_wings() = 2;
   if (yoshi.swallow_timer()) {
     uint8 v1; v1 = Sprite(k).table160e();
@@ -8371,7 +8373,7 @@ uint8 Spr035_Yoshi_01F3FE(uint8 k) {  // 01f3fe
   uint8 n = 4;
   uint8 v3; v3 = 12;
   do {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v3);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v3);
     oam->xpos = r0;
     uint16 t; t = r5 + r0;
     r0 = t;
@@ -8530,7 +8532,7 @@ LABEL_9:
 }
 
 void Spr035_Yoshi_01F6CD(uint8 j) {  // 01f6cd
-  unusedram_7e14aa = 64;
+  extra_state.unusedram_7e14aa_ref() = 64;
   yoshi.yoshi_has_wings() = 2;
   Sprite(j).current_status() = 0;
 }
@@ -8555,7 +8557,7 @@ void Spr02C_YoshiEgg(uint8 k) {  // 01f764
       }
     }
     GenericGFXRtDraw1Tile16x16(k);
-    get_OamEnt(oam_buf, Sprite(k).oamindex())[64].charnum = 0;
+    get_OamEnt(oam_state.buf(), Sprite(k).oamindex())[64].charnum = 0;
   } else {
     uint8 v2; v2 = Sprite(k).decrementing_table1540();
     if (v2) {
@@ -8564,7 +8566,7 @@ void Spr02C_YoshiEgg(uint8 k) {  // 01f764
       uint8 v7; v7 = kSpr02C_YoshiEgg_DATA_01F75C[v3];
       GenericGFXRtDraw1Tile16x16(k);
       uint8 v4; v4 = Sprite(k).oamindex();
-      OamEnt *oam; oam = get_OamEnt(oam_buf, v4);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v4);
       oam[64].flags = v7 | oam[64].flags & 0xFE;
       oam[64].charnum = v8;
     } else {
@@ -8757,7 +8759,7 @@ LABEL_33:
     Sprite(k).table1602() = v14;
     GenericGFXRtDraw1Tile16x16(k);
     uint8 v15; v15 = Sprite(k).table1602();
-    OamEnt *oam; oam = get_OamEnt(oam_buf, Sprite(k).oamindex());
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), Sprite(k).oamindex());
     oam[64].charnum = kSprXXX_NonBossBoos_BooBlockTiles[v15];
     oam[64].flags = kSprXXX_NonBossBoos_BooBlockProp[v15] | oam[64].flags & 0xF1;
   } else {
@@ -8772,7 +8774,7 @@ void Spr0A7_IggyBall(uint8 k) {  // 01fa58
   uint8 r0; r0 = kSpr0A7_IggyBall_XFlip[Sprite(k).table157c()];
   uint8 v1; v1 = Sprite(k).oamindex();
   uint8 v2; v2 = (counters.local_frames() >> 2) & 3;
-  OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
   oam[64].charnum = kSpr0A7_IggyBall_Tiles[v2];
   oam[64].flags = r0 ^ kSpr0A7_IggyBall_Prop[v2];
   if (!game_flags.sprites_locked()) {
@@ -9010,7 +9012,7 @@ void Spr029_KoopaKid_IggyLarry_Draw(uint8 k, PointU16 pt) {  // 01febc
     uint8 v12; v12 = v8;
     if (r2)
       v8 += 48;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v2);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v2);
     oam[64].xpos = kSpr029_KoopaKid_IggyLarry_XDisp[v8] + pt.x - 8;
     oam[64].ypos = kSpr029_KoopaKid_IggyLarry_YDisp[v12] + pt.y + 96;
     uint8 v10; v10 = kSpr029_KoopaKid_IggyLarry_Tiles[v12];
@@ -9030,7 +9032,7 @@ void Spr029_KoopaKid_IggyLarry_Draw(uint8 k, PointU16 pt) {  // 01febc
 
 void Spr029_KoopaKid_IggyLarry_InShellDraw(uint8 k, PointU16 pt) {  // 01ff5b
   uint8 r13; r13 = *((uint8 *)kSpr029_KoopaKid_IggyLarry_TileSize + Sprite(k).table00c2() + 1);
-  OamEnt *oam; oam = get_OamEnt(oam_buf, 0x70);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), 0x70);
   oam[64].xpos = pt.x - 8;
   oam[64].ypos = pt.y + 96;
   uint8 v2; v2 = (counters.local_frames() >> 1) & 3;

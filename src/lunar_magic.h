@@ -122,6 +122,32 @@ struct LunarMagic_t {
     uint8* state_array() { return lm_state_array; }
     uint16& title_screen_var() { return lm_title_screen_var; }
     uint8& timer_var() { return lm_timer_var; }
+    uint8& f9() { return lunar_magic_F9; }
+    uint8& fa() { return lunar_magic_FA; }
+    uint8& fb() { return lunar_magic_FB; }
+    uint8& fc() { return lunar_magic_FC; }
+    uint8& fd() { return lunar_magic_FD; }
+    uint16& fe() { return lunar_magic_FE; }
+    uint8& smart_spawn_horiz_coll() { return smart_spawn_horiz_collision; }
+    uint8& smart_spawn_vert_coll() { return smart_spawn_vert_collision; }
+    uint16& min_y_spawn_offset() { return min_y_offset_from_screen_to_spawn; }
+    uint16& max_y_spawn_offset() { return max_y_offset_from_screen_to_spawn; }
+    uint8& extra_sprite_flags() { return extra_flags_for_sprites; }
+    uint8& extra_horiz_level_mode() { return extra_flags_and_horiz_level_mode; }
+    LongPtr* l1_screen_lo() { return L1_Screen_Lo; }
+    LongPtr* l2_screen_lo() { return L2_Screen_Lo; }
+    LongPtr* l1_screen_hi() { return L1_Screen_Hi; }
+    LongPtr* l2_screen_hi() { return L2_Screen_Hi; }
+    uint8* l1_screen_8bit_lo() { return L1_Screen_8bit_Lo; }
+    uint8* l1_screen_8bit_hi() { return L1_Screen_8bit_Hi; }
+    ExAnimationInfo& ex_anim_0() { return ex_anim_info_0; }
+    ExAnimationInfo& ex_anim_1() { return ex_anim_info_1; }
+    ExAnimationInfo& ex_anim_2() { return ex_anim_info_2; }
+    ExAnimationInfo& ex_anim_3() { return ex_anim_info_3; }
+    ExAnimationInfo& ex_anim_4() { return ex_anim_info_4; }
+    ExAnimationInfo& ex_anim_5() { return ex_anim_info_5; }
+    ExAnimationInfo& ex_anim_6() { return ex_anim_info_6; }
+    ExAnimationInfo& ex_anim_7() { return ex_anim_info_7; }
 };
 
 extern LunarMagic_t lm;

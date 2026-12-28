@@ -3,6 +3,7 @@
 #include "smw_rtl.h"
 #include "snes/snes.h"
 #include "snes/ppu.h"
+#include "oam_buffer.h"
 #include <string.h>
 
 namespace {
@@ -18,7 +19,7 @@ IRenderBackend* RenderManager::GetBackend() {
 }
 
 OamEnt* RenderManager::GetOamBuffer() {
-    return oam_buf;
+    return oam_state.buf();
 }
 
 void RenderManager::UploadOAM() {
@@ -28,7 +29,7 @@ void RenderManager::UploadOAM() {
     }
     memcpy(g_ppu->oam, g_ram + 0x200, kOamBufferSize);
     RtlPpuWrite(OAMADDH, 0x80);
-    RtlPpuWrite(OAMADDL, mirror_oamaddress_lo);
+    RtlPpuWrite(OAMADDL, oam_state.mirror_address_lo());
 }
 
 void RenderManager::DrawFrame() {

@@ -25,6 +25,8 @@
 #include "level.h"
 #include "overworld.h"
 #include "game_modes.h"
+#include "extra_state.h"
+#include "oam_buffer.h"
 
 
 #if 0
@@ -467,7 +469,7 @@ void sub_485A7() {  // 0485a7
   uint8 v1; v1 = 0;
   do {
     uint8 v2; v2 = r0;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
     oam->xpos = r0;
     r0 = v2 + 8;
     oam->ypos = r1;
@@ -563,7 +565,7 @@ void DrawOverworldPlayer() {  // 04862e
 void DrawOverworldPlayer_DrawHalo(uint16 k, uint16 r4, PointU8 pt) {  // 048789
   uint16 v1; v1 = swap16(r4);
   if (*(int16 *)(&player.current_character() + (v1 >> 1)) < 0) {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, k);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), k);
     oam[45].xpos = pt.x;
     oam[46].xpos = pt.x + 8;
     oam[45].ypos = pt.y - 7;
@@ -593,7 +595,7 @@ uint8 DrawOverworldPlayer_DrawCurrentPlayer(uint8 k_in, uint8 j, PointU8 pt, uin
     do {
       uint16 v12; v12 = v7;
       uint16 v8; v8 = v7 >> 1;
-      OamEnt *oam; oam = get_OamEnt(oam_buf, k);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), k);
       oam[39].xpos = pt.x + kOwPlayerAndYoshiXDisp[v8];
       oam[39].ypos = pt.y + kOwPlayerAndYoshiYDisp[v8];
       uint16 v10; v10 = v12;
@@ -623,7 +625,7 @@ uint8 DrawOverworldPlayer_DrawCurrentPlayer(uint8 k_in, uint8 j, PointU8 pt, uin
       v4 = r0w;
     }
     do {
-      OamEnt *v6 = get_OamEnt(oam_buf, k);
+      OamEnt *v6 = get_OamEnt(oam_state.buf(), k);
       v6[39].xpos = pt.x;
       v6[39].ypos = pt.y;
       *(uint16 *)&v6[39].charnum = r4w + kOwSpriteTilemap[v4 >> 1];
@@ -691,9 +693,9 @@ void GameMode0C_LoadOverworld_048E55() {  // 048e55
     } else {
       OverworldSprite(overworld.enter_level_flag() & 0x7F).table0df5() = 0;
       if ((misc.exit_level_action() & 0x80) == 0) {
-        owspr06_koopa_kid_activate_flag |= kOWSpr06_KoopaKid_DATA_04FB85[owspr06_koopa_kid_tile_index];
+        extra_state.owspr06_koopa_kid_activate_flag_ref() |= kOWSpr06_KoopaKid_DATA_04FB85[extra_state.owspr06_koopa_kid_tile_index_ref()];
       } else {
-        int v1; v1 = (uint8)(2 * owspr06_koopa_kid_tile_index) >> 1;
+        int v1; v1 = (uint8)(2 * extra_state.owspr06_koopa_kid_tile_index_ref()) >> 1;
         PointU16 *v2 = get_PointU16(overworld.players_pos(), player.current_characterx4());
         v2->x = kOw_KoopaKidTeleportXYPos_048E49[v1];
         v2->y = kOw_KoopaKidTeleportXYPos_048E49[v1 + 3];;
@@ -1063,7 +1065,7 @@ void OwProcess04_PlayerIsMoving() {  // 04945d
       OwProcess04_PlayerIsMoving_049831();
       return;
     }
-    copy_of_tile_player_is_standingd_on = overworld.tile_player_is_standing_on();
+    extra_state.copy_of_tile_player_is_standingd_on_ref() = overworld.tile_player_is_standing_on();
     r8 = 8;
     uint16 v11; v11 = overworld.player_direction();
     uint16 r4w;
@@ -1143,7 +1145,7 @@ LABEL_42:
       *(uint16 *)scroll_sprites.timer() = 1;
       if (overworld.tile_player_is_standing_on() != 95 && overworld.tile_player_is_standing_on() != 91 && overworld.tile_player_is_standing_on() != 130) {
         AudioManager::PlaySfx3(35);
-        unusedram_7e1dfd = 0;
+        extra_state.unusedram_7e1dfd_ref() = 0;
       }
       if ((uint8)overworld.tile_player_is_standing_on() != 130) {
 //        r6w = 0;
@@ -1151,7 +1153,7 @@ LABEL_42:
       }
       r14w = overworld.players_animation()[((player.current_characterx4() >> 1) & 2) >> 1] & 0xC;
       r4w = 1;
-      r0w = (uint8)copy_of_tile_player_is_standingd_on;
+      r0w = (uint8)extra_state.copy_of_tile_player_is_standingd_on_ref();
       for (int16 k = 23; k >= 0; --k) {
         if (kOwUnknownTableA_From_04A03C[(uint16)k] == r0w) {
           v24 = kOwUnknownTableA_Alpha_04A054[(uint16)(2 * k) >> 1];
@@ -2135,7 +2137,7 @@ void OwEventProcess04_FadeInLayer2Tile() {  // 04eaa4
       uint8 v3; v3 = pt.x;
       do {
         uint8 r2; r2 = v3;
-        OamEnt *oam; oam = get_OamEnt(oam_buf, v0);
+        OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v0);
         oam[84].ypos = pt.y;
         oam[84].charnum = kOverworldLayer2EventTilemap_Tiles[v2];
         oam[84].flags = overworld.layer2_event_tiles()[v2] & 0xC0 | ((uint8)(overworld.layer2_event_tiles()[v2] & 0x1C) >> 1) | 0x11;
@@ -2194,7 +2196,7 @@ void OwEventProcess06_FadeInLayer1Tile() {  // 04ebeb
     r3 = 3;
     uint8 v2; v2 = 0;
     do {
-      OamEnt *oam; oam = get_OamEnt(oam_buf, v2);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v2);
       oam[32].xpos = kOwDestroyTileAnimation_X_04EB56[v1] + pt.x;
       oam[32].ypos = kOwDestroyTileAnimation_Y_04EB82[v1] + pt.y;
       oam[32].charnum = r2;
@@ -2379,7 +2381,7 @@ void DrawFlyingSwitchBlocks() {  // 04f290
       r2w += v8;
       if (!(HIBYTE(r0w) | HIBYTE(r2w))) {
         uint8 v9; v9 = r15;
-        OamEnt *oam; oam = get_OamEnt(oam_buf, r15);
+        OamEnt *oam; oam = get_OamEnt(oam_state.buf(), r15);
         oam[80].ypos = r2w;
         oam[80].xpos = r0w;
         oam[80].charnum = -26;
@@ -2497,7 +2499,7 @@ LABEL_6:;
       AudioManager::PlaySfx3(35);
     }
   }
-  OamEnt *oam; oam = get_OamEnt(oam_buf, 0);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), 0);
   *(uint16 *)&oam[39].xpos = 0x7848;
   *(uint16 *)&oam[40].xpos = 0x7890;
   *(uint16 *)&oam[39].charnum = 0x340a;
@@ -2864,7 +2866,7 @@ uint8 OWSpr04_PiranhaPlant_GenericOverworldSpriteDraw(uint8 k, uint16 a, PointU1
 }
 
 uint8 OWSpr04_PiranhaPlant_GenericOverworldSpriteGFXRt_Entry2(uint8 j, uint16 a, uint8 cr, PointU16 pt) {  // 04fb0a
-  OamEnt *oam; oam = get_OamEnt(oam_buf, j);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), j);
   *(uint16 *)&oam[16].charnum = a;
   if (pt.x < 256) {
     oam[16].xpos = pt.x;
@@ -2917,9 +2919,9 @@ void OWSpr06_KoopaKid(uint8 k) {  // 04fb98
     if ((uint8)(overworld.tile_player_is_standing_on() - 73) >= 3)
       return;
     uint8 v1; v1 = overworld.tile_player_is_standing_on() - 73;
-    owspr06_koopa_kid_tile_index = overworld.tile_player_is_standing_on() - 73;
+    extra_state.owspr06_koopa_kid_tile_index_ref() = overworld.tile_player_is_standing_on() - 73;
     uint8 v2; v2 = overworld.tile_player_is_standing_on() - 73;
-    if ((kOWSpr06_KoopaKid_DATA_04FB85[(uint8)(overworld.tile_player_is_standing_on() - 73)] & owspr06_koopa_kid_activate_flag) != 0)
+    if ((kOWSpr06_KoopaKid_DATA_04FB85[(uint8)(overworld.tile_player_is_standing_on() - 73)] & extra_state.owspr06_koopa_kid_activate_flag_ref()) != 0)
       return;
     OverworldSprite(k).xpos_lo() = kOWSpr06_KoopaKid_InitialXLo[v2];
     OverworldSprite(k).xpos_hi() = kOWSpr06_KoopaKid_InitialXHi[v2];

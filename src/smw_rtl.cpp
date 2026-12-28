@@ -32,6 +32,8 @@
 #include "event_system.h"
 #include "render_manager.h"
 #include "stripe_uploader.h"
+#include "oam_buffer.h"
+#include "extra_state.h"
 
 Player_t player;
 LevelLoader_t level;
@@ -57,6 +59,8 @@ BowserClownCarState_t bowser_clown_car;
 SwitchBlockEvent_t switch_block;
 GamePointers_t pointers;
 StripeUploader_t stripe_uploader;
+OamBuffer_t oam_state;
+ExtraState_t extra_state;
 
 
 const uint8 *ptr_layer1_data;
@@ -141,7 +145,7 @@ void SmwDrawPpuFrame(void) {
 }
 
 void SmwRunOneFrameOfGame(void) {
-  if (*(uint16 *)reset_sprites_y_function_in_ram == 0)
+  if (*(uint16 *)extra_state.reset_sprites_y_function_in_ram_ref() == 0)
     SmwVectorReset();
   SmwRunOneFrameOfGame_Internal();
   SmwVectorNMI();

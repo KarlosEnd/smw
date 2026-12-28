@@ -23,6 +23,8 @@
 #include "level.h"
 #include "overworld.h"
 #include "game_modes.h"
+#include "extra_state.h"
+#include "oam_buffer.h"
 
 void LmHook_InitExanimForLevel(void) {
   if (!HAS_LM_FEATURE(kLmFeature_Exanim))
@@ -31,21 +33,21 @@ void LmHook_InitExanimForLevel(void) {
   lm.var19() = 0xff;
   lm.varA() = 0;
   lm.one_shot_triggers() = 0;
-  ex_anim_info_0.hdr_size = 0;
-  ex_anim_info_1.hdr_size = 0;
-  ex_anim_info_2.hdr_size = 0;
-  ex_anim_info_3.hdr_size = 0;
-  ex_anim_info_4.hdr_size = 0;
-  ex_anim_info_5.hdr_size = 0;
-  ex_anim_info_6.hdr_size = 0;
-  ex_anim_info_7.hdr_size = 0;
+  lm.ex_anim_0().hdr_size = 0;
+  lm.ex_anim_1().hdr_size = 0;
+  lm.ex_anim_2().hdr_size = 0;
+  lm.ex_anim_3().hdr_size = 0;
+  lm.ex_anim_4().hdr_size = 0;
+  lm.ex_anim_5().hdr_size = 0;
+  lm.ex_anim_6().hdr_size = 0;
+  lm.ex_anim_7().hdr_size = 0;
 
   WORD(lm.var3()) = 0xffff;
   for (int i = 0; i < 32; i++)
     lm.exanim_frame_ctr()[i] = 0xffff;
 
-  if (lunar_magic_FE) {
-    lm.varA() |= kLmLevelData3FE00[lunar_magic_FE - 1];
+  if (lm.fe()) {
+    lm.varA() |= kLmLevelData3FE00[lm.fe() - 1];
   } else {
     lm.varA() |= 0x10;
   }
@@ -57,8 +59,8 @@ void LmHook_InitExanimForLevel(void) {
 
   LongPtr pp;
 
-  if (lunar_magic_FE && lunar_magic_FE * 3 <= (int)kLmLvlExAnim_SIZE &&
-      (pp = *(LongPtr *)(kLmLvlExAnim + (lunar_magic_FE - 1) * 3)).addr != 0) {
+  if (lm.fe() && lm.fe() * 3 <= (int)kLmLvlExAnim_SIZE &&
+      (pp = *(LongPtr *)(kLmLvlExAnim + (lm.fe() - 1) * 3)).addr != 0) {
 
     lm.ptr0().bank = pp.bank;
     const uint8 *p = kLmExanimBlob(Load24(pp)), *p_org = p;
@@ -92,10 +94,10 @@ else_2:
 void LmHook_BeginLoadingLevelDataB(void) {
   if (!kLmLvlInfo_SIZE)
     return;
-  if (lunar_magic_FE) {
-    uint16 t = kLmLvlInfo[(lunar_magic_FE - 1) * 16];
+  if (lm.fe()) {
+    uint16 t = kLmLvlInfo[(lm.fe() - 1) * 16];
     uint32 addr = LM_FEATURES->kLmLvlInfo_addr;
-    lm.level_info().addr = addr + (lunar_magic_FE - 1) * 32;
+    lm.level_info().addr = addr + (lm.fe() - 1) * 32;
     lm.level_info().bank = addr >> 16;
     lm.var9() = 0x41 + (t >> 15);
     if (lm.varB() & 0x1)
@@ -106,9 +108,9 @@ void LmHook_BeginLoadingLevelDataB(void) {
 }
 
 void LmHook_PrepareLevel(void) {
-  if (lunar_magic_FE && !HAS_LM_FEATURE(kLmFeature_SkipLoadPaletteHook)) {
-    LmFunc1_CustomPalettes(lunar_magic_FE - 1);
-    lunar_magic_FE = 0;
+  if (lm.fe() && !HAS_LM_FEATURE(kLmFeature_SkipLoadPaletteHook)) {
+    LmFunc1_CustomPalettes(lm.fe() - 1);
+    lm.fe() = 0;
   }
 }
 
@@ -129,10 +131,10 @@ void LmHook_UploadGraphicsFiles(void) {
   if (lm.var9() == 0x42) {
     LmFunc15_DecompressSlot(0);
   } else {
-    if (lunar_magic_FB)
-      LmGraphicsDecompress(lunar_magic_FB - 1);
+    if (lm.fb())
+      LmGraphicsDecompress(lm.fb() - 1);
   }
-  lunar_magic_FB = 0;
+  lm.fb() = 0;
   lm.var9() = 0;
 }
 
@@ -186,12 +188,12 @@ const uint8 *LmHook_UploadGFXFile(uint8 a, uint8 index) {
     // bg
     if (lm.var9() == 0x42) {
       LmFunc15_DecompressSlot(index);
-      lunar_magic_FC = 0;
-    } else if (!(t = lunar_magic_FC)) {
+      lm.fc() = 0;
+    } else if (!(t = lm.fc())) {
       LmGraphicsDecompress(a);
     } else {
       if (index == 4)
-        lunar_magic_FC = 0;
+        lm.fc() = 0;
       LmGraphicsDecompress(LmFunc18_GetFF200(t, index - 4));
     }
   } else {
@@ -199,12 +201,12 @@ const uint8 *LmHook_UploadGFXFile(uint8 a, uint8 index) {
     assert(index < 12);
     if (lm.var9() == 0x42) {
       LmFunc15_DecompressSlot(index);
-      lunar_magic_FD = 0;
-    } else if (!(t = lunar_magic_FD)) {
+      lm.fd() = 0;
+    } else if (!(t = lm.fd())) {
       LmGraphicsDecompress(a);
     } else {
       if (index == 8)
-        lunar_magic_FD = 0;
+        lm.fd() = 0;
       LmGraphicsDecompress(LmFunc18_GetFF200(t, index - 4));
     }
   }
@@ -256,18 +258,18 @@ static const uint16 kMinOffsFromScreenToSpawn[] = {-192,   -48,  -128, -16383};
 static const uint16 kMaxOffsFromScreenToSpawn[] = {432,  288,  352, 16383};
 
 void LmHook_LoadSpritesOnLevelLoad(void) {
-  min_y_offset_from_screen_to_spawn = kMinOffsFromScreenToSpawn[extra_flags_for_sprites & 3] - 0x10;
-  max_y_offset_from_screen_to_spawn = kMaxOffsFromScreenToSpawn[extra_flags_for_sprites & 3] + 0x10;
-  WORD(smart_spawn_horiz_collision) = 0xffff;
+  lm.min_y_spawn_offset() = kMinOffsFromScreenToSpawn[lm.extra_sprite_flags() & 3] - 0x10;
+  lm.max_y_spawn_offset() = kMaxOffsFromScreenToSpawn[lm.extra_sprite_flags() & 3] + 0x10;
+  WORD(lm.smart_spawn_horiz_coll()) = 0xffff;
 
-  lm.ptrs_to_sprites_per_screen()[0] = ptr_sprite_list_data.addr;
-  uint16 r4 = ptr_sprite_list_data.addr - 2;
+  lm.ptrs_to_sprites_per_screen()[0] = extra_state.ptr_sprite_list_data_ref().addr;
+  uint16 r4 = extra_state.ptr_sprite_list_data_ref().addr - 2;
   uint16 r8 = 0;
   uint8 r6 = 0;
   int r0 = 0;
 
   lm.screen_sprite_data()[0] = 0;
-  const uint8 *p_org = kLvlSprBlob(Load24(ptr_sprite_list_data));
+  const uint8 *p_org = kLvlSprBlob(Load24(extra_state.ptr_sprite_list_data_ref()));
   const uint8 *p = p_org + 1;
 outer_loop:;
   const uint8 *r10 = p;
@@ -280,7 +282,7 @@ read_next:
   for (;;) {
     if ((a = p[0]) != 0xff)
       break;
-    if (!(extra_flags_and_horiz_level_mode & 0x20))
+    if (!(lm.extra_horiz_level_mode() & 0x20))
       goto found_end;
     p++;
     if ((a = p[0]) == 0xff)
@@ -330,7 +332,7 @@ void Lm_ParseLevelSpriteList(uint8 k, const uint8 *p, PointU16 pt) {  // 02a82e
 
   while (1) {
     if (*p == 0xFF) {
-      if (!(extra_flags_and_horiz_level_mode & 0x20))
+      if (!(lm.extra_horiz_level_mode() & 0x20))
         return;
       p++;
       if (p[0] < 0x80) {
@@ -401,7 +403,7 @@ found_sprite:
 
 
 void LmHook_BE8A(uint16 x_base) {
-  int k = extra_flags_for_sprites & 3;
+  int k = lm.extra_sprite_flags() & 3;
 
   lm.var_0050() = x_base;
   lm.var_0046() = mirror.current_layer1_ypos() & ~0xf;
@@ -426,14 +428,14 @@ void LmHook_BE8A(uint16 x_base) {
   (&lm.var_0045())[k * 2] = 0;
 
   uint8 t;
-  if (extra_flags_for_sprites & 0x80) {
-    t = smart_spawn_horiz_collision;
-    smart_spawn_horiz_collision = BYTE(lm.var_0050());
+  if (lm.extra_sprite_flags() & 0x80) {
+    t = lm.smart_spawn_horiz_coll();
+    lm.smart_spawn_horiz_coll() = BYTE(lm.var_0050());
     if (BYTE(lm.var_0050()) == t)
       lm.var_0045() |= 0x40;
 
-    t = smart_spawn_vert_collision;
-    smart_spawn_vert_collision = BYTE(lm.var_0048());
+    t = lm.smart_spawn_vert_coll();
+    lm.smart_spawn_vert_coll() = BYTE(lm.var_0048());
     if (BYTE(lm.var_0048()) == t)
       lm.var_0045() |= 0x20;
 
@@ -457,23 +459,23 @@ else_1:
       t = 0;
   }
 
-  LongPtr backup = ptr_sprite_list_data;
+  LongPtr backup = extra_state.ptr_sprite_list_data_ref();
 
-  ptr_sprite_list_data.addr = lm.ptrs_to_sprites_per_screen()[t];
+  extra_state.ptr_sprite_list_data_ref().addr = lm.ptrs_to_sprites_per_screen()[t];
 
   // The low byte is used to modify the sprite's Y position,
   // while the high byte indicates the number of the sprite within the level.
   uint16 tt = lm.screen_sprite_data()[t];
 
-  Lm_ParseLevelSpriteList(tt >> 8, kLvlSprBlob(Load24(ptr_sprite_list_data)) + 1, PointU16{.x = 0, .y = (uint16)(tt << 8)});
+  Lm_ParseLevelSpriteList(tt >> 8, kLvlSprBlob(Load24(extra_state.ptr_sprite_list_data_ref())) + 1, PointU16{.x = 0, .y = (uint16)(tt << 8)});
 
-  ptr_sprite_list_data = backup;
+  extra_state.ptr_sprite_list_data_ref() = backup;
 }
 
 uint16 LmFunc_InitScreenTables(int k, int a) {
   do {
-    L1_Screen_Lo[k / 3].addr = a;
-    L1_Screen_Hi[k / 3].addr = a;
+    lm.l1_screen_lo()[k / 3].addr = a;
+    lm.l1_screen_hi()[k / 3].addr = a;
     k += 3;
     a += lm.level_height();
   } while (a < 0x10000 && k < 0x60);
@@ -485,7 +487,7 @@ void LmHook_LoadLevelInfo(void) {
     return;
   HIBYTE(mirror.current_layer1_ypos()) = 0;
   HIBYTE(mirror.current_layer2_ypos()) = 0;
-  extra_flags_and_horiz_level_mode = 0;
+  lm.extra_horiz_level_mode() = 0;
 
   lm.level_height() = 0x1b0;
   lm.level_height_minus_16() = lm.level_height() - 0x10;
@@ -500,7 +502,7 @@ void LmHook_BufferCreditsBackgrounds(void) {
   lm.level_height() = 0x1b0;
   lm.level_height_minus_16() = lm.level_height() - 0x10;
   LmFunc_InitScreenTables(0, 0xc800);
-  extra_flags_and_horiz_level_mode = 0;
+  lm.extra_horiz_level_mode() = 0;
 }
 
 static const uint16 kLmLevelHeights[32] = {
@@ -512,11 +514,11 @@ void LmHook_LoadLevel(uint16 j) {
   if (!HAS_LM_FEATURE(kLmFeature_LoadLevel))
     return;
 
-  extra_flags_and_horiz_level_mode = *GetSpriteListPtr() & 0x20;
+  lm.extra_horiz_level_mode() = *GetSpriteListPtr() & 0x20;
 
   for (int i = 0; i < 0x20; i++) {
-    L1_Screen_Lo[i].bank = 0x7e;
-    L1_Screen_Hi[i].bank = 0x7f;
+    lm.l1_screen_lo()[i].bank = 0x7e;
+    lm.l1_screen_hi()[i].bank = 0x7f;
   }
 
   if (misc.level_layout_flags() & 1) {
@@ -530,19 +532,19 @@ void LmHook_LoadLevel(uint16 j) {
   uint8 a = kLm5DE00[j] & 7;
   if (a & 4)
     a ^= 0x84;
-  extra_flags_for_sprites = a;
-  extra_flags_and_horiz_level_mode |= kLm10B8BC[j];
-  lm.level_height() = kLmLevelHeights[extra_flags_and_horiz_level_mode & 0x1f];
+  lm.extra_sprite_flags() = a;
+  lm.extra_horiz_level_mode() |= kLm10B8BC[j];
+  lm.level_height() = kLmLevelHeights[lm.extra_horiz_level_mode() & 0x1f];
   lm.level_height_minus_16() = lm.level_height() - 0x10;
   uint16 k = LmFunc_InitScreenTables(0, 0xc800);
 
   // ??
-  if (extra_flags_and_horiz_level_mode & 0x80 && k < 0x60)
-    LmFunc_InitScreenTables(0x30, WORD(((uint8*)L1_Screen_Lo)[(k & 1 ? k - 3 : k) >> 1]));
+  if (lm.extra_horiz_level_mode() & 0x80 && k < 0x60)
+    LmFunc_InitScreenTables(0x30, WORD(((uint8*)lm.l1_screen_lo())[(k & 1 ? k - 3 : k) >> 1]));
 
   for (int i = 0; i < 0x20; i++) {
-    L1_Screen_8bit_Lo[i] = L1_Screen_Lo[i].addr;
-    L1_Screen_8bit_Hi[i] = L1_Screen_Lo[i].addr >> 8;
+    lm.l1_screen_8bit_lo()[i] = lm.l1_screen_lo()[i].addr;
+    lm.l1_screen_8bit_hi()[i] = lm.l1_screen_lo()[i].addr >> 8;
   }
 }
 
@@ -554,7 +556,7 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
 
   uint16 r6;
   if (!(misc.level_layout_flags() & 1)) {
-    r6 = lm.level_height() - 0xf0 + (extra_flags_and_horiz_level_mode & 0x40 ? 15 : 0);
+    r6 = lm.level_height() - 0xf0 + (lm.extra_horiz_level_mode() & 0x40 ? 15 : 0);
   } else {
     r6 = (uint8)(camera.last_screen_vert() - 1) << 8;
   }
@@ -574,7 +576,7 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
   if (r4 & 0x40 && (t |= 0xff00) != 0xff90) {
     mirror.current_layer1_ypos() = 0;
   }
-  if (extra_flags_and_horiz_level_mode & 0x40)
+  if (lm.extra_horiz_level_mode() & 0x40)
     t--;
   t += player.ypos();
   if (sign16(t) || BYTE(mirror.current_layer1_ypos()) && !(BYTE(mirror.current_layer1_ypos()) == 0x20 && t == r6) && sign16(t -= 8))
@@ -591,12 +593,12 @@ void LmHook_LoadLevelB(const uint8 *ptr_layer1_data, uint8 R2, uint16 level_numb
     k &= 0x1f;
     if (!carry) {
       k -= 0xe;
-      if (extra_flags_and_horiz_level_mode & 0x40)
+      if (lm.extra_horiz_level_mode() & 0x40)
         k += 1;
       if (kk) {
         mirror.current_layer2_ypos() = k << kShifts[kk - 1];
         a = (lm.level_height() >> 4);
-        if (!(extra_flags_and_horiz_level_mode & 0x40))
+        if (!(lm.extra_horiz_level_mode() & 0x40))
           a--;
       endif_8:
         a -= 0xe;
@@ -650,14 +652,14 @@ void LmFunc_UploadOneLevelAnimation(ExAnimationInfo *anim) {
 }
 
 void LmHook_UploadLevelAnimations(void) {
-  LmFunc_UploadOneLevelAnimation(&ex_anim_info_4);
-  LmFunc_UploadOneLevelAnimation(&ex_anim_info_5);
-  LmFunc_UploadOneLevelAnimation(&ex_anim_info_6);
-  LmFunc_UploadOneLevelAnimation(&ex_anim_info_7);
-  LmFunc_UploadOneLevelAnimation(&ex_anim_info_0);
-  LmFunc_UploadOneLevelAnimation(&ex_anim_info_1);
-  LmFunc_UploadOneLevelAnimation(&ex_anim_info_2);
-  LmFunc_UploadOneLevelAnimation(&ex_anim_info_3);
+  LmFunc_UploadOneLevelAnimation(&lm.ex_anim_4());
+  LmFunc_UploadOneLevelAnimation(&lm.ex_anim_5());
+  LmFunc_UploadOneLevelAnimation(&lm.ex_anim_6());
+  LmFunc_UploadOneLevelAnimation(&lm.ex_anim_7());
+  LmFunc_UploadOneLevelAnimation(&lm.ex_anim_0());
+  LmFunc_UploadOneLevelAnimation(&lm.ex_anim_1());
+  LmFunc_UploadOneLevelAnimation(&lm.ex_anim_2());
+  LmFunc_UploadOneLevelAnimation(&lm.ex_anim_3());
   if (!sign8(lm.varA())) {
     RtlUpdatePalette(&kGlobalPalettes_Flashing[(counters.local_frames() & 0x1c) >> 2], 0x64, 1);
   }
@@ -671,7 +673,7 @@ bool LmHook_GameMode11_LoadSublevel(void) {
   if (a & 0x40) {
     player.facing_direction() = 0;
   }
-  lunar_magic_F9 = (a & 0x40) ? 0xc0 : 0x40;
+  lm.f9() = (a & 0x40) ? 0xc0 : 0x40;
   if (a & 0x80) {
     player.relative_position_needed_to_scroll_screen() = 0x80;
     return true;
@@ -1516,14 +1518,14 @@ void LmHook_LevelTileAnimations(void) {
     return;
   }
   if (counters.local_frames() == lm.var3()) {
-    ex_anim_info_0.hdr_size = 0;
-    ex_anim_info_1.hdr_size = 0;
-    ex_anim_info_2.hdr_size = 0;
-    ex_anim_info_3.hdr_size = 0;
-    ex_anim_info_4.hdr_size = 0;
-    ex_anim_info_5.hdr_size = 0;
-    ex_anim_info_6.hdr_size = 0;
-    ex_anim_info_7.hdr_size = 0;
+    lm.ex_anim_0().hdr_size = 0;
+    lm.ex_anim_1().hdr_size = 0;
+    lm.ex_anim_2().hdr_size = 0;
+    lm.ex_anim_3().hdr_size = 0;
+    lm.ex_anim_4().hdr_size = 0;
+    lm.ex_anim_5().hdr_size = 0;
+    lm.ex_anim_6().hdr_size = 0;
+    lm.ex_anim_7().hdr_size = 0;
     graphics.tile_anim_vramaddress3() = 0;
     graphics.tile_anim_vramaddress2() = 0;
     graphics.tile_anim_vramaddress1() = 0;
@@ -1538,14 +1540,14 @@ void LmHook_LevelTileAnimations(void) {
   }
   if ((lm.varA() & 0x30) != 48) {
     ++lm.var19();
-    ex_anim_info_0.hdr_size = 0;
-    ex_anim_info_1.hdr_size = 0;
-    ex_anim_info_2.hdr_size = 0;
-    ex_anim_info_3.hdr_size = 0;
-    ex_anim_info_4.hdr_size = 0;
-    ex_anim_info_5.hdr_size = 0;
-    ex_anim_info_6.hdr_size = 0;
-    ex_anim_info_7.hdr_size = 0;
+    lm.ex_anim_0().hdr_size = 0;
+    lm.ex_anim_1().hdr_size = 0;
+    lm.ex_anim_2().hdr_size = 0;
+    lm.ex_anim_3().hdr_size = 0;
+    lm.ex_anim_4().hdr_size = 0;
+    lm.ex_anim_5().hdr_size = 0;
+    lm.ex_anim_6().hdr_size = 0;
+    lm.ex_anim_7().hdr_size = 0;
     if ((lm.varA() & 0x10) == 0) {
       uint16 v3 = 2 * (counters.local_frames() & 7);
       if (v3 < lm.varE()) {
@@ -1757,7 +1759,7 @@ void LmFunc_10C713(LongPtr p, uint16 r8, uint8 r10, uint16 k) {
   uint8 cmd = ctx.p[0];
   uint8 arg = ctx.p[1];
   ctx.p += 2;
-  kkParseTileAnimsFuncs[cmd](&ctx, cmd, &ex_anim_info_0 + k, arg);
+  kkParseTileAnimsFuncs[cmd](&ctx, cmd, &lm.ex_anim_0() + k, arg);
 }
 
 void LmHook_SetStandardPPUSettings(void) {
@@ -1806,7 +1808,7 @@ void LmHook_HandleStandardLevelCameraScrollC(void) {
 }
 
 uint16 LmHook_HandleStandardLevelCameraScrollD(void) {
-  uint16 a = lm.level_height() + (extra_flags_and_horiz_level_mode & 0x40 ? 15 : 0) - 0xf0;
+  uint16 a = lm.level_height() + (lm.extra_horiz_level_mode() & 0x40 ? 15 : 0) - 0xf0;
   if (sign16(a))
     a = 0;
   return a;
@@ -1871,9 +1873,9 @@ bool LmHook_WantEraseSprite(uint16 k, uint16 y) {
   if (!sign16(y - lm.level_height()))
     return true;
   y -= mirror.current_layer1_ypos();
-  if (sign16(y - max_y_offset_from_screen_to_spawn) && !sign16(y - min_y_offset_from_screen_to_spawn))
+  if (sign16(y - lm.max_y_spawn_offset()) && !sign16(y - lm.min_y_spawn_offset()))
     return false;
-  if (spr_property_bits167a[k] & 4 || misc.nmito_use_flag() == 0x80)
+  if (extra_state.spr_property_bits167a_ref()[k] & 4 || misc.nmito_use_flag() == 0x80)
     return false;
   return true;
 }
@@ -1957,13 +1959,13 @@ void LmHandleDirectMapObjs(uint8 a) {
 }
 
 void LmStdObj24(uint8 k) {
-  lunar_magic_FD = level.sub_scr_pos();
-  lunar_magic_FC = level.size_or_type();
+  lm.fd() = level.sub_scr_pos();
+  lm.fc() = level.size_or_type();
 }
 
 void LmStdObj25(uint8 k) {
-  lunar_magic_FA = level.sub_scr_pos();
-  lunar_magic_FB = level.size_or_type();
+  lm.fa() = level.sub_scr_pos();
+  lm.fb() = level.size_or_type();
 }
 
 void LmStdObj26_MusicBypass(uint8 k) {
@@ -2118,13 +2120,13 @@ void LmFunc13_SwitchBlock(uint8 j) {
   v1 = 16 * j;
   uint16 r0 = 0;
   for ( i = 28; i >= 0; i -= 4 ) {
-    oam = get_OamEnt(oam_buf, i);
+    oam = get_OamEnt(oam_state.buf(), i);
     WORD(oam->charnum) = kDisplayMessage_SwitchBlockTileAndProperties[v1 >> 1];
     WORD(oam->xpos) = WORD(kDisplayMessage_SwitchBlockXAndYDisp[r0]);
     v1 += 2;
     r0 += 2;
   }
-  WORD(*oam_buf_ext) = 0;
+  WORD(*oam_state.ext()) = 0;
 }
 
 void LmHook_DisplayMessage(void) {
@@ -2515,13 +2517,13 @@ void LmHook_InitializeLevelLayer3_GenerateInteractiveTideWater(void) {
     if (v2)
       LmFunc_10D7BC(v2, r1, r4, r7, r9);
   } else if (HAS_LM_FEATURE(kLmFeature_LoadLevel)) {
-    r1 = (uint16 *)(g_ram + L2_Screen_Lo[0].addr);
-    r4 = (uint16 *)(g_ram + L2_Screen_Hi[0].addr + 0x10000);
+    r1 = (uint16 *)(g_ram + lm.l2_screen_lo()[0].addr);
+    r4 = (uint16 *)(g_ram + lm.l2_screen_hi()[0].addr + 0x10000);
     if (lm.level_height() >= 0x110) {
-      LmFunc_10D7FA((lm.level_height() - 0x100) >> 1, L2_Screen_Lo[0].addr, r1, r4, r7, r9);
+      LmFunc_10D7FA((lm.level_height() - 0x100) >> 1, lm.l2_screen_lo()[0].addr, r1, r4, r7, r9);
       uint16 v2 = LmFunc_10D796(r11, &r7, &r9);
       if (v2)
-        LmFunc_10D7FA(v2, L2_Screen_Lo[0].addr, r1, r4, r7, r9);
+        LmFunc_10D7FA(v2, lm.l2_screen_lo()[0].addr, r1, r4, r7, r9);
     }
   } else {
     LmFunc_10D7CF(0x58, r1, r4, r7, r9);

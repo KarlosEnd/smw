@@ -22,6 +22,8 @@
 #include "level.h"
 #include "overworld.h"
 #include "game_modes.h"
+#include "extra_state.h"
+#include "oam_buffer.h"
 
 
 static const uint16 kBufferCreditsBackgrounds_TilePageModifier[7] = { 0xffff, 0xfeff, 0xfeff, 0xfeff, 0xffff, 0xfeff, 0xfeff,  };
@@ -144,9 +146,9 @@ void BufferCreditsBackgrounds() {  // 0c93dd
     BufferCreditsBackgrounds_0C94C0(modifier);
     ++*(uint16 *)&level.screen_to_place_current_object();
   } while (*(uint16 *)&level.screen_to_place_current_object() != 7);
-  credits_var65 = 0x5840;
+  extra_state.credits_var65_ref() = 0x5840;
   LmHook_BufferCreditsBackgrounds();
-  credits_index = 0;
+  extra_state.credits_index_ref() = 0;
   level.screen_to_place_current_object() = 0;
   UpdateCreditsBackground();
   InitializeCreditsEggPositions();
@@ -226,19 +228,19 @@ void GameMode1B_EndingCinema_BufferNextRowOfCredits() {  // 0c9eb1
   uint16 v0; v0 = stripe_uploader.index();
   uint16 v1; v1 = 0;
   int v2; v2 = stripe_uploader.index();
-  WORD(stripe_uploader.data()[v2 + 0]) = swap16(credits_var65);
+  WORD(stripe_uploader.data()[v2 + 0]) = swap16(extra_state.credits_var65_ref());
   uint16 v3; v3 = v0 + 2;
   do
     stripe_uploader.data()[v3++] = kGameMode1B_EndingCinema_DATA_0C9EAC[v1++];
   while (v1 != 5);
   uint16 v4; v4 = v3 - 1;
   stripe_uploader.index() = v4;
-  uint16 v5; v5 = kGameMode1B_EndingCinema_RowPointers[credits_index++];
+  uint16 v5; v5 = kGameMode1B_EndingCinema_RowPointers[extra_state.credits_index_ref()++];
   if (kGameMode1B_EndingCinema_Tilemaps[v5] != 0xFF) {
     uint8 r2; r2 = kGameMode1B_EndingCinema_Tilemaps[v5];
     uint16 r0w = kGameMode1B_EndingCinema_Tilemaps[v5 + 1];
     uint16 v6; v6 = v5 + 2;
-    WORD(stripe_uploader.data()[v4]) = swap16(credits_var65) + (r2 << 8);
+    WORD(stripe_uploader.data()[v4]) = swap16(extra_state.credits_var65_ref()) + (r2 << 8);
     uint16 v7; v7 = v4 + 2;
     WORD(stripe_uploader.data()[v7]) = swap16(r0w);
     uint16 v8; v8 = v7 + 2;
@@ -251,9 +253,9 @@ void GameMode1B_EndingCinema_BufferNextRowOfCredits() {  // 0c9eb1
     *(uint16 *)&stripe_uploader.data()[v8] = 255;
     stripe_uploader.index() = v8;
   }
-  credits_var65 += 32;
-  if ((credits_var65 & 0x3FF) == 0)
-    credits_var65 ^= 0xC00;
+  extra_state.credits_var65_ref() += 32;
+  if ((extra_state.credits_var65_ref() & 0x3FF) == 0)
+    extra_state.credits_var65_ref() ^= 0xC00;
 }
 
 void GameMode1B_EndingCinema_Sub() {  // 0c9f6a
@@ -341,7 +343,7 @@ void GameMode1D_LoadYoshisHouse_DrawEndingYoshisHouseDecorations() {  // 0ca0e3
   uint8 v0; v0 = -112;
   for (uint8 i = 0; i != 42; ++i) {
     if (kGameMode1D_LoadYoshisHouse_Tiles[i] != 0xFF) {
-      OamEnt *oam; oam = get_OamEnt(oam_buf, v0);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v0);
       oam[64].charnum = kGameMode1D_LoadYoshisHouse_Tiles[i];
       oam[64].flags = kGameMode1D_LoadYoshisHouse_Prop[i];
       oam[64].xpos = r0;
@@ -373,7 +375,7 @@ void DrawEndingThankYou_Entry2(uint8 k, uint8 j, uint16 r0w, uint16 r4, uint16 r
 uint8 DrawEndingThankYou_0CA183(uint8 k, uint8 j, uint16 r8, uint16 r0w, uint16 r2) {  // 0ca183
   do {
     if (r0w < 256) {
-      OamEnt *oam; oam = get_OamEnt(oam_buf, k);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), k);
       oam[64].charnum = kDrawEndingThankYou_Tiles[j];
       oam[64].flags = 53;
       oam[64].xpos = r0w;
@@ -655,7 +657,7 @@ void HatchYoshiEggsDuringEnding_0CA5DE() {  // 0ca5de
     uint8 v1; v1 = 0;
     for (uint8 j = 6; j != 2; --j) {
       if (!sprites.cutscene_sprite_xpos_hi()[j] && !sprites.cutscene_sprite_ypos_hi()[j] && sprites.cutscene_sprite_ypos_lo()[j] < 0xF0) {
-        OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+        OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
         oam->xpos = sprites.cutscene_sprite_xpos_lo()[j];
         oam->ypos = sprites.cutscene_sprite_ypos_lo()[j];
         uint8 v5; v5 = j;
@@ -772,7 +774,7 @@ void DrawCreditsPeachRedAndYellowYoshi_Peach(uint8 k_in, uint8 j_in, uint16 r0w,
       break;
     uint8 r10; r10 = 2;
     uint8 v3; v3 = r0w;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, k);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), k);
     oam[1].xpos = r0w;
     oam->xpos = v3 + 8;
     if (v3 >= 0xF8)
@@ -813,7 +815,7 @@ void DrawEndingBabyYoshis(uint8 r2) {  // 0ca8df
       uint8 r0; r0 = sprites.cutscene_sprite_xpos_lo()[i];
       uint8 r1; r1 = sprites.cutscene_sprite_ypos_lo()[i];
       uint8 v1; v1 = r2;
-      OamEnt *oam; oam = get_OamEnt(oam_buf, r2);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), r2);
       oam->xpos = r0;
       oam->ypos = r1;
       int8 v3; v3 = r14 & 1;
@@ -835,7 +837,7 @@ void DrawLeaningEndingYoshis(uint8 k, uint8 j, uint8 r0, uint8 r2) {  // 0ca99e
   uint8 v2; v2 = kDrawLeaningEndingYoshis_DATA_0CA99A[j >> 2];
   uint8 r4; r4 = 2;
   do {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, k);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), k);
     oam->xpos = r0 + *((uint8 *)kDrawLeaningEndingYoshis_DATA_0CA96A + v2);
     oam[1].xpos = r0 + *((uint8 *)kDrawLeaningEndingYoshis_DATA_0CA96A + v2 + 1);
     oam->ypos = r2 + *((uint8 *)kDrawLeaningEndingYoshis_DATA_0CA982 + v2);
@@ -859,7 +861,7 @@ void DrawLeaningEndingYoshis(uint8 k, uint8 j, uint8 r0, uint8 r2) {  // 0ca99e
 
 void DrawCameraFacingEndingYoshis_BlueYoshi(uint8 k, uint8 j, uint8 r14, uint8 r0, uint8 r2) {  // 0caa15
   uint8 v2; v2 = r14;
-  OamEnt *oam; oam = get_OamEnt(oam_buf, k);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), k);
   oam->flags = kDrawCameraFacingEndingYoshis_Prop[v2 * 2 + 0];
   oam[1].flags = kDrawCameraFacingEndingYoshis_Prop[v2 * 2 + 1];
   uint8 v4; v4 = r0;
@@ -880,7 +882,7 @@ void DrawingTheEndMarioLuigiAndPeach() {  // 0caadf
   uint8 v1; v1 = 0;
   uint8 v3;
   do {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v0);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v0);
     oam->xpos = kDrawingTheEndMarioLuigiAndPeach_TileData[v1];
     oam->ypos = kDrawingTheEndMarioLuigiAndPeach_TileData[v1 + 1];
     oam->charnum = kDrawingTheEndMarioLuigiAndPeach_TileData[v1 + 2];
@@ -1090,7 +1092,7 @@ LABEL_10:;
     uint8 r4; r4 = x >> 8;
     if (kGameMode25_ShowEnemyRollcallScreen_TileData[v4] == 0xFF)
       break;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v9);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v9);
     int t; t = kGameMode25_ShowEnemyRollcallScreen_TileData[v4] - (x & 0xff);
     oam->xpos = t;
     r4 = (0 - r4 - (t < 0)) & 1;
@@ -1251,7 +1253,7 @@ void DrawThankYouSpeechBubble() {  // 0cca8f
     uint8 v1; v1 = 0;
     uint8 v3;
     do {
-      OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
       oam[120].xpos = kDrawThankYouSpeechBubble_TileData[v0];
       oam[120].ypos = kDrawThankYouSpeechBubble_TileData[v0 + 1];
       oam[120].charnum = kDrawThankYouSpeechBubble_TileData[v0 + 2];
@@ -1281,7 +1283,7 @@ void RaiseFlagUpFromRubble() {  // 0ccace
 }
 
 void DrawWhiteFlag(uint8 k, uint8 r0) {  // 0ccafd
-  OamEnt *oam; oam = get_OamEnt(oam_buf, k);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), k);
   oam[96].xpos = r0;
   oam[96].ypos = sprites.cutscene_sprite_xpos_lo()[1];
   oam[96].charnum = -26;
@@ -1313,7 +1315,7 @@ void DrawTNTFuseBox() {  // 0ccb5b
   int8 v0; v0 = -32;
   if (scroll_sprites.spriteid()[0])
     v0 = -30;
-  OamEnt *oam; oam = get_OamEnt(oam_buf, 0);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), 0);
   oam->charnum = v0;
   oam->flags = 57;
   oam->xpos = 80;
@@ -1329,7 +1331,7 @@ void HandleTNTFuse_TNTFuseAndLineDraw() {  // 0ccb80
   uint8 r1; r1 = 103;
   for (uint8 i = 20; i != 40; i += 4) {
     if (r0 < 0xB0) {
-      OamEnt *oam; oam = get_OamEnt(oam_buf, i);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), i);
       oam[96].xpos = r0;
       oam[96].ypos = r1;
       oam[96].charnum = -28;
@@ -1340,7 +1342,7 @@ void HandleTNTFuse_TNTFuseAndLineDraw() {  // 0ccb80
   }
   if (scroll_sprites.spriteid()[0]) {
     if ((uint8)(sprites.cutscene_sprite_xpos_lo()[0] - 8) < 0xB0) {
-      OamEnt *v3 = get_OamEnt(oam_buf, 0x28);
+      OamEnt *v3 = get_OamEnt(oam_state.buf(), 0x28);
       v3[96].xpos = sprites.cutscene_sprite_xpos_lo()[0] - 8;
       v3[96].ypos = 111;
       int8 v4; v4 = -123;
@@ -1369,7 +1371,7 @@ void sub_CCBFC(uint8 k) {  // 0ccbfc
 void DrawCastleDestructionCastleDoor_Entry3(uint8 k, uint8 r0, uint8 r1, uint8 r2) {  // 0ccc06
   uint8 v1; v1 = 0;
   do {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, k);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), k);
     oam[96].xpos = r0;
     oam[96].ypos = r1;
     oam[96].charnum = kDrawCastleDestructionCastleDoor_Tiles[v1];
@@ -1413,7 +1415,7 @@ void HandleTNTExplosion_TNTExplosionDraw() {  // 0cccb6
   do {
     uint8 v2; v2 = kHandleTNTExplosion_DATA_0CCC9F[r8];
     if (v2) {
-      OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
       oam[1].charnum = v2;
       int8 v4; v4 = 53;
       if ((scroll_sprites.scroll_type_index()[0] & 0x80) == 0 && (scroll_sprites.scroll_type_index()[0] & 2) != 0)
@@ -1531,7 +1533,7 @@ void HandleCastleLiftoff_DrawCastleDust() {  // 0cce48
   uint8 v2; v2 = 0;
   uint8 v4;
   do {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v2);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v2);
     oam[1].xpos = r0;
     oam[1].ypos = sprites.cutscene_sprite_ypos_lo()[1];
     oam[1].charnum = kHandleCastleLiftoff_CastleDustTiles[v1];
@@ -1545,7 +1547,7 @@ void HandleCastleLiftoff_DrawCastleDust() {  // 0cce48
 }
 
 void HandleCastleLiftoff_DrawCastleRocketFlame() {  // 0cceab
-  OamEnt *oam; oam = get_OamEnt(oam_buf, 0x30);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), 0x30);
   oam->xpos = -80;
   oam->ypos = sprites.cutscene_sprite_ypos_lo()[2];
   uint8 v1; v1 = (uint8)(counters.global_frames() & 6) >> 1;
@@ -1585,7 +1587,7 @@ LABEL_12:
 void HandleFarawayCastleRocket_DrawSprite() {  // 0ccf49
   uint8 v0; v0 = scroll_sprites.scroll_type_index()[0];
   if (scroll_sprites.scroll_type_index()[0] != 0xFF) {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, 4);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), 4);
     oam->xpos = sprites.cutscene_sprite_xpos_lo()[2];
     oam->ypos = sprites.cutscene_sprite_ypos_lo()[2];
     oam->charnum = kHandleFarawayCastleRocket_Tiles[v0];
@@ -1614,7 +1616,7 @@ void HandleDudTNTExplosion_0CCF90() {  // 0ccf90
 
 void HandleDudTNTExplosion_DrawDudTNTExplosion(uint8 k) {  // 0ccfa3
   uint8 v1; v1 = kHandleDudTNTExplosion_TilesAndProp[scroll_sprites.scroll_type_index()[0]];
-  OamEnt *oam; oam = get_OamEnt(oam_buf, k);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), k);
   oam->charnum = v1;
   oam->flags = v1;
   oam->xpos = -84;
@@ -1691,7 +1693,7 @@ void DrawCutsceneContactEffect() {  // 0cd069
   uint8 r2; r2 = player.xpos() + 16;
   uint8 r1; r1 = player.ypos() + 16;
   do {
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
     oam->xpos = r0;
     oam->ypos = r1;
     oam->charnum = kDrawCutsceneContactEffect_Tiles[v0];
@@ -1894,12 +1896,12 @@ void ClearCutsceneSpritesSubpixelPosition() {  // 0cd373
 void SpawnHammerDebris() {  // 0cd3a6
   if ((uint8)(scroll_sprites.timer()[1] - 1) < 0xE7 && (counters.global_frames() & 1) == 0) {
     uint8 v0; v0 = 14;
-    while (cutscene_spr_hammer_debris_current_status[v0]) {
+    while (extra_state.cutscene_spr_hammer_debris_current_status_ref()[v0]) {
       if (--v0 == 3)
         return;
     }
-    cutscene_spr_hammer_debris_current_status[v0] = 1;
-    cutscene_spr_hammer_debris_yacceleration[v0] = 4;
+    extra_state.cutscene_spr_hammer_debris_current_status_ref()[v0] = 1;
+    extra_state.cutscene_spr_hammer_debris_yacceleration_ref()[v0] = 4;
     sprites.cutscene_sprite_yspeed()[v0] = kSpawnHammerDebris_YSpeed[v0];
     sprites.cutscene_sprite_xspeed()[v0] = kSpawnHammerDebris_XSpeed[v0];
     sprites.cutscene_sprite_xpos_lo()[v0] = player.xpos() + 24;
@@ -1911,22 +1913,22 @@ void SpawnHammerDebris() {  // 0cd3a6
 
 void ProcessHammerDebris() {  // 0cd3f4
   for (uint8 i = 14; i != 3; --i) {
-    if (cutscene_spr_hammer_debris_current_status[i]) {
+    if (extra_state.cutscene_spr_hammer_debris_current_status_ref()[i]) {
       int8 v1; v1 = sprites.cutscene_sprite_yspeed()[i];
       if (v1 <= 63)
-        sprites.cutscene_sprite_yspeed()[i] = cutscene_spr_hammer_debris_yacceleration[i] + v1;
+        sprites.cutscene_sprite_yspeed()[i] = extra_state.cutscene_spr_hammer_debris_yacceleration_ref()[i] + v1;
       CopyOfUpdateCutsceneSpritePosition_Y(i);
       CopyOfUpdateCutsceneSpritePosition_X(i);
       if (sprites.cutscene_sprite_ypos_lo()[i] >= 0x80)
-        cutscene_spr_hammer_debris_current_status[i] = 0;
+        extra_state.cutscene_spr_hammer_debris_current_status_ref()[i] = 0;
     }
   }
   uint8 v2; v2 = 14;
   uint8 v3; v3 = 20;
   do {
-    if (cutscene_spr_hammer_debris_current_status[v2]) {
+    if (extra_state.cutscene_spr_hammer_debris_current_status_ref()[v2]) {
       if (sprites.cutscene_sprite_xpos_lo()[v2] >= 0x50) {
-        OamEnt *oam; oam = get_OamEnt(oam_buf, v3);
+        OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v3);
         oam->xpos = sprites.cutscene_sprite_xpos_lo()[v2];
         oam->ypos = sprites.cutscene_sprite_ypos_lo()[v2];
         oam->charnum = kProcessHammerDebris_DATA_0CD423[(uint8)(counters.global_frames() & 2) >> 1];
@@ -1949,7 +1951,7 @@ void DrawQuestionMark() {  // 0cd4a4
   uint8 v2; v2 = 4 * scroll_sprites.timer()[1];
   do {
     if (kDrawQuestionMark_XDisp[v2] != 0x80) {
-      OamEnt *oam; oam = get_OamEnt(oam_buf, v1);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v1);
       oam->xpos = player.xpos() + kDrawQuestionMark_XDisp[v2];
       oam->ypos = r2 + player.ypos() + kDrawQuestionMark_YDisp[v2];
       oam->charnum = -74;
@@ -1972,7 +1974,7 @@ void DrawPlayerCough_RoyCutscene() {  // 0cd4f8
       if (!player.current_power_up())
         v1 = 8;
       uint8 r0; r0 = v1;
-      OamEnt *oam; oam = get_OamEnt(oam_buf, 0x34);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), 0x34);
       oam->xpos = player.xpos() + 4;
       oam->ypos = r0 + player.ypos() + sprites.cutscene_sprite_ypos_lo()[2];
       oam->charnum = kDrawPlayerCough_Tiles[(uint8)-sprites.cutscene_sprite_ypos_lo()[2] >> 2];
@@ -1998,7 +2000,7 @@ void DrawPlayerCough_MortonCutscene() {  // 0cd557
       if (!player.current_power_up())
         v1 = 19;
       uint8 r0; r0 = v1;
-      OamEnt *oam; oam = get_OamEnt(oam_buf, 0x34);
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), 0x34);
       oam->xpos = player.xpos() + sprites.cutscene_sprite_xpos_lo()[3] + 12;
       oam->ypos = r0 + player.ypos() + sprites.cutscene_sprite_ypos_lo()[3];
       oam->charnum = kDrawPlayerCough_Tiles[sprites.cutscene_sprite_xpos_lo()[3] >> 2];
@@ -2044,7 +2046,7 @@ void DrawWoodHammer() {  // 0cd65b
     int8 v5; v5 = v3 >> 1;
     if (v4)
       v2 = 48;
-    OamEnt *oam; oam = get_OamEnt(oam_buf, v2);
+    OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v2);
     oam[63].charnum = 2 * v5;
     int8 v7; v7 = 0;
     if (player.facing_direction() & 1)
@@ -2082,7 +2084,7 @@ void ProcessMop() {  // 0cd6ec
       int8 v5; v5 = kProcessMop_DATA_0CD6D0[j] + r0;
       if ((r2 & 0x40) != 0)
         v5 = -v5;
-      OamEnt *oam; oam = get_OamEnt(oam_buf, (uint8)(4 * j));
+      OamEnt *oam; oam = get_OamEnt(oam_state.buf(), (uint8)(4 * j));
       oam[80].xpos = player.xpos() + v5;
       oam[80].ypos = player.ypos() + kProcessMop_DATA_0CD6D3[j] + r1;
       oam[80].charnum = kProcessMop_Tiles[j];
@@ -2101,7 +2103,7 @@ void ProcessMop() {  // 0cd6ec
   uint8 r0; r0 = x - 1;
   int8 v10; v10 = -84;
   do {
-    OamEnt *v11 = get_OamEnt(oam_buf, v9);
+    OamEnt *v11 = get_OamEnt(oam_state.buf(), v9);
     v11[80].charnum = v10;
     v11[80].flags = 33;
     v11[80].xpos = player.xpos();
@@ -2181,7 +2183,7 @@ LABEL_14:
     goto LABEL_10;
   }
 LABEL_15:;
-  OamEnt *oam; oam = get_OamEnt(oam_buf, 0);
+  OamEnt *oam; oam = get_OamEnt(oam_state.buf(), 0);
   oam[96].ypos = v2;
   oam[96].xpos = pt[1].y;
   oam[96].charnum = 0;

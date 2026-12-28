@@ -7,6 +7,7 @@
 #include "misc_state.h"
 #include "level.h"
 #include "overworld.h"
+#include "extra_state.h"
 
 
 
@@ -497,20 +498,20 @@ void ProcessGrasslandObjects() {  // 0da44b
 
 void ExtObj00_ScreenExit(uint8 k) {  // 0da512
   level.object_number() = *ptr_layer1_data++;
-  uint8 v2; v2 = loadlvl_R10 & 0x1F;
+  uint8 v2; v2 = extra_state.loadlvl_R10_ref() & 0x1F;
   misc.subscreen_exit_entrance_number_lo()[v2] = level.object_number();
   if (g_lunar_magic) {
-    misc.subscreen_exit_properties()[v2] = loadlvl_R11 & 0xf;
-    game_flags.use_secondary_entrance() = (loadlvl_R11 >> 1) & 1;
+    misc.subscreen_exit_properties()[v2] = extra_state.loadlvl_R11_ref() & 0xf;
+    game_flags.use_secondary_entrance() = (extra_state.loadlvl_R11_ref() >> 1) & 1;
   } else {
-    misc.subscreen_exit_properties()[v2] = loadlvl_R11 & 1;
-    game_flags.use_secondary_entrance() = loadlvl_R11 >> 1;
+    misc.subscreen_exit_properties()[v2] = extra_state.loadlvl_R11_ref() & 1;
+    game_flags.use_secondary_entrance() = extra_state.loadlvl_R11_ref() >> 1;
   }
 }
 
 void ExtObj01_ScreenJump(uint8 k) {  // 0da53d
-  level.screen_to_place_current_object() = loadlvl_R10 & 0x1F;
-  level.screen_to_place_next_object() = loadlvl_R10 & 0x1F;
+  level.screen_to_place_current_object() = extra_state.loadlvl_R10_ref() & 0x1F;
+  level.screen_to_place_next_object() = extra_state.loadlvl_R10_ref() & 0x1F;
 }
 
 void ExtObj18_3upMoon(uint8 k) {  // 0da57b
@@ -541,7 +542,7 @@ void ExtObjXX_Generic1TileObject_0DA57F(uint8 k, uint8 a) {  // 0da57f
       v5 == 27 && ((v6 = v4 & 0xF, (v4 & 0xF) == 1) || v6 == 4 || v6 == 7 || v6 == 10 || v6 == 13)) {
     uint16 r8; r8 = misc.item_memory_setting() * 0x80 + 0x19f8;
     uint8 r14; r14 = 4 * level.screen_to_place_next_object();
-    if ((loadlvl_R10 & 0x10) != 0)
+    if ((extra_state.loadlvl_R10_ref() & 0x10) != 0)
       r14 |= 2;
     if ((v4 & 8) != 0)
       r14 |= 1;
@@ -745,7 +746,7 @@ void StdObj05_Coins(uint8 k) {  // 0da8c3
       goto LABEL_9;
     uint16 r8; r8 = misc.item_memory_setting() * 0x80 + 0x19f8;
     uint8 r14; r14 = 4 * level.screen_to_place_next_object();
-    if ((loadlvl_R10 & 0x10) != 0)
+    if ((extra_state.loadlvl_R10_ref() & 0x10) != 0)
       r14 |= 2;
     if ((v1 & 8) != 0)
       r14 |= 1;
@@ -1519,7 +1520,7 @@ void ExtObj41_YoshiCoin(uint8 k) {  // 0db2ca
   if ((kBitTable_Bank0D[overworld.level_number_lo() & 7] & game_flags.collected5_yoshi_coins()[overworld.level_number_lo() >> 3]) == 0) {
     uint16 r8; r8 = misc.item_memory_setting() * 0x80 + 0x19f8;
     uint8 r14; r14 = 4 * level.screen_to_place_next_object();
-    if ((loadlvl_R10 & 0x10) != 0)
+    if ((extra_state.loadlvl_R10_ref() & 0x10) != 0)
       r14 |= 2;
     if ((level.sub_scr_pos() & 8) != 0)
       r14 |= 1;
@@ -1543,7 +1544,7 @@ void StdObj16_PurpleCoins(uint8 k) {  // 0db336
   while (1) {
     uint16 r8; r8 = misc.item_memory_setting() * 0x80 + 0x19f8;
     uint8 r14; r14 = 4 * level.screen_to_place_next_object();
-    if ((loadlvl_R10 & 0x10) != 0)
+    if ((extra_state.loadlvl_R10_ref() & 0x10) != 0)
       r14 |= 2;
     if ((v1 & 8) != 0)
       r14 |= 1;

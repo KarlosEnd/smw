@@ -312,6 +312,7 @@ if not exist "$(OutDir)resourcepacks\mods" mkdir "$(OutDir)resourcepacks\mods"</
     <ClInclude Include="entity.h" />
     <ClInclude Include="entity_manager.h" />
     <ClInclude Include="event_system.h" />
+    <ClInclude Include="extra_state.h" />
     <ClInclude Include="ext_sprite.h" />
     <ClInclude Include="game.h" />
     <ClInclude Include="game_flags.h" />
@@ -327,6 +328,7 @@ if not exist "$(OutDir)resourcepacks\mods" mkdir "$(OutDir)resourcepacks\mods"</
     <ClInclude Include="mirror.h" />
     <ClInclude Include="misc_state.h" />
     <ClInclude Include="mod_loader.h" />
+    <ClInclude Include="oam_buffer.h" />
     <ClInclude Include="palette_manager.h" />
     <ClInclude Include="resource_pack_manager.h" />
     <ClInclude Include="overworld.h" />
