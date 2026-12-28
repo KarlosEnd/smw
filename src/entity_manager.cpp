@@ -3,6 +3,7 @@
 #include "collision.h"
 #include "entity.h"
 #include "event_system.h"
+#include "ext_sprite.h"
 #include "level_collision.h"
 #include "player.h"
 #include "sprite.h"
@@ -12,6 +13,7 @@
 namespace {
     std::vector<Entity*> g_dynamic_entities;
     bool g_slot_persistent[12] = {};
+    EntityManager::SlotHooks g_slot_hooks[12];
     int32 g_next_dynamic_id = 1000;
     bool g_hooks_installed = false;
     bool g_updating = false;
@@ -20,6 +22,7 @@ namespace {
 void EntityManager::Initialize() {
     ClearDynamic();
     ClearAllSlotPersistence();
+    ClearAllSlotHooks();
     if (!g_hooks_installed) {
         g_hooks_installed = true;
         EventSystem::SubscribeFrameUpdate([]() {
@@ -28,6 +31,7 @@ void EntityManager::Initialize() {
         EventSystem::SubscribeLevelLoad([]() {
             EntityManager::ClearDynamic();
             EntityManager::ClearAllSlotPersistence();
+            EntityManager::ClearAllSlotHooks();
         });
     }
 }
@@ -193,6 +197,46 @@ void EntityManager::UpdateDynamic() {
                 e->OnPlayerCollide();
             }
         }
+
+        // Reusable fireball kill check (ExtSprite ID 0x05 = player fireball)
+        if (!e->pending_destroy && (bh & kBehavior_FireballKillable)) {
+            for (uint8 fi = 0; fi < 10; ++fi) {
+                ExtSprite fb(fi);
+                if (fb.spriteid() != 0x05)
+                    continue;
+                Hitbox fhb{ static_cast<int32>(fb.xpos()), static_cast<int32>(fb.ypos()), 8, 8 };
+                if (ehb.Intersects(fhb)) {
+                    fb.spriteid() = 0x0F; // Turn fireball into smoke puff
+                    fb.decrementing_table176f() = 0x0F;
+                    AudioManager::PlaySfx1(0x03);
+                    if (!e->OnFireballHit()) {
+                        e->Destroy();
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Reusable kicked/moving shell kill check (legacy slots 0..11, status 9 or 10)
+        if (!e->pending_destroy && (bh & kBehavior_ShellKillable)) {
+            for (uint8 sk = 0; sk < 12; ++sk) {
+                Sprite sh(sk);
+                uint8 st = sh.current_status();
+                if (st != 10 && !(st == 9 && static_cast<int8>(sh.xspeed()) != 0))
+                    continue;
+                CollInfo sci{};
+                Hitbox::GetSpriteClippingA(sk, &sci);
+                Hitbox shb = Hitbox::FromCollInfoA(sci);
+                if (ehb.Intersects(shb)) {
+                    AudioManager::PlaySfx1(0x13);
+                    if (!e->OnShellHit()) {
+                        e->Destroy();
+                    }
+                    break;
+                }
+            }
+        }
+
         if (!e->pending_destroy) {
             e->Draw();
         }
@@ -280,4 +324,33 @@ bool EntityManager::IsSlotPersistent(uint8 slot) {
 void EntityManager::ClearAllSlotPersistence() {
     for (int i = 0; i < 12; ++i)
         g_slot_persistent[i] = false;
+}
+
+void EntityManager::SetSlotHooks(uint8 slot, const SlotHooks& hooks) {
+    if (slot < 12) {
+        g_slot_hooks[slot] = hooks;
+        g_slot_hooks[slot].active = true;
+    }
+}
+
+bool EntityManager::RunSlotUpdateHook(uint8 slot) {
+    if (slot >= 12 || !g_slot_hooks[slot].active)
+        return false;
+    if (g_slot_hooks[slot].on_update)
+        g_slot_hooks[slot].on_update(slot);
+    return g_slot_hooks[slot].disable_ai;
+}
+
+void EntityManager::ClearSlotHooks(uint8 slot) {
+    if (slot < 12 && g_slot_hooks[slot].active) {
+        auto cb = g_slot_hooks[slot].on_clear;
+        g_slot_hooks[slot] = {};
+        if (cb)
+            cb(slot);
+    }
+}
+
+void EntityManager::ClearAllSlotHooks() {
+    for (uint8 i = 0; i < 12; ++i)
+        g_slot_hooks[i] = {};
 }

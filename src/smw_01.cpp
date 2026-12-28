@@ -1174,7 +1174,9 @@ void SprStatus08(uint8 k) {  // 0185c3
   if (active_entities[k] != &legacy_entities[k] && active_entities[k]->sprite_id != id) {
     AssignEntityForSlot(k, id);
   }
-  // Dispatch through entity system (virtual call)
+  // Dispatch through entity system (with optional per-instance Lua override hook)
+  if (EntityManager::RunSlotUpdateHook(k))
+    return;
   active_entities[k]->Update();
 }
 

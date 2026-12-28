@@ -49,4 +49,17 @@ public:
     static void SetSlotPersistent(uint8 slot, bool persistent);
     static bool IsSlotPersistent(uint8 slot);
     static void ClearAllSlotPersistence();
+
+    // Per-instance override hooks for legacy sprite slots (0..11).
+    // When unset, overhead is a single bool check with 0% impact on vanilla SMW.
+    struct SlotHooks {
+        bool active = false;
+        bool disable_ai = false;
+        std::function<void(uint8 slot)> on_update;
+        std::function<void(uint8 slot)> on_clear;
+    };
+    static void SetSlotHooks(uint8 slot, const SlotHooks& hooks);
+    static bool RunSlotUpdateHook(uint8 slot); // Returns true to skip vanilla AI
+    static void ClearSlotHooks(uint8 slot);
+    static void ClearAllSlotHooks();
 };

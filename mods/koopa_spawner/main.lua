@@ -23,6 +23,8 @@ smw.entities.register("koopa_dyn", {
         "turn_on_wall",
         "stompable",
         "star_killable",
+        "fireball_killable",
+        "shell_killable",
     },
 
     on_init = function(id, ent)

@@ -341,6 +341,8 @@ namespace {
         int on_clear_ref = LUA_NOREF;
         int on_player_collide_ref = LUA_NOREF;
         int on_stomp_ref = LUA_NOREF;
+        int on_fireball_hit_ref = LUA_NOREF;
+        int on_shell_hit_ref = LUA_NOREF;
         float width = 16.0f;
         float height = 16.0f;
         bool use_physics = true;
@@ -363,8 +365,10 @@ namespace {
         if (s == "turn_on_wall")   return kBehavior_TurnOnWall;
         if (s == "turn_on_ledge")  return kBehavior_TurnOnLedge;
         if (s == "stompable")      return kBehavior_Stompable;
-        if (s == "hurts_player")   return kBehavior_HurtsPlayer;
-        if (s == "star_killable")  return kBehavior_StarKillable;
+        if (s == "hurts_player")      return kBehavior_HurtsPlayer;
+        if (s == "star_killable")     return kBehavior_StarKillable;
+        if (s == "fireball_killable") return kBehavior_FireballKillable;
+        if (s == "shell_killable")    return kBehavior_ShellKillable;
         return kBehavior_None;
     }
 
@@ -384,6 +388,8 @@ namespace {
         unref(def.on_clear_ref);
         unref(def.on_player_collide_ref);
         unref(def.on_stomp_ref);
+        unref(def.on_fireball_hit_ref);
+        unref(def.on_shell_hit_ref);
     }
 
     int CaptureOptFunc(lua_State* L, int idx, const char* key) {
@@ -471,15 +477,15 @@ namespace {
             CallCallback(def.on_draw_ref, "on_draw");
         }
         void OnPlayerCollide() override { CallCallback(def.on_player_collide_ref, "on_player_collide"); }
-        bool OnStomp() override {
-            if (!L || def.on_stomp_ref == LUA_NOREF)
+        bool CallBoolCallback(int ref, const char* ctx) {
+            if (!L || ref == LUA_NOREF)
                 return false;
-            lua_rawgeti(L, LUA_REGISTRYINDEX, def.on_stomp_ref);
+            lua_rawgeti(L, LUA_REGISTRYINDEX, ref);
             lua_pushinteger(L, dynamic_id);
             PushDynamicEntityTable(L, this);
             if (lua_pcall(L, 2, 1, 0) != LUA_OK) {
                 const char* err = lua_tostring(L, -1);
-                printf("[Lua ERROR] entity.on_stomp (%s): %s\n", type_name.c_str(), err ? err : "?");
+                printf("[Lua ERROR] entity.%s (%s): %s\n", ctx, type_name.c_str(), err ? err : "?");
                 lua_pop(L, 1);
                 return false;
             }
@@ -487,6 +493,9 @@ namespace {
             lua_pop(L, 1);
             return suppress;
         }
+        bool OnStomp() override { return CallBoolCallback(def.on_stomp_ref, "on_stomp"); }
+        bool OnFireballHit() override { return CallBoolCallback(def.on_fireball_hit_ref, "on_fireball_hit"); }
+        bool OnShellHit() override { return CallBoolCallback(def.on_shell_hit_ref, "on_shell_hit"); }
         void OnClear() override { CallCallback(def.on_clear_ref, "on_clear"); }
     };
 
@@ -507,6 +516,8 @@ namespace {
         def.on_clear_ref = CaptureOptFunc(L, 2, "on_clear");
         def.on_player_collide_ref = CaptureOptFunc(L, 2, "on_player_collide");
         def.on_stomp_ref = CaptureOptFunc(L, 2, "on_stomp");
+        def.on_fireball_hit_ref = CaptureOptFunc(L, 2, "on_fireball_hit");
+        def.on_shell_hit_ref = CaptureOptFunc(L, 2, "on_shell_hit");
 
         lua_getfield(L, 2, "behaviors");
         if (lua_istable(L, -1)) {
@@ -575,6 +586,77 @@ namespace {
         return 1;
     }
 
+    void ApplySlotHooksFromTable(lua_State* L, int table_idx, uint8 slot) {
+        EntityManager::SlotHooks hooks;
+        bool has_any = false;
+        lua_getfield(L, table_idx, "disable_ai");
+        if (lua_isboolean(L, -1)) {
+            hooks.disable_ai = lua_toboolean(L, -1) != 0;
+            has_any = true;
+        }
+        lua_pop(L, 1);
+
+        int upd_ref = CaptureOptFunc(L, table_idx, "on_update");
+        if (upd_ref != LUA_NOREF) {
+            has_any = true;
+            hooks.on_update = [L, upd_ref](uint8 s) {
+                lua_rawgeti(L, LUA_REGISTRYINDEX, upd_ref);
+                lua_pushinteger(L, s);
+                PushLegacyEntityTable(L, s);
+                if (lua_pcall(L, 2, 0, 0) != LUA_OK) {
+                    const char* err = lua_tostring(L, -1);
+                    printf("[Lua ERROR] slot.on_update (%u): %s\n", static_cast<unsigned>(s), err ? err : "?");
+                    lua_pop(L, 1);
+                }
+            };
+        }
+
+        int clr_ref = CaptureOptFunc(L, table_idx, "on_clear");
+        if (clr_ref != LUA_NOREF) {
+            has_any = true;
+            hooks.on_clear = [L, clr_ref, upd_ref](uint8 s) {
+                lua_rawgeti(L, LUA_REGISTRYINDEX, clr_ref);
+                lua_pushinteger(L, s);
+                if (lua_pcall(L, 1, 0, 0) != LUA_OK) {
+                    const char* err = lua_tostring(L, -1);
+                    printf("[Lua ERROR] slot.on_clear (%u): %s\n", static_cast<unsigned>(s), err ? err : "?");
+                    lua_pop(L, 1);
+                }
+                if (upd_ref != LUA_NOREF) luaL_unref(L, LUA_REGISTRYINDEX, upd_ref);
+                luaL_unref(L, LUA_REGISTRYINDEX, clr_ref);
+            };
+        } else if (upd_ref != LUA_NOREF) {
+            hooks.on_clear = [L, upd_ref](uint8 /*s*/) {
+                luaL_unref(L, LUA_REGISTRYINDEX, upd_ref);
+            };
+        }
+
+        if (has_any) {
+            EntityManager::SetSlotHooks(slot, hooks);
+        }
+    }
+
+    int Lua_EntitiesSetHooks(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        luaL_checktype(L, 2, LUA_TTABLE);
+        if (slot < 0 || slot >= 12) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        EntityManager::ClearSlotHooks(static_cast<uint8>(slot));
+        ApplySlotHooksFromTable(L, 2, static_cast<uint8>(slot));
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_EntitiesClearHooks(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot >= 0 && slot < 12) {
+            EntityManager::ClearSlotHooks(static_cast<uint8>(slot));
+        }
+        return 0;
+    }
+
     int Lua_EntitiesSpawnVanilla(lua_State* L) {
         uint8 sprite_id = static_cast<uint8>(luaL_checkinteger(L, 1));
         uint16 px = static_cast<uint16>(luaL_optinteger(L, 2, player.xpos()));
@@ -597,6 +679,7 @@ namespace {
                     if (lua_isboolean(L, -1))
                         persist = lua_toboolean(L, -1) != 0;
                     lua_pop(L, 1);
+                    ApplySlotHooksFromTable(L, 4, k);
                 }
                 EntityManager::SetSlotPersistent(k, persist);
                 lua_pushinteger(L, k);
@@ -975,6 +1058,8 @@ void LuaScriptEngine::RegisterApi() {
         { "set",           Lua_EntitiesSet },
         { "get_prop",      Lua_EntitiesGetProp },
         { "set_prop",      Lua_EntitiesSetProp },
+        { "set_hooks",     Lua_EntitiesSetHooks },
+        { "clear_hooks",   Lua_EntitiesClearHooks },
         { "list",          Lua_EntitiesList },
         { "dynamic_count", Lua_EntitiesDynamicCount },
         { "legacy_count",  Lua_EntitiesLegacyCount },

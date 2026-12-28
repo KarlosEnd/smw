@@ -26,6 +26,7 @@ void InitActiveEntities() {
 }
 
 void ResetEntitySlot(uint8 slot) {
+    EntityManager::ClearSlotHooks(slot);
     if (active_entities[slot]) {
         uint8 old_id = active_entities[slot]->sprite_id;
         active_entities[slot]->OnClear();

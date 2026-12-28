@@ -22,8 +22,10 @@ enum EntityBehaviorFlags : uint32 {
     kBehavior_TurnOnWall   = 1u << 3, // Reverses vx on hitting a real Map16 wall
     kBehavior_TurnOnLedge  = 1u << 4, // Reverses vx at ledges (like Red Koopa)
     kBehavior_Stompable    = 1u << 5, // Mario bounces on top, SFX stomp, calls OnStomp()
-    kBehavior_HurtsPlayer  = 1u << 6, // Calls player.Hurt() on side/bottom overlap
-    kBehavior_StarKillable = 1u << 7, // Destroyed when touched during Star power
+    kBehavior_HurtsPlayer      = 1u << 6, // Calls player.Hurt() on side/bottom overlap
+    kBehavior_StarKillable     = 1u << 7, // Destroyed when touched during Star power
+    kBehavior_FireballKillable = 1u << 8, // Hit by player fireballs (ExtSprite 0x05)
+    kBehavior_ShellKillable    = 1u << 9, // Hit by kicked/moving shells (status 9/10)
 };
 
 // Base class for all entity types.
@@ -120,6 +122,10 @@ public:
     // Called when Mario stomps a kBehavior_Stompable dynamic entity.
     // Return true to suppress default destroy behavior.
     virtual bool OnStomp() { return false; }
+
+    // Called when hit by a player fireball / kicked shell (return true to suppress default destroy).
+    virtual bool OnFireballHit() { return false; }
+    virtual bool OnShellHit() { return false; }
 
     // Called when the sprite slot is cleared/destroyed (status 00) or replaced.
     virtual void OnClear() {}
