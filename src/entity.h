@@ -71,10 +71,10 @@ public:
     // Mark a dynamic entity for safe removal at the end of the update step.
     void Destroy() { pending_destroy = true; }
 
-    // Engine-agnostic AABB hitbox (for legacy slots 0..11 uses SMW clipping table;
+    // Engine-agnostic AABB hitbox (for legacy slots 0..kMaxSpriteSlots-1 uses SMW clipping table;
     // for dynamic entities uses native x/y/width/height).
     virtual Hitbox GetHitbox() const {
-        if (is_dynamic || slot >= 12) {
+        if (is_dynamic || slot >= kMaxSpriteSlots) {
             return Hitbox{
                 static_cast<int32>(x),
                 static_cast<int32>(y),
@@ -89,13 +89,13 @@ public:
 
     // Called once when the sprite enters status 01 (initialization) or is spawned dynamically.
     virtual void Init() {
-        if (!is_dynamic && slot < 12)
+        if (!is_dynamic && slot < kMaxSpriteSlots)
             kUnk_1817d[Sprite(slot).spriteid()](slot);
     }
 
     // Called every frame when the sprite's current_status == 8 (normal/active) or dynamic.
     virtual void Update() {
-        if (!is_dynamic && slot < 12)
+        if (!is_dynamic && slot < kMaxSpriteSlots)
             kSprStatus08SpriteNormalPtrs[Sprite(slot).spriteid()](slot);
     }
 
@@ -241,10 +241,10 @@ Entity* CreateEntityForSpriteId(uint8 sprite_id, uint8 slot);
 Entity* CreateLegacyTableEntity(uint8 sprite_id, uint8 slot);
 
 // Global active entities array (one per sprite slot).
-extern Entity* active_entities[12];
+extern Entity* active_entities[kMaxSpriteSlots];
 
 // Static legacy entity instances (one per slot), used for non-migrated sprites.
-extern Entity legacy_entities[12];
+extern Entity legacy_entities[kMaxSpriteSlots];
 
 // Initializes all slots to legacy entities.
 void InitActiveEntities();

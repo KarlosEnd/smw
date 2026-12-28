@@ -638,7 +638,7 @@ void HybridRenderBackend::QueueAutomaticSpriteOverlays() {
     const int32 cam_x = static_cast<int32>(mirror.current_layer1_xpos());
     const int32 cam_y = static_cast<int32>(mirror.current_layer1_ypos());
 
-    for (uint8 k = 0; k < 12; ++k) {
+    for (uint8 k = 0; k < kMaxSpriteSlots; ++k) {
         Sprite spr(k);
         if (spr.current_status() < 8)
             continue;

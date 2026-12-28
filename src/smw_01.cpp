@@ -751,7 +751,7 @@ void ProcessNormalSprites() {  // 01808c
   game_flags.player_in_lakitus_cloud() = 0;
   yoshi.stray_yoshi_flag() = sprites.yoshi_slot_index();
   sprites.yoshi_slot_index() = 0;
-  for (int8 i = 11; i >= 0; --i) {
+  for (int8 i = kMaxSpriteSlots - 1; i >= 0; --i) {
     sprites.current_slotid() = i;
     ProcessNormalSprites_GetNormalSpriteOAMIndexAndDecrementTimers(i);
     ProcessNormalSprites_HandleSprite(i);
@@ -772,8 +772,9 @@ static const uint8 kProcessNormalSpritesSpriteOAMIndexes[180] = { 0x30, 0x44, 0x
 static const uint8 kProcessNormalSprites_DATA_07F0B4[20] = { 0x0, 0xc, 0x18, 0x24, 0x30, 0x3c, 0x0, 0x48, 0x54, 0x60, 0x6c, 0x78, 0x84, 0x90, 0x9c, 0x0, 0xa8, 0xc, 0x0, 0xb4,  };
 
 void ProcessNormalSprites_GetNormalSpriteOAMIndexAndDecrementTimers(uint8 k) {  // 0180d2
+  uint8 oam_slot = (k < 12) ? k : static_cast<uint8>(k % 10);
   Sprite(k).oamindex() =
-      kProcessNormalSpritesSpriteOAMIndexes[(uint8)(kProcessNormalSprites_DATA_07F0B4[sprites.sprite_memory_setting()] + k)];
+      kProcessNormalSpritesSpriteOAMIndexes[(uint8)(kProcessNormalSprites_DATA_07F0B4[sprites.sprite_memory_setting()] + oam_slot)];
   if (Sprite(k).current_status() && !game_flags.sprites_locked()) {
     if (Sprite(k).decrementing_table1540())
       --Sprite(k).decrementing_table1540();
@@ -5304,7 +5305,7 @@ LABEL_37:
       }
       break;
     case 0x7D:
-      for (uint8 i = 11; (i & 0x80) == 0; --i) {
+      for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
         if (Sprite(i).current_status() == 11 && Sprite(i).spriteid() != 125)
           Sprite(i).current_status() = 9;
       }
@@ -7195,7 +7196,7 @@ void Spr00E_Keyhole(uint8 k) {  // 01e1c8
   GetDrawInfoRes drt;
   uint8 i;
   CollInfo ci;
-  for (i = 11; (i & 0x80) == 0; --i) {
+  for (i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
     if (Sprite(i).current_status() >= 8 && Sprite(i).spriteid() == 0x80)
       break;
   }
@@ -8413,7 +8414,7 @@ void Spr035_Yoshi_01F4B2(uint8 k, uint8 r13) {  // 01f4b2
     SetHiLo(&ci.r9, &ci.r1, GetSprYPos(k) + (uint8)(misc.scratch7e185e() + 2));
     ci.r2 = 8;
     ci.r3 = 4;
-    for (uint8 i = 11; (i & 0x80) == 0; --i) {
+    for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
       sprites.second_tracked_sprite_index() = i;
       if (i != sprites.current_slotid() && (Sprite(k).table160e() & 0x80) != 0 && Sprite(i).current_status() >= 8 && !Sprite(i).table1632()) {
         Spr035_Yoshi_TryEatSprite(k, i, &ci);

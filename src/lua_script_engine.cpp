@@ -639,7 +639,7 @@ namespace {
     int Lua_EntitiesSetHooks(lua_State* L) {
         int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
         luaL_checktype(L, 2, LUA_TTABLE);
-        if (slot < 0 || slot >= 12) {
+        if (slot < 0 || slot >= kMaxSpriteSlots) {
             lua_pushboolean(L, 0);
             return 1;
         }
@@ -651,7 +651,7 @@ namespace {
 
     int Lua_EntitiesClearHooks(lua_State* L) {
         int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
-        if (slot >= 0 && slot < 12) {
+        if (slot >= 0 && slot < kMaxSpriteSlots) {
             EntityManager::ClearSlotHooks(static_cast<uint8>(slot));
         }
         return 0;
@@ -662,7 +662,7 @@ namespace {
         uint16 px = static_cast<uint16>(luaL_optinteger(L, 2, player.xpos()));
         uint16 py = static_cast<uint16>(luaL_optinteger(L, 3, player.ypos()));
 
-        for (uint8 k = 0; k < 12; ++k) {
+        for (uint8 k = 0; k < kMaxSpriteSlots; ++k) {
             Sprite s(k);
             if (s.current_status() == 0) {
                 s.spriteid() = sprite_id;
@@ -692,7 +692,7 @@ namespace {
 
     int Lua_EntitiesDestroy(lua_State* L) {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
-        if (id >= 0 && id < 12) {
+        if (id >= 0 && id < kMaxSpriteSlots) {
             Sprite(static_cast<uint8>(id)).current_status() = 0;
             lua_pushboolean(L, 1);
             return 1;
@@ -708,7 +708,7 @@ namespace {
 
     int Lua_EntitiesGet(lua_State* L) {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
-        if (id >= 0 && id < 12) {
+        if (id >= 0 && id < kMaxSpriteSlots) {
             PushLegacyEntityTable(L, static_cast<uint8>(id));
             return 1;
         }
@@ -725,7 +725,7 @@ namespace {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
         const char* key = luaL_checkstring(L, 2);
 
-        if (id >= 0 && id < 12) {
+        if (id >= 0 && id < kMaxSpriteSlots) {
             Sprite s(static_cast<uint8>(id));
             if (std::strcmp(key, "x") == 0) s.set_xpos(static_cast<uint16>(luaL_checknumber(L, 3)));
             else if (std::strcmp(key, "y") == 0) s.set_ypos(static_cast<uint16>(luaL_checknumber(L, 3)));
@@ -780,7 +780,7 @@ namespace {
     int Lua_EntitiesList(lua_State* L) {
         lua_newtable(L);
         int idx = 1;
-        for (uint8 k = 0; k < 12; ++k) {
+        for (uint8 k = 0; k < kMaxSpriteSlots; ++k) {
             if (Sprite(k).current_status() != 0) {
                 PushLegacyEntityTable(L, k);
                 lua_rawseti(L, -2, idx++);

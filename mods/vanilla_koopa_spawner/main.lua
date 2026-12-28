@@ -23,7 +23,7 @@ smw.on("mouse_down", function(x, y, button)
         if slot >= 0 then
             smw.audio.play_sfx(3, 0x01)
             smw.log(string.format(
-                "[vanilla_koopa_spawner] Spawn Koopa 0x%02X en slot %d (%d, %d) | legacy=%d/12",
+                "[vanilla_koopa_spawner] Spawn Koopa 0x%02X en slot %d (%d, %d) | legacy=%d/64",
                 sprite_id, slot, math.floor(world_x), math.floor(world_y),
                 smw.entities.legacy_count()
             ))

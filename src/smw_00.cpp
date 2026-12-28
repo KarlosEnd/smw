@@ -6528,7 +6528,7 @@ void Spr07B_GoalTape_TriggerGoalTape() {  // 00fa80
   timers.respawn_sprite() = 0;
   extra_state.gen_spr_spriteid_ref() = 0;
   counters.current_silver_coins() = 0;
-  for (uint8 i = 11; (i & 0x80) == 0; --i) {
+  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
     if (Sprite(i).current_status() >= 8) {
       if (Sprite(i).current_status() == 11) {
         Spr07B_GoalTape_LvlEndPowerUp(i);
@@ -6668,7 +6668,7 @@ void SpawnMountedYoshiOnLevelLoad() {  // 00fc7a
 }
 
 void ClearOutNormalSpriteSlots() {  // 00fcec
-  for (int8 i = 11; i >= 0; --i)
+  for (int8 i = kMaxSpriteSlots - 1; i >= 0; --i)
     Sprite((uint8)i).current_status() = 0;
 }
 

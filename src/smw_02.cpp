@@ -1007,7 +1007,7 @@ LABEL_7:
     break;
   }
   case 0x2C: {
-    for (uint8 i = 11; (i & 0x80) == 0; --i) {
+    for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
       if (Sprite(i).current_status() >= 8 && Sprite(i).spriteid() == 45)
         goto LABEL_46;
     }
@@ -1659,7 +1659,7 @@ void CheckPlayerAttackToNormalSpriteCollision(uint8 k) {  // 029398
 void CheckPlayerAttackToNormalSpriteColl_CapeSwingEntry(uint8 r14) {  // 0293ae
   uint8 j = sprites.currently_processed_misc_sprite();
 
-  for (uint8 i = 11; (i & 0x80) == 0; --i) {
+  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
     sprites.current_slotid() = i;
     if (Sprite(i).current_status() != 11 && Sprite(i).current_status() >= 8 &&
         !(sprites.decrementing_table1fe2()[i] | Sprite(i).decrementing_table154c() | Sprite(i).table15d0() | Sprite(i).property_bits166e() & 0x20)) {
@@ -3244,7 +3244,7 @@ void InitializeAllSpritesOnLevelLoad() {  // 02abf2
   for (int8 i = 63; i >= 0; --i)
     sprites.load_status()[(uint8)i] = 0;
   uint8 r0; r0 = -1;
-  for (uint8 j = 11; (j & 0x80) == 0; --j) {
+  for (uint8 j = kMaxSpriteSlots - 1; (j & 0x80) == 0; --j) {
     Sprite(j).load_status_table_index() = -1;
     if (Sprite(j).current_status() == 11)
       r0 = j;
@@ -6694,7 +6694,7 @@ void Spr052_MovingLedgeHole(uint8 k) {  // 02e5bc
 }
 
 void Spr052_MovingLedgeHole_02E5F7(uint8 k) {  // 02e5f7
-  for (uint8 i = 11; (i & 0x80) == 0; --i) {
+  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
     if (i != k && ((counters.global_frames() ^ i) & 3) == 0 && Sprite(i).current_status() >= 8) {
       uint8 v2; v2 = Sprite(i).no_level_collision_flag();
       if (!v2 || v2 - 1 == k) {
@@ -7026,7 +7026,7 @@ void SetBabyYoshiDynamicGraphicsPointer(uint8 k) {  // 02ea25
 }
 
 void CheckIfBabyYoshiCanEatNormalSprite2(uint8 k) {  // 02ea4e
-  for (uint8 i = 11; (i & 0x80) == 0; --i) {
+  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
     if (i != Sprite(k).table160e() && !((counters.global_frames() ^ i) & 1) && i != sprites.current_slotid()) {
       sprites.second_tracked_sprite_index() = i;
       if (Sprite(i).current_status() >= 8) {

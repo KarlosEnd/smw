@@ -5,19 +5,29 @@
 #include "sprite_registry.h"
 #include "funcs.h"
 
+// Full AOS sprite backing store decoupled from g_ram[12].
+SpriteSlot g_sprite_slots[kMaxSpriteSlots] = {};
+uint8 g_spr_decrementing_table1fe2[kMaxSpriteSlots] = {};
+uint8 g_spr_unused_table1fd6[kMaxSpriteSlots] = {};
+
 // One entity pointer per sprite slot.
-Entity* active_entities[12] = {};
+Entity* active_entities[kMaxSpriteSlots] = {};
 
 // Default entity instance used for all legacy (non-migrated) sprites.
 // Avoids heap allocation for sprites without a dedicated subclass.
-Entity legacy_entities[12] = {
-    Entity(0), Entity(1), Entity(2), Entity(3),
-    Entity(4), Entity(5), Entity(6), Entity(7),
-    Entity(8), Entity(9), Entity(10), Entity(11)
+Entity legacy_entities[kMaxSpriteSlots] = {
+    Entity(0),  Entity(1),  Entity(2),  Entity(3),  Entity(4),  Entity(5),  Entity(6),  Entity(7),
+    Entity(8),  Entity(9),  Entity(10), Entity(11), Entity(12), Entity(13), Entity(14), Entity(15),
+    Entity(16), Entity(17), Entity(18), Entity(19), Entity(20), Entity(21), Entity(22), Entity(23),
+    Entity(24), Entity(25), Entity(26), Entity(27), Entity(28), Entity(29), Entity(30), Entity(31),
+    Entity(32), Entity(33), Entity(34), Entity(35), Entity(36), Entity(37), Entity(38), Entity(39),
+    Entity(40), Entity(41), Entity(42), Entity(43), Entity(44), Entity(45), Entity(46), Entity(47),
+    Entity(48), Entity(49), Entity(50), Entity(51), Entity(52), Entity(53), Entity(54), Entity(55),
+    Entity(56), Entity(57), Entity(58), Entity(59), Entity(60), Entity(61), Entity(62), Entity(63),
 };
 
 void InitActiveEntities() {
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < kMaxSpriteSlots; i++) {
         if (active_entities[i] && active_entities[i] != &legacy_entities[i])
             delete active_entities[i];
         active_entities[i] = &legacy_entities[i];
