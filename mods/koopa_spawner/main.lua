@@ -1,8 +1,10 @@
--- Mod de prueba: Click para spawnear tortugas (Koopa) dinamicas ilimitadas!
--- Demuestra Etapa B (std::vector<Entity*>) sin el limite de 12 sprites del SNES:
---   - Clic izquierdo: spawnea una Koopa dinamica en la posicion del cursor.
+-- Mod de prueba: Tortugas (Koopa) dinamicas ILIMITADAS con comportamientos REALES de SMW!
+-- Usa Etapa B (std::vector<Entity*>) + Map16 terrain real + comportamientos reutilizables:
+--   - Clic izquierdo: spawnea una Koopa dinamica justo en el cursor.
 --   - Clic derecho:   elimina todas las Koopas dinamicas creadas.
---   - Al pisar o tocar a Mario, la Koopa rebota y reproduce un sonido.
+--   - Camina sobre el suelo/bloques REALES del nivel, gira en paredes y bordes,
+--     Mario puede pisarla (rebote + SFX stomp), la Estrella la derrota,
+--     NO tiene limite de 12 sprites y NO desaparece al salir de pantalla!
 
 smw.gfx.load_png("koopa_dyn", "gfx/koopa.png")
 
@@ -13,66 +15,31 @@ smw.entities.register("koopa_dyn", {
     layer = 115,
     use_physics = true,
     use_gravity = true,
-    gravity = 0.18,
+    gravity = 0.22,
+    behaviors = {
+        "gravity",
+        "solid_terrain",
+        "walk_patrol",
+        "turn_on_wall",
+        "stompable",
+        "star_killable",
+    },
 
     on_init = function(id, ent)
         local dir = (id % 2 == 0) and 1 or -1
-        smw.entities.set(id, "vx", dir * 0.75)
-        smw.entities.set(id, "vy", 0.0) -- Spawn exactamente donde se dio clic (sin brincar hacia arriba)
+        smw.entities.set(id, "vx", dir * 0.65)
+        smw.entities.set(id, "vy", 0.0)
         smw.entities.set(id, "flip_x", dir < 0)
-        -- Guarda la altura de "suelo" virtual un poco debajo del punto de clic
-        smw.entities.set_prop(id, "floor_y", ent.y + 40)
-        smw.entities.set_prop(id, "cooldown", 0)
     end,
 
-    on_update = function(id, ent)
-        local cd = smw.entities.get_prop(id, "cooldown") or 0
-        if cd > 0 then
-            smw.entities.set_prop(id, "cooldown", cd - 1)
-        end
-
-        local cam = smw.camera.get()
-        local floor_y = smw.entities.get_prop(id, "floor_y") or (cam.y + 180)
-
-        -- Mantener al menos dentro del rango vertical visible con rebote suave
-        if ent.y > floor_y then
-            smw.entities.set(id, "y", floor_y)
-            smw.entities.set(id, "vy", -2.2)
-        end
-        if ent.y < cam.y - 32 then
-            smw.entities.set(id, "y", cam.y - 32)
-            smw.entities.set(id, "vy", 0.5)
-        end
-
-        -- Rebote horizontal dentro de los bordes de la camara
-        local min_x = cam.x
-        local max_x = cam.x + 240
-        if ent.x < min_x then
-            smw.entities.set(id, "x", min_x)
-            smw.entities.set(id, "vx", math.abs(ent.vx))
-            smw.entities.set(id, "flip_x", false)
-        elseif ent.x > max_x then
-            smw.entities.set(id, "x", max_x)
-            smw.entities.set(id, "vx", -math.abs(ent.vx))
-            smw.entities.set(id, "flip_x", true)
-        end
-    end,
-
-    on_player_collide = function(id, ent)
-        local cd = smw.entities.get_prop(id, "cooldown") or 0
-        if cd > 0 then return end
-        smw.entities.set_prop(id, "cooldown", 15)
-        -- Rebote divertido al chocar con Mario
-        smw.entities.set(id, "vx", -ent.vx)
-        smw.entities.set(id, "vy", -3.0)
-        smw.entities.set(id, "flip_x", ent.vx > 0)
-        smw.audio.play_sfx(1, 0x13) -- SFX stomp
+    on_stomp = function(id, ent)
         smw.camera.shake(3)
+        -- Devuelve false para que el motor elimine la tortuga (o true para convertirla en caparazon)
+        return false
     end,
 })
 
 smw.on("mouse_down", function(x, y, button)
-    -- No spawnear mientras esta activa una escena de intro
     if smw.scene.is_active() then
         return
     end
@@ -83,7 +50,7 @@ smw.on("mouse_down", function(x, y, button)
         local world_y = cam.y + y - 12
         local id = smw.entities.spawn("koopa_dyn", world_x, world_y)
         if id then
-            smw.audio.play_sfx(3, 0x01) -- SFX coin al spawnear
+            smw.audio.play_sfx(3, 0x01)
             smw.log(string.format(
                 "[koopa_spawner] Spawn #%d en (%d, %d) | dinamicas=%d | legacy=%d | total=%d",
                 id, math.floor(world_x), math.floor(world_y),
@@ -99,4 +66,4 @@ smw.on("mouse_down", function(x, y, button)
     end
 end)
 
-smw.log("[koopa_spawner] Listo! Clic izquierdo = spawnear tortuga | Clic derecho = limpiar todas.")
+smw.log("[koopa_spawner] Listo! Clic izq = Koopa dinamica (terreno real, ilimitada) | Clic der = limpiar.")

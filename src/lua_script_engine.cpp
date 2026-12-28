@@ -6,6 +6,7 @@
 #include "game.h"
 #include "hybrid_render_backend.h"
 #include "io.h"
+#include "level_collision.h"
 #include "mirror.h"
 #include "misc_state.h"
 #include "overworld.h"
@@ -339,14 +340,33 @@ namespace {
         int on_draw_ref = LUA_NOREF;
         int on_clear_ref = LUA_NOREF;
         int on_player_collide_ref = LUA_NOREF;
+        int on_stomp_ref = LUA_NOREF;
         float width = 16.0f;
         float height = 16.0f;
         bool use_physics = true;
         bool use_gravity = false;
         float gravity = 0.25f;
+        uint32 behaviors = kBehavior_None;
         std::string texture_id;
         int32 draw_layer = 110;
     };
+
+    uint32 BehaviorMaskFromName(const char* name) {
+        if (!name) return kBehavior_None;
+        std::string s(name);
+        std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+        if (s == "gravity")        return kBehavior_Gravity;
+        if (s == "solid_terrain")  return kBehavior_SolidTerrain;
+        if (s == "walk_patrol")    return kBehavior_WalkPatrol;
+        if (s == "turn_on_wall")   return kBehavior_TurnOnWall;
+        if (s == "turn_on_ledge")  return kBehavior_TurnOnLedge;
+        if (s == "stompable")      return kBehavior_Stompable;
+        if (s == "hurts_player")   return kBehavior_HurtsPlayer;
+        if (s == "star_killable")  return kBehavior_StarKillable;
+        return kBehavior_None;
+    }
 
     std::unordered_map<std::string, ScriptedEntityTypeDef> g_entity_types;
 
@@ -363,6 +383,7 @@ namespace {
         unref(def.on_draw_ref);
         unref(def.on_clear_ref);
         unref(def.on_player_collide_ref);
+        unref(def.on_stomp_ref);
     }
 
     int CaptureOptFunc(lua_State* L, int idx, const char* key) {
@@ -425,6 +446,7 @@ namespace {
             use_physics = def.use_physics;
             use_gravity = def.use_gravity;
             gravity = def.gravity;
+            behaviors = def.behaviors;
             texture_id = def.texture_id;
             draw_layer = def.draw_layer;
         }
@@ -449,6 +471,22 @@ namespace {
             CallCallback(def.on_draw_ref, "on_draw");
         }
         void OnPlayerCollide() override { CallCallback(def.on_player_collide_ref, "on_player_collide"); }
+        bool OnStomp() override {
+            if (!L || def.on_stomp_ref == LUA_NOREF)
+                return false;
+            lua_rawgeti(L, LUA_REGISTRYINDEX, def.on_stomp_ref);
+            lua_pushinteger(L, dynamic_id);
+            PushDynamicEntityTable(L, this);
+            if (lua_pcall(L, 2, 1, 0) != LUA_OK) {
+                const char* err = lua_tostring(L, -1);
+                printf("[Lua ERROR] entity.on_stomp (%s): %s\n", type_name.c_str(), err ? err : "?");
+                lua_pop(L, 1);
+                return false;
+            }
+            bool suppress = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+            return suppress;
+        }
         void OnClear() override { CallCallback(def.on_clear_ref, "on_clear"); }
     };
 
@@ -468,6 +506,20 @@ namespace {
         def.on_draw_ref = CaptureOptFunc(L, 2, "on_draw");
         def.on_clear_ref = CaptureOptFunc(L, 2, "on_clear");
         def.on_player_collide_ref = CaptureOptFunc(L, 2, "on_player_collide");
+        def.on_stomp_ref = CaptureOptFunc(L, 2, "on_stomp");
+
+        lua_getfield(L, 2, "behaviors");
+        if (lua_istable(L, -1)) {
+            size_t len = lua_rawlen(L, -1);
+            for (size_t i = 1; i <= len; ++i) {
+                lua_rawgeti(L, -1, static_cast<lua_Integer>(i));
+                if (lua_isstring(L, -1)) {
+                    def.behaviors |= BehaviorMaskFromName(lua_tostring(L, -1));
+                }
+                lua_pop(L, 1);
+            }
+        }
+        lua_pop(L, 1);
 
         lua_getfield(L, 2, "width");
         if (lua_isnumber(L, -1)) def.width = static_cast<float>(lua_tonumber(L, -1));
@@ -710,6 +762,20 @@ namespace {
         return 0;
     }
 
+    int Lua_LevelGetTile(lua_State* L) {
+        int32 wx = static_cast<int32>(luaL_checknumber(L, 1));
+        int32 wy = static_cast<int32>(luaL_checknumber(L, 2));
+        lua_pushinteger(L, LevelCollision::GetMap16At(wx, wy));
+        return 1;
+    }
+
+    int Lua_LevelIsSolid(lua_State* L) {
+        int32 wx = static_cast<int32>(luaL_checknumber(L, 1));
+        int32 wy = static_cast<int32>(luaL_checknumber(L, 2));
+        lua_pushboolean(L, LevelCollision::IsSolidAt(wx, wy) ? 1 : 0);
+        return 1;
+    }
+
     uint8 ButtonMaskFromName(const char* name) {
         if (!name) return 0;
         std::string s(name);
@@ -931,6 +997,8 @@ void LuaScriptEngine::RegisterApi() {
     static const luaL_Reg kLevelFuncs[] = {
         { "get_info", Lua_LevelGetInfo },
         { "complete", Lua_LevelComplete },
+        { "get_tile", Lua_LevelGetTile },
+        { "is_solid", Lua_LevelIsSolid },
         { nullptr, nullptr }
     };
     lua_newtable(L_);

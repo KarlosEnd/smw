@@ -1,9 +1,12 @@
 #include "entity_manager.h"
+#include "audio_manager.h"
 #include "collision.h"
 #include "entity.h"
 #include "event_system.h"
+#include "level_collision.h"
 #include "player.h"
 #include "sprite.h"
+#include "timers.h"
 #include "variables.h"
 
 namespace {
@@ -81,17 +84,114 @@ void EntityManager::UpdateDynamic() {
         Entity* e = g_dynamic_entities[i];
         if (!e || e->pending_destroy)
             continue;
+        e->hit_wall = false;
+        e->hit_ceiling = false;
         e->Update();
         if (e->pending_destroy)
             continue;
+
+        const uint32 bh = e->behaviors;
         if (e->use_physics) {
-            if (e->use_gravity)
+            if (e->use_gravity || (bh & kBehavior_Gravity)) {
                 e->vy += e->gravity;
-            e->x += e->vx;
-            e->y += e->vy;
+                if (e->vy > 4.5f) e->vy = 4.5f;
+            }
+
+            if (bh & kBehavior_WalkPatrol) {
+                e->flip_x = (e->vx < 0.0f);
+            }
+
+            // Horizontal movement + real Map16 wall collision
+            float next_x = e->x + e->vx;
+            if (bh & kBehavior_SolidTerrain) {
+                int32 y_top = static_cast<int32>(e->y) + 2;
+                int32 y_bot = static_cast<int32>(e->y + e->height) - 3;
+                if (e->vx > 0.0f) {
+                    int32 rx = static_cast<int32>(next_x + e->width);
+                    if (LevelCollision::IsSolidAt(rx, y_top) || LevelCollision::IsSolidAt(rx, y_bot)) {
+                        e->x = static_cast<float>((rx & ~15) - e->width);
+                        e->hit_wall = true;
+                        if (bh & kBehavior_TurnOnWall) e->vx = -e->vx;
+                        else e->vx = 0.0f;
+                    } else {
+                        e->x = next_x;
+                    }
+                } else if (e->vx < 0.0f) {
+                    int32 lx = static_cast<int32>(next_x);
+                    if (LevelCollision::IsSolidAt(lx, y_top) || LevelCollision::IsSolidAt(lx, y_bot)) {
+                        e->x = static_cast<float>((lx & ~15) + 16);
+                        e->hit_wall = true;
+                        if (bh & kBehavior_TurnOnWall) e->vx = -e->vx;
+                        else e->vx = 0.0f;
+                    } else {
+                        e->x = next_x;
+                    }
+                }
+            } else {
+                e->x = next_x;
+            }
+
+            // Vertical movement + real Map16 floor / ceiling collision
+            float next_y = e->y + e->vy;
+            e->on_ground = false;
+            if (bh & kBehavior_SolidTerrain) {
+                int32 x_left = static_cast<int32>(e->x) + 2;
+                int32 x_right = static_cast<int32>(e->x + e->width) - 3;
+                if (e->vy >= 0.0f) {
+                    int32 by = static_cast<int32>(next_y + e->height);
+                    if (LevelCollision::IsFloorSolid(x_left, x_right, by)) {
+                        e->y = static_cast<float>((by & ~15) - e->height);
+                        e->vy = 0.0f;
+                        e->on_ground = true;
+                    } else {
+                        e->y = next_y;
+                    }
+                } else {
+                    int32 ty = static_cast<int32>(next_y);
+                    if (LevelCollision::IsFloorSolid(x_left, x_right, ty)) {
+                        e->y = static_cast<float>((ty & ~15) + 16);
+                        e->vy = 0.0f;
+                        e->hit_ceiling = true;
+                    } else {
+                        e->y = next_y;
+                    }
+                }
+
+                // Turn on ledge when walking on solid ground (Red Koopa style)
+                if ((bh & kBehavior_TurnOnLedge) && e->on_ground && e->vx != 0.0f) {
+                    int32 probe_x = (e->vx > 0.0f)
+                                        ? static_cast<int32>(e->x + e->width + 1.0f)
+                                        : static_cast<int32>(e->x - 1.0f);
+                    int32 probe_y = static_cast<int32>(e->y + e->height + 2.0f);
+                    if (!LevelCollision::IsSolidAt(probe_x, probe_y)) {
+                        e->vx = -e->vx;
+                    }
+                }
+            } else {
+                e->y = next_y;
+            }
         }
-        if (e->GetHitbox().Intersects(player_hb)) {
-            e->OnPlayerCollide();
+
+        // Player collision + reusable SMW behaviors (star kill, stomp, hurt)
+        Hitbox ehb = e->GetHitbox();
+        if (ehb.Intersects(player_hb)) {
+            if ((bh & kBehavior_StarKillable) && timers.star_power() != 0) {
+                AudioManager::PlaySfx1(0x13);
+                e->Destroy();
+            } else if ((bh & kBehavior_Stompable) &&
+                       static_cast<int8>(player.yspeed()) > 0 &&
+                       (player_hb.y + player_hb.h) <= (ehb.y + 10)) {
+                AudioManager::PlaySfx1(0x13);
+                player.yspeed() = static_cast<uint8>(static_cast<int8>(-0x3C)); // Classic bounce
+                if (!e->OnStomp()) {
+                    e->Destroy();
+                }
+            } else if ((bh & kBehavior_HurtsPlayer) && timers.player_hurt() == 0) {
+                player.Hurt();
+                e->OnPlayerCollide();
+            } else {
+                e->OnPlayerCollide();
+            }
         }
         if (!e->pending_destroy) {
             e->Draw();

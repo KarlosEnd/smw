@@ -13,6 +13,19 @@
 extern void (*kUnk_1817d[201])(uint8 k);
 extern void (*kSprStatus08SpriteNormalPtrs[201])(uint8 k);
 
+// Reusable built-in SMW behavior flags for dynamic entities (Etapa B).
+enum EntityBehaviorFlags : uint32 {
+    kBehavior_None         = 0,
+    kBehavior_Gravity      = 1u << 0,
+    kBehavior_SolidTerrain = 1u << 1, // Real Map16 floor / ceiling / wall collision
+    kBehavior_WalkPatrol   = 1u << 2, // Keeps horizontal walking speed & auto-flips sprite
+    kBehavior_TurnOnWall   = 1u << 3, // Reverses vx on hitting a real Map16 wall
+    kBehavior_TurnOnLedge  = 1u << 4, // Reverses vx at ledges (like Red Koopa)
+    kBehavior_Stompable    = 1u << 5, // Mario bounces on top, SFX stomp, calls OnStomp()
+    kBehavior_HurtsPlayer  = 1u << 6, // Calls player.Hurt() on side/bottom overlap
+    kBehavior_StarKillable = 1u << 7, // Destroyed when touched during Star power
+};
+
 // Base class for all entity types.
 // Entities wrap a sprite slot (0-11) backed by g_ram so memory layout and
 // game behavior stay 100% identical to C while providing true OOP dispatch.
@@ -36,6 +49,10 @@ public:
     bool use_physics = true;
     bool use_gravity = false;
     float gravity = 0.25f;
+    uint32 behaviors = kBehavior_None;
+    bool on_ground = false;
+    bool hit_wall = false;
+    bool hit_ceiling = false;
     std::string texture_id;
     int32 draw_layer = 110;
     bool flip_x = false;
@@ -99,6 +116,10 @@ public:
 
     // Called when a dynamic entity's hitbox overlaps the player's hitbox.
     virtual void OnPlayerCollide() {}
+
+    // Called when Mario stomps a kBehavior_Stompable dynamic entity.
+    // Return true to suppress default destroy behavior.
+    virtual bool OnStomp() { return false; }
 
     // Called when the sprite slot is cleared/destroyed (status 00) or replaced.
     virtual void OnClear() {}
