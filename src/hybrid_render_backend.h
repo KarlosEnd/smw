@@ -22,8 +22,20 @@ public:
         std::vector<uint32> argb; // ARGB8888 pixels (0xAARRGGBB)
     };
 
+    struct PlayerPoseFrame {
+        std::string texture_id;
+        int anchor_x = 24;
+        int anchor_y = 8;
+        bool exported_facing_right = true;
+        int layer_index = 0;
+    };
+
     HybridRenderBackend() = default;
     ~HybridRenderBackend() override = default;
+
+    // Set the monotonic layer index assigned to subsequently loaded textures.
+    void SetCurrentLayerIndex(int layer_index) { current_layer_index_ = layer_index; }
+    int CurrentLayerIndex() const { return current_layer_index_; }
 
     // Activate this backend on RenderManager, optionally scan mods/ for PNG textures,
     // and register the automatic sprite_XX.png overlay hook.
@@ -39,16 +51,27 @@ public:
     // Scan a single gfx directory for *.png files (keyed by filename stem).
     size_t LoadTexturesFromGfxDir(const std::string& gfx_dir);
 
-    // Recursively scan an organized sprites/ directory for *.png files.
-    // Textures are keyed by normalized relative path without extension (e.g. "player/small/00_idle").
-    // Files matching "sprite_XX.png" are also registered under "sprite_XX" for auto-override.
+    // Recursively scan an organized sprites/ directory for:
+    //   - Player sprite sheets: sprites/player/{mario,luigi}/{small,big,fire,cape}/sheet.json
+    //   - Individual sprite PNGs (and sprite_XX.png auto-overrides)
     size_t LoadTexturesFromSpritesDir(const std::string& sprites_dir);
+
+    // Load and slice a single player entity/form sheet.json + strip PNGs.
+    size_t LoadPlayerSheetManifest(const std::string& manifest_path, uint8 character, uint8 powerup);
 
     // Scan a gfx_sheets/ directory for *.png files (keyed as "gfx_sheets/<stem>").
     size_t LoadTexturesFromGfxSheetsDir(const std::string& sheets_dir);
 
     // Scan mods/gfx/ and mods/*/gfx/ for *.png files (keyed by filename stem).
     size_t LoadTexturesFromModsDir(const std::string& mods_root = "mods");
+
+    // Apply PaletteManager recoloring to loaded player PNG frames when permitted by layer rules.
+    size_t ApplyPaletteOverridesToLoadedPngs();
+
+    // Called from PlayerDraw() when the player is visible this frame.
+    // Returns true if a custom PNG frame replaced the player (caller should skip legacy OAM writes).
+    bool TryQueuePlayerOverlay();
+    bool HasAnyPlayerOverride() const { return player_override_count_ > 0; }
 
     bool HasTexture(const std::string& texture_id) const;
     const Texture* FindTexture(const std::string& texture_id) const;
@@ -73,7 +96,16 @@ private:
     void QueueAutomaticSpriteOverlays();
     void RegisterSpriteOverrideIfApplicable(const std::string& texture_id);
 
+    static uint32 MakePlayerPoseKey(uint8 character, uint8 powerup, uint8 pose) {
+        return (static_cast<uint32>(character & 1) << 16) |
+               (static_cast<uint32>(powerup & 3) << 8) |
+               static_cast<uint32>(pose);
+    }
+
     std::unordered_map<std::string, Texture> textures_;
+    std::unordered_map<uint32, PlayerPoseFrame> player_poses_;
+    size_t player_override_count_ = 0;
+    int current_layer_index_ = 0;
     std::vector<SpriteDrawCmd> pending_overlays_;
     std::array<std::string, 256> sprite_overrides_{};
     size_t sprite_override_count_ = 0;

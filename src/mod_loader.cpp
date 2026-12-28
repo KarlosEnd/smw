@@ -1,5 +1,6 @@
 #include "mod_loader.h"
 #include "hybrid_render_backend.h"
+#include "palette_manager.h"
 #include "sdl_audio_backend.h"
 #include <algorithm>
 #include <cstdio>
@@ -155,6 +156,9 @@ size_t ModLoader::LoadAll(const std::string& mods_root) {
                          return a.id < b.id;
                      });
 
+    int next_layer = HybridRenderBackend::Instance().CurrentLayerIndex();
+    if (next_layer <= 0) next_layer = 1;
+
     for (auto& m : discovered) {
         if (!m.enabled) {
             printf("[ModLoader] Skipping disabled mod '%s'\n", m.id.c_str());
@@ -162,9 +166,13 @@ size_t ModLoader::LoadAll(const std::string& mods_root) {
         }
 
         fs::path dir(m.directory);
+        HybridRenderBackend::Instance().SetCurrentLayerIndex(next_layer);
         size_t wavs = SdlAudioBackend::Instance().LoadOverridesFromAudioDir((dir / "audio").string());
         size_t pngs = HybridRenderBackend::Instance().LoadTexturesFromGfxDir((dir / "gfx").string());
         pngs += HybridRenderBackend::Instance().LoadTexturesFromSpritesDir((dir / "sprites").string());
+        PaletteManager::LoadFromFile((dir / "palettes" / "palettes.json").string(), next_layer);
+        PaletteManager::LoadFromFile((dir / "palettes.json").string(), next_layer);
+        ++next_layer;
 
         if (!m.script.empty()) {
             fs::path script_path = dir / m.script;

@@ -1,5 +1,6 @@
 #include "resource_pack_manager.h"
 #include "hybrid_render_backend.h"
+#include "palette_manager.h"
 #include "sdl_audio_backend.h"
 #include <algorithm>
 #include <cstdio>
@@ -113,18 +114,28 @@ namespace {
         return result;
     }
 
-    void ApplyPack(ResourcePackManifest& m) {
+    void ApplyPack(ResourcePackManifest& m, int layer_index) {
         fs::path dir(m.directory);
+        HybridRenderBackend::Instance().SetCurrentLayerIndex(layer_index);
         size_t wavs = SdlAudioBackend::Instance().LoadOverridesFromAudioDir((dir / "audio").string());
         size_t gfx = 0;
         gfx += HybridRenderBackend::Instance().LoadTexturesFromGfxDir((dir / "gfx").string());
         gfx += HybridRenderBackend::Instance().LoadTexturesFromSpritesDir((dir / "sprites").string());
         gfx += HybridRenderBackend::Instance().LoadTexturesFromGfxSheetsDir((dir / "gfx_sheets").string());
+        bool pals = false;
+        fs::path pal1 = dir / "palettes" / "palettes.json";
+        fs::path pal2 = dir / "palettes.json";
+        if (PaletteManager::LoadFromFile(pal1.string(), layer_index, m.apply_palettes_to_png))
+            pals = true;
+        else if (PaletteManager::LoadFromFile(pal2.string(), layer_index, m.apply_palettes_to_png))
+            pals = true;
         m.audio_loaded = wavs;
         m.gfx_loaded = gfx;
-        printf("[ResourcePackManager] Loaded %s '%s' v%s (priority=%d, %zu audio, %zu gfx)\n",
+        m.palettes_loaded = pals;
+        printf("[ResourcePackManager] Loaded %s '%s' v%s (layer=%d, priority=%d, %zu audio, %zu gfx, palettes=%s)\n",
                m.is_mod_pack ? "mod-pack" : "pack",
-               m.name.c_str(), m.version.c_str(), m.priority, wavs, gfx);
+               m.name.c_str(), m.version.c_str(), layer_index, m.priority, wavs, gfx,
+               pals ? "yes" : "no");
     }
 }
 
@@ -138,6 +149,10 @@ bool ResourcePackManager::ParsePackJson(const std::string& json, ResourcePackMan
     ExtractString(json, "description", out.description);
     ExtractInt(json, "priority", out.priority);
     ExtractBool(json, "enabled", out.enabled);
+    bool apply_pal = false;
+    if (ExtractBool(json, "apply_palettes_to_png", apply_pal)) {
+        out.apply_palettes_to_png = apply_pal ? 1 : 0;
+    }
     return true;
 }
 
@@ -208,12 +223,13 @@ size_t ResourcePackManager::LoadAll(const std::string& packs_root) {
                          return a.id < b.id;
                      });
 
+    int next_layer = 1;
     for (auto& p : base_packs) {
         if (!p.enabled) {
             printf("[ResourcePackManager] Skipping disabled pack '%s'\n", p.id.c_str());
             continue;
         }
-        ApplyPack(p);
+        ApplyPack(p, next_layer++);
         g_loaded_packs.push_back(std::move(p));
     }
 
@@ -232,14 +248,16 @@ size_t ResourcePackManager::LoadAll(const std::string& packs_root) {
             printf("[ResourcePackManager] Skipping disabled mod-pack '%s'\n", p.id.c_str());
             continue;
         }
-        ApplyPack(p);
+        ApplyPack(p, next_layer++);
         g_loaded_packs.push_back(std::move(p));
     }
 
+    HybridRenderBackend::Instance().SetCurrentLayerIndex(next_layer);
     return g_loaded_packs.size();
 }
 
 size_t ResourcePackManager::ReloadAll(const std::string& packs_root) {
+    PaletteManager::Reset();
     SdlAudioBackend::Instance().Clear();
     HybridRenderBackend::Instance().ClearTextures();
     return LoadAll(packs_root);

@@ -20,6 +20,8 @@
 #include "graphics.h"
 #include "io.h"
 #include "audio_manager.h"
+#include "hybrid_render_backend.h"
+#include "palette_manager.h"
 #include "mirror.h"
 #include "palettes.h"
 #include "camera.h"
@@ -2282,7 +2284,10 @@ void UpdateCurrentPlayerPositionRAM() {  // 00a2f3
 }
 
 const uint16 *GetPlayerPalette() {
-  return kPlayerPalettes + ((pointers.player_palette() - 0xb2c8) >> 1);
+  int off = (pointers.player_palette() - 0xb2c8) >> 1;
+  if (const uint16 *ovr = PaletteManager::GetPlayerPaletteOverride(off))
+    return ovr;
+  return kPlayerPalettes + off;
 }
 
 void UploadPlayerGFX() {  // 00a300
@@ -2766,14 +2771,21 @@ void ConvertGFX27IntoNormallFormat(uint16 *dst) {  // 00ab42
 
 
 void BufferPalettesRoutines_Levels() {  // 00abed
+  const uint16 *p_layer3 = PaletteManager::GetLayer3Palette();
+  const uint16 *p_objs = PaletteManager::GetObjectsGlobalPalette();
+  const uint16 *p_sky = PaletteManager::GetSkyPalette();
+  const uint16 *p_fg = PaletteManager::GetForegroundGlobalPalette();
+  const uint16 *p_spr = PaletteManager::GetSpritesGlobalPalette();
+  const uint16 *p_bg = PaletteManager::GetBackgroundGlobalPalette();
+
   BufferPalettesRoutines_LoadColorInVerticalStrip(2, 0x7fdd);
   BufferPalettesRoutines_LoadColorInVerticalStrip(0x102, 0x7FFF);
-  BufferPalettesRoutines_LoadColors(kGlobalPalettes_Layer3, 16, 7, 1);
-  BufferPalettesRoutines_LoadColors(kGlobalPalettes_Objects, 132, 5, 9);
-  palettes.background_color() = kGlobalPalettes_Sky[misc.background_color_setting() & 0xF];
-  BufferPalettesRoutines_LoadColors((kBufferPalettesRoutines_DATA_00ABD3[misc.fgpalette_setting() & 0xF] >> 1) + kGlobalPalettes_Foreground, 68, 5, 1);
-  BufferPalettesRoutines_LoadColors((kBufferPalettesRoutines_DATA_00ABD3[misc.sprite_palette_setting() & 0xF] >> 1) + kGlobalPalettes_Sprites, 452, 5, 1);
-  BufferPalettesRoutines_LoadColors((kBufferPalettesRoutines_DATA_00ABD3[misc.bgpalette_setting() & 0xF] >> 1) + kGlobalPalettes_Background, 4, 5, 1);
+  BufferPalettesRoutines_LoadColors(p_layer3 ? p_layer3 : kGlobalPalettes_Layer3, 16, 7, 1);
+  BufferPalettesRoutines_LoadColors(p_objs ? p_objs : kGlobalPalettes_Objects, 132, 5, 9);
+  palettes.background_color() = (p_sky ? p_sky : kGlobalPalettes_Sky)[misc.background_color_setting() & 0xF];
+  BufferPalettesRoutines_LoadColors((kBufferPalettesRoutines_DATA_00ABD3[misc.fgpalette_setting() & 0xF] >> 1) + (p_fg ? p_fg : kGlobalPalettes_Foreground), 68, 5, 1);
+  BufferPalettesRoutines_LoadColors((kBufferPalettesRoutines_DATA_00ABD3[misc.sprite_palette_setting() & 0xF] >> 1) + (p_spr ? p_spr : kGlobalPalettes_Sprites), 452, 5, 1);
+  BufferPalettesRoutines_LoadColors((kBufferPalettesRoutines_DATA_00ABD3[misc.bgpalette_setting() & 0xF] >> 1) + (p_bg ? p_bg : kGlobalPalettes_Background), 4, 5, 1);
   BufferPalettesRoutines_LoadColors(kGlobalPalettes_YoshiBerry, 82, 6, 2);
   BufferPalettesRoutines_LoadColors(kGlobalPalettes_YoshiBerry, 306, 6, 2);
 }
@@ -5062,6 +5074,9 @@ LABEL_18:
   player.on_screen_pos_y() = v11;
   if (!timers.player_hurt() ||
       player.freeze_player_flag() | (uint8)(game_flags.sprites_locked() | timers.player_hurt() & kPlayerGFXRt_DATA_00E292[timers.player_hurt() >> 3])) {
+    if (HybridRenderBackend::Instance().TryQueuePlayerOverlay()) {
+      return;
+    }
     uint8 v12; v12 = -56;
     if (v5 == 67)
       v12 = -24;

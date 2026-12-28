@@ -17,8 +17,10 @@ struct ResourcePackManifest {
     bool enabled = true;
     bool is_mod_pack = false;
     bool has_manifest = false;
+    int apply_palettes_to_png = -1; // -1 = auto, 0 = false, 1 = true
     size_t audio_loaded = 0;
     size_t gfx_loaded = 0;
+    bool palettes_loaded = false;
 };
 
 // Layered resource pack loader.

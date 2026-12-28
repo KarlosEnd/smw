@@ -521,6 +521,7 @@ error_reading:;
     printf("[ModLoader] Using mods directory: %s\n", mods_dir);
     ModLoader::LoadAll(mods_dir);
   }
+  HybridRenderBackend::Instance().ApplyPaletteOverridesToLoadedPngs();
 
   PpuBeginDrawing(g_snes->ppu, g_pixels, 256 * 4, 0);
   PpuBeginDrawing(g_my_ppu, g_my_pixels, 256 * 4, 0);

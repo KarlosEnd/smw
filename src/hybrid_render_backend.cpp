@@ -1,6 +1,8 @@
 #include "hybrid_render_backend.h"
 #include "event_system.h"
 #include "mirror.h"
+#include "palette_manager.h"
+#include "player.h"
 #include "sprite.h"
 #include "variables.h"
 #include "smw_rtl.h"
@@ -10,8 +12,11 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 
 namespace fs = std::filesystem;
 
@@ -46,6 +51,9 @@ size_t HybridRenderBackend::ReloadFromModsDir(const std::string& mods_root) {
 
 void HybridRenderBackend::ClearTextures() {
     textures_.clear();
+    player_poses_.clear();
+    player_override_count_ = 0;
+    current_layer_index_ = 0;
     pending_overlays_.clear();
     for (auto& s : sprite_overrides_)
         s.clear();
@@ -98,6 +106,242 @@ namespace {
         });
         return ext == ".png";
     }
+
+    std::string ReadTextFile(const fs::path& path) {
+        std::ifstream f(path);
+        if (!f) return {};
+        std::ostringstream oss;
+        oss << f.rdbuf();
+        return oss.str();
+    }
+
+    size_t FindKeyVal(const std::string& json, const char* key, size_t start, size_t end) {
+        std::string needle = std::string("\"") + key + "\"";
+        size_t pos = json.find(needle, start);
+        if (pos == std::string::npos || pos >= end) return std::string::npos;
+        pos = json.find(':', pos + needle.size());
+        if (pos == std::string::npos || pos >= end) return std::string::npos;
+        ++pos;
+        while (pos < end && (json[pos] == ' ' || json[pos] == '\t' || json[pos] == '\r' || json[pos] == '\n'))
+            ++pos;
+        return pos;
+    }
+
+    bool ExtractStringVal(const std::string& json, const char* key, size_t start, size_t end, std::string& out) {
+        size_t pos = FindKeyVal(json, key, start, end);
+        if (pos == std::string::npos || pos >= end || json[pos] != '"') return false;
+        ++pos;
+        std::string res;
+        while (pos < end && json[pos] != '"') {
+            if (json[pos] == '\\' && pos + 1 < end) ++pos;
+            res.push_back(json[pos++]);
+        }
+        if (pos >= end || json[pos] != '"') return false;
+        out = std::move(res);
+        return true;
+    }
+
+    bool ExtractIntVal(const std::string& json, const char* key, size_t start, size_t end, int& out) {
+        size_t pos = FindKeyVal(json, key, start, end);
+        if (pos == std::string::npos || pos >= end) return false;
+        char* ep = nullptr;
+        long v = std::strtol(json.c_str() + pos, &ep, 0);
+        if (ep == json.c_str() + pos) return false;
+        out = static_cast<int>(v);
+        return true;
+    }
+
+    bool ParseHexPose(const std::string& s, uint8& out_pose) {
+        if (s.empty()) return false;
+        char* ep = nullptr;
+        unsigned long v = std::strtoul(s.c_str(), &ep, 16);
+        if (ep == s.c_str() || v > 0xFF) return false;
+        out_pose = static_cast<uint8>(v);
+        return true;
+    }
+
+    bool FindMatchingBracket(const std::string& s, size_t open_pos, char open_ch, char close_ch, size_t& out_close) {
+        int depth = 0;
+        for (size_t i = open_pos; i < s.size(); ++i) {
+            if (s[i] == open_ch) ++depth;
+            else if (s[i] == close_ch) {
+                --depth;
+                if (depth == 0) {
+                    out_close = i;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    bool LoadRawPngToTexture(const fs::path& path, HybridRenderBackend::Texture& out_tex) {
+        int w = 0, h = 0, comp = 0;
+        unsigned char* raw = stbi_load(path.string().c_str(), &w, &h, &comp, 4);
+        if (!raw || w <= 0 || h <= 0) {
+            if (raw) stbi_image_free(raw);
+            return false;
+        }
+        out_tex.width = w;
+        out_tex.height = h;
+        out_tex.argb.resize(static_cast<size_t>(w) * static_cast<size_t>(h));
+        for (size_t i = 0; i < out_tex.argb.size(); ++i) {
+            uint32 r = raw[i * 4 + 0];
+            uint32 g = raw[i * 4 + 1];
+            uint32 b = raw[i * 4 + 2];
+            uint32 a = raw[i * 4 + 3];
+            out_tex.argb[i] = (a << 24) | (r << 16) | (g << 8) | b;
+        }
+        stbi_image_free(raw);
+        return true;
+    }
+}
+
+size_t HybridRenderBackend::LoadPlayerSheetManifest(const std::string& manifest_path,
+                                                    uint8 character, uint8 powerup) {
+    fs::path mp(manifest_path);
+    std::string json = ReadTextFile(mp);
+    if (json.empty()) return 0;
+
+    fs::path dir = mp.parent_path();
+    int cell_w = 64, cell_h = 64, anchor_x = 24, anchor_y = 8;
+    ExtractIntVal(json, "cell_width", 0, json.size(), cell_w);
+    ExtractIntVal(json, "cell_height", 0, json.size(), cell_h);
+    ExtractIntVal(json, "anchor_x", 0, json.size(), anchor_x);
+    ExtractIntVal(json, "anchor_y", 0, json.size(), anchor_y);
+    std::string facing_str = "right";
+    ExtractStringVal(json, "facing", 0, json.size(), facing_str);
+    bool facing_right = (facing_str != "left");
+
+    size_t sheets_pos = FindKeyVal(json, "sheets", 0, json.size());
+    if (sheets_pos == std::string::npos || json[sheets_pos] != '[') return 0;
+    size_t sheets_end = 0;
+    if (!FindMatchingBracket(json, sheets_pos, '[', ']', sheets_end)) return 0;
+
+    size_t loaded = 0;
+    std::error_code ec;
+    size_t cur = sheets_pos + 1;
+    while (cur < sheets_end) {
+        size_t obj_open = json.find('{', cur);
+        if (obj_open == std::string::npos || obj_open >= sheets_end) break;
+        size_t obj_close = 0;
+        if (!FindMatchingBracket(json, obj_open, '{', '}', obj_close)) break;
+
+        std::string sheet_name, file_name;
+        ExtractStringVal(json, "name", obj_open, obj_close, sheet_name);
+        ExtractStringVal(json, "file", obj_open, obj_close, file_name);
+
+        if (!file_name.empty()) {
+            fs::path img_path = dir / file_name;
+            if (fs::exists(img_path, ec) && fs::is_regular_file(img_path, ec)) {
+                Texture strip;
+                if (LoadRawPngToTexture(img_path, strip)) {
+                    size_t frames_pos = FindKeyVal(json, "frames", obj_open, obj_close);
+                    size_t frames_end = 0;
+                    if (frames_pos != std::string::npos && json[frames_pos] == '[' &&
+                        FindMatchingBracket(json, frames_pos, '[', ']', frames_end)) {
+                        size_t fcur = frames_pos + 1;
+                        while (fcur < frames_end) {
+                            size_t fo = json.find('{', fcur);
+                            if (fo == std::string::npos || fo >= frames_end) break;
+                            size_t fc = 0;
+                            if (!FindMatchingBracket(json, fo, '{', '}', fc)) break;
+
+                            std::string pose_str;
+                            int fx = 0, fy = 0, fw = cell_w, fh = cell_h;
+                            ExtractStringVal(json, "pose", fo, fc, pose_str);
+                            ExtractIntVal(json, "x", fo, fc, fx);
+                            ExtractIntVal(json, "y", fo, fc, fy);
+                            ExtractIntVal(json, "w", fo, fc, fw);
+                            ExtractIntVal(json, "h", fo, fc, fh);
+
+                            uint8 pose_id = 0;
+                            if (ParseHexPose(pose_str, pose_id) && fw > 0 && fh > 0 &&
+                                fx >= 0 && fy >= 0 &&
+                                fx + fw <= strip.width && fy + fh <= strip.height) {
+                                Texture frame_tex;
+                                frame_tex.width = fw;
+                                frame_tex.height = fh;
+                                frame_tex.argb.resize(static_cast<size_t>(fw) * static_cast<size_t>(fh));
+                                for (int row = 0; row < fh; ++row) {
+                                    std::memcpy(
+                                        frame_tex.argb.data() + static_cast<size_t>(row) * fw,
+                                        strip.argb.data() + static_cast<size_t>(fy + row) * strip.width + fx,
+                                        static_cast<size_t>(fw) * sizeof(uint32));
+                                }
+                                char key_buf[64];
+                                std::snprintf(key_buf, sizeof(key_buf), "__player_c%u_p%u_%02x",
+                                              static_cast<unsigned>(character),
+                                              static_cast<unsigned>(powerup),
+                                              static_cast<unsigned>(pose_id));
+                                std::string tex_id(key_buf);
+                                textures_[tex_id] = std::move(frame_tex);
+
+                                uint32 pkey = MakePlayerPoseKey(character, powerup, pose_id);
+                                if (player_poses_.find(pkey) == player_poses_.end())
+                                    ++player_override_count_;
+                                player_poses_[pkey] = PlayerPoseFrame{
+                                    tex_id, anchor_x, anchor_y, facing_right, current_layer_index_
+                                };
+                                ++loaded;
+                            }
+                            fcur = fc + 1;
+                        }
+                    }
+                }
+            }
+        }
+        cur = obj_close + 1;
+    }
+    return loaded;
+}
+
+size_t HybridRenderBackend::ApplyPaletteOverridesToLoadedPngs() {
+    if (!PaletteManager::HasAnyOverride() || player_poses_.empty())
+        return 0;
+
+    size_t recolored = 0;
+    for (const auto& kv : player_poses_) {
+        uint8 character = static_cast<uint8>((kv.first >> 16) & 1);
+        uint8 powerup = static_cast<uint8>((kv.first >> 8) & 3);
+        const PlayerPoseFrame& pf = kv.second;
+        auto it = textures_.find(pf.texture_id);
+        if (it == textures_.end())
+            continue;
+        if (PaletteManager::RecolorPlayerArgb(character, powerup, pf.layer_index, it->second.argb))
+            ++recolored;
+    }
+    if (recolored > 0) {
+        printf("[HybridRenderBackend] Recolored %zu player PNG frame(s) with active palette override(s)\n",
+               recolored);
+    }
+    return recolored;
+}
+
+bool HybridRenderBackend::TryQueuePlayerOverlay() {
+    if (player_override_count_ == 0)
+        return false;
+
+    uint8 character = player.current_character() & 1;
+    uint8 powerup = player.current_power_up() & 3;
+    uint8 pose = player.current_pose();
+    auto it = player_poses_.find(MakePlayerPoseKey(character, powerup, pose));
+    if (it == player_poses_.end())
+        return false;
+
+    const PlayerPoseFrame& pf = it->second;
+    int32 sx = static_cast<int16>(player.on_screen_pos_x());
+    int32 sy = static_cast<int16>(player.on_screen_pos_y());
+    bool facing_right = (player.facing_direction() != 0);
+
+    SpriteDrawCmd cmd;
+    cmd.texture_id = pf.texture_id;
+    cmd.x = sx - pf.anchor_x;
+    cmd.y = sy - pf.anchor_y;
+    cmd.layer = 120;
+    cmd.flip_x = (facing_right != pf.exported_facing_right);
+    SubmitSpriteOverlay(cmd);
+    return true;
 }
 
 size_t HybridRenderBackend::LoadTexturesFromGfxDir(const std::string& gfx_dir) {
@@ -124,7 +368,31 @@ size_t HybridRenderBackend::LoadTexturesFromSpritesDir(const std::string& sprite
     if (!fs::exists(sprites_dir, ec) || !fs::is_directory(sprites_dir, ec))
         return 0;
 
+    size_t loaded = 0;
     fs::path root(sprites_dir);
+
+    // 1. Load organized player sprite sheets: sprites/player/{mario,luigi}/{small,big,fire,cape}/sheet.json
+    struct CharDef { const char* name; uint8 id; };
+    struct FormDef { const char* name; uint8 id; };
+    static const CharDef kChars[] = { { "mario", 0 }, { "luigi", 1 } };
+    static const FormDef kForms[] = { { "small", 0 }, { "big", 1 }, { "cape", 2 }, { "fire", 3 } };
+
+    for (const auto& ch : kChars) {
+        for (const auto& fm : kForms) {
+            fs::path sheet_json = root / "player" / ch.name / fm.name / "sheet.json";
+            if (fs::exists(sheet_json, ec) && fs::is_regular_file(sheet_json, ec)) {
+                size_t n = LoadPlayerSheetManifest(sheet_json.string(), ch.id, fm.id);
+                if (n > 0) {
+                    printf("[HybridRenderBackend]   Loaded %zu pose(s) from %s/%s/sheet.json (layer=%d)\n",
+                           n, ch.name, fm.name, current_layer_index_);
+                    loaded += n;
+                }
+            }
+        }
+    }
+
+    // 2. Recursively load standalone PNGs (e.g. sprites/enemies/sprite_XX.png).
+    //    Skip PNGs inside player/{mario,luigi}/{form}/ folders that already belong to sheet.json.
     std::vector<fs::path> files;
     for (const auto& entry : fs::recursive_directory_iterator(root, ec)) {
         if (entry.is_regular_file(ec) && IsPngExtension(entry.path()))
@@ -132,8 +400,9 @@ size_t HybridRenderBackend::LoadTexturesFromSpritesDir(const std::string& sprite
     }
     std::sort(files.begin(), files.end());
 
-    size_t loaded = 0;
     for (const auto& p : files) {
+        if (fs::exists(p.parent_path() / "sheet.json", ec))
+            continue;
         fs::path rel = fs::relative(p, root, ec);
         if (ec) {
             ec.clear();
