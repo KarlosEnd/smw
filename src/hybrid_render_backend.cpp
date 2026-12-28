@@ -52,6 +52,7 @@ size_t HybridRenderBackend::ReloadFromModsDir(const std::string& mods_root) {
 void HybridRenderBackend::ClearTextures() {
     textures_.clear();
     player_poses_.clear();
+    cape_frames_.clear();
     player_override_count_ = 0;
     current_layer_index_ = 0;
     pending_overlays_.clear();
@@ -204,11 +205,11 @@ size_t HybridRenderBackend::LoadPlayerSheetManifest(const std::string& manifest_
     if (json.empty()) return 0;
 
     fs::path dir = mp.parent_path();
-    int cell_w = 64, cell_h = 64, anchor_x = 24, anchor_y = 8;
-    ExtractIntVal(json, "cell_width", 0, json.size(), cell_w);
-    ExtractIntVal(json, "cell_height", 0, json.size(), cell_h);
-    ExtractIntVal(json, "anchor_x", 0, json.size(), anchor_x);
-    ExtractIntVal(json, "anchor_y", 0, json.size(), anchor_y);
+    int default_cell_w = 64, default_cell_h = 64, default_anchor_x = 24, default_anchor_y = 16;
+    ExtractIntVal(json, "cell_width", 0, json.size(), default_cell_w);
+    ExtractIntVal(json, "cell_height", 0, json.size(), default_cell_h);
+    ExtractIntVal(json, "anchor_x", 0, json.size(), default_anchor_x);
+    ExtractIntVal(json, "anchor_y", 0, json.size(), default_anchor_y);
     std::string facing_str = "right";
     ExtractStringVal(json, "facing", 0, json.size(), facing_str);
     bool facing_right = (facing_str != "left");
@@ -231,6 +232,13 @@ size_t HybridRenderBackend::LoadPlayerSheetManifest(const std::string& manifest_
         ExtractStringVal(json, "name", obj_open, obj_close, sheet_name);
         ExtractStringVal(json, "file", obj_open, obj_close, file_name);
 
+        int sheet_cw = default_cell_w, sheet_ch = default_cell_h;
+        int sheet_ax = default_anchor_x, sheet_ay = default_anchor_y;
+        ExtractIntVal(json, "cell_width", obj_open, obj_close, sheet_cw);
+        ExtractIntVal(json, "cell_height", obj_open, obj_close, sheet_ch);
+        ExtractIntVal(json, "anchor_x", obj_open, obj_close, sheet_ax);
+        ExtractIntVal(json, "anchor_y", obj_open, obj_close, sheet_ay);
+
         if (!file_name.empty()) {
             fs::path img_path = dir / file_name;
             if (fs::exists(img_path, ec) && fs::is_regular_file(img_path, ec)) {
@@ -248,12 +256,14 @@ size_t HybridRenderBackend::LoadPlayerSheetManifest(const std::string& manifest_
                             if (!FindMatchingBracket(json, fo, '{', '}', fc)) break;
 
                             std::string pose_str;
-                            int fx = 0, fy = 0, fw = cell_w, fh = cell_h;
+                            int fx = 0, fy = 0, fw = sheet_cw, fh = sheet_ch;
+                            int cape_var = -1;
                             ExtractStringVal(json, "pose", fo, fc, pose_str);
                             ExtractIntVal(json, "x", fo, fc, fx);
                             ExtractIntVal(json, "y", fo, fc, fy);
                             ExtractIntVal(json, "w", fo, fc, fw);
                             ExtractIntVal(json, "h", fo, fc, fh);
+                            ExtractIntVal(json, "cape_variant", fo, fc, cape_var);
 
                             uint8 pose_id = 0;
                             if (ParseHexPose(pose_str, pose_id) && fw > 0 && fh > 0 &&
@@ -281,7 +291,7 @@ size_t HybridRenderBackend::LoadPlayerSheetManifest(const std::string& manifest_
                                 if (player_poses_.find(pkey) == player_poses_.end())
                                     ++player_override_count_;
                                 player_poses_[pkey] = PlayerPoseFrame{
-                                    tex_id, anchor_x, anchor_y, facing_right, current_layer_index_
+                                    tex_id, sheet_ax, sheet_ay, facing_right, current_layer_index_, cape_var
                                 };
                                 ++loaded;
                             }
@@ -293,11 +303,81 @@ size_t HybridRenderBackend::LoadPlayerSheetManifest(const std::string& manifest_
         }
         cur = obj_close + 1;
     }
+
+    // Optional animated cape sheet ("cape_anim") for Cape Mario / Cape Luigi (4 variants x 11 frames)
+    size_t cape_pos = FindKeyVal(json, "cape_anim", 0, json.size());
+    if (cape_pos != std::string::npos && json[cape_pos] == '{') {
+        size_t cape_end = 0;
+        if (FindMatchingBracket(json, cape_pos, '{', '}', cape_end)) {
+            std::string cfile;
+            int ccw = 40, cch = 40, cax = 16, cay = 16, variants = 4, fpv = 11;
+            ExtractStringVal(json, "file", cape_pos, cape_end, cfile);
+            ExtractIntVal(json, "cell_width", cape_pos, cape_end, ccw);
+            ExtractIntVal(json, "cell_height", cape_pos, cape_end, cch);
+            ExtractIntVal(json, "anchor_x", cape_pos, cape_end, cax);
+            ExtractIntVal(json, "anchor_y", cape_end, cape_end, cay);
+            ExtractIntVal(json, "variants", cape_pos, cape_end, variants);
+            ExtractIntVal(json, "frames_per_variant", cape_pos, cape_end, fpv);
+
+            // Parse optional variant_in_front boolean array
+            bool in_front[8] = { false, false, true, false, false, false, false, false };
+            size_t vf_pos = FindKeyVal(json, "variant_in_front", cape_pos, cape_end);
+            if (vf_pos != std::string::npos && json[vf_pos] == '[') {
+                size_t vf_end = 0;
+                if (FindMatchingBracket(json, vf_pos, '[', ']', vf_end)) {
+                    int idx = 0;
+                    size_t p = vf_pos + 1;
+                    while (p < vf_end && idx < 8) {
+                        while (p < vf_end && (json[p] == ' ' || json[p] == ',' || json[p] == '\t' || json[p] == '\r' || json[p] == '\n'))
+                            ++p;
+                        if (p >= vf_end) break;
+                        if (json.compare(p, 4, "true") == 0) { in_front[idx++] = true; p += 4; }
+                        else if (json.compare(p, 5, "false") == 0) { in_front[idx++] = false; p += 5; }
+                        else break;
+                    }
+                }
+            }
+
+            if (!cfile.empty() && ccw > 0 && cch > 0) {
+                fs::path cpath = dir / cfile;
+                if (fs::exists(cpath, ec) && fs::is_regular_file(cpath, ec)) {
+                    Texture cstrip;
+                    if (LoadRawPngToTexture(cpath, cstrip)) {
+                        for (int v = 0; v < variants && (v + 1) * cch <= cstrip.height; ++v) {
+                            for (int ci = 0; ci < fpv && (ci + 1) * ccw <= cstrip.width; ++ci) {
+                                Texture ctex;
+                                ctex.width = ccw;
+                                ctex.height = cch;
+                                ctex.argb.resize(static_cast<size_t>(ccw) * static_cast<size_t>(cch));
+                                int sx = ci * ccw;
+                                int sy = v * cch;
+                                for (int row = 0; row < cch; ++row) {
+                                    std::memcpy(
+                                        ctex.argb.data() + static_cast<size_t>(row) * ccw,
+                                        cstrip.argb.data() + static_cast<size_t>(sy + row) * cstrip.width + sx,
+                                        static_cast<size_t>(ccw) * sizeof(uint32));
+                                }
+                                char ckey[64];
+                                std::snprintf(ckey, sizeof(ckey), "__cape_c%u_v%d_f%d",
+                                              static_cast<unsigned>(character), v, ci);
+                                std::string tid(ckey);
+                                textures_[tid] = std::move(ctex);
+                                cape_frames_[MakeCapeFrameKey(character, v, static_cast<uint8>(ci))] = CapeAnimFrame{
+                                    tid, cax, cay, in_front[v < 8 ? v : 0], facing_right, current_layer_index_
+                                };
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     return loaded;
 }
 
 size_t HybridRenderBackend::ApplyPaletteOverridesToLoadedPngs() {
-    if (!PaletteManager::HasAnyOverride() || player_poses_.empty())
+    if (!PaletteManager::HasAnyOverride())
         return 0;
 
     size_t recolored = 0;
@@ -311,8 +391,17 @@ size_t HybridRenderBackend::ApplyPaletteOverridesToLoadedPngs() {
         if (PaletteManager::RecolorPlayerArgb(character, powerup, pf.layer_index, it->second.argb))
             ++recolored;
     }
+    for (const auto& kv : cape_frames_) {
+        uint8 character = static_cast<uint8>((kv.first >> 16) & 1);
+        const CapeAnimFrame& cf = kv.second;
+        auto it = textures_.find(cf.texture_id);
+        if (it == textures_.end())
+            continue;
+        if (PaletteManager::RecolorPlayerArgb(character, 2, cf.layer_index, it->second.argb))
+            ++recolored;
+    }
     if (recolored > 0) {
-        printf("[HybridRenderBackend] Recolored %zu player PNG frame(s) with active palette override(s)\n",
+        printf("[HybridRenderBackend] Recolored %zu player/cape PNG frame(s) with active palette override(s)\n",
                recolored);
     }
     return recolored;
@@ -329,6 +418,15 @@ bool HybridRenderBackend::TryQueuePlayerOverlay() {
     if (it == player_poses_.end())
         return false;
 
+    // Respect SMW player hide mask (cutscenes, castle doors, pipes, etc.).
+    const uint8 hide_mask = player.hide_player_tile_flags();
+    if (hide_mask == 0xFF)
+        return true; // Fully hidden; skip legacy draw too.
+    if ((hide_mask & 0x0F) == 0x0F) {
+        player.hide_player_tile_flags() >>= 4;
+        return true;
+    }
+
     const PlayerPoseFrame& pf = it->second;
     int32 sx = static_cast<int16>(player.on_screen_pos_x());
     int32 sy = static_cast<int16>(player.on_screen_pos_y());
@@ -341,6 +439,26 @@ bool HybridRenderBackend::TryQueuePlayerOverlay() {
     cmd.layer = 120;
     cmd.flip_x = (facing_right != pf.exported_facing_right);
     SubmitSpriteOverlay(cmd);
+
+    // Composite live animated cape frame when pose uses cape_image (0..10).
+    if (powerup == 2 && pf.cape_variant >= 0 && !cape_frames_.empty()) {
+        uint8 ci = player.cape_image();
+        if (ci > 10) ci = 10;
+        auto cit = cape_frames_.find(MakeCapeFrameKey(character, pf.cape_variant, ci));
+        if (cit != cape_frames_.end()) {
+            const CapeAnimFrame& cf = cit->second;
+            SpriteDrawCmd ccmd;
+            ccmd.texture_id = cf.texture_id;
+            ccmd.x = sx - cf.anchor_x;
+            ccmd.y = sy - cf.anchor_y;
+            ccmd.layer = cf.in_front ? 121 : 119;
+            ccmd.flip_x = (facing_right != cf.exported_facing_right);
+            SubmitSpriteOverlay(ccmd);
+        }
+    }
+
+    // Consume the 4 player hide bits just like PlayerGFXRt_00E45D does.
+    player.hide_player_tile_flags() >>= 4;
     return true;
 }
 
@@ -556,6 +674,21 @@ void HybridRenderBackend::FlushOverlays(uint8* dst_pixels, int dst_pitch,
     if (pending_overlays_.empty())
         return;
 
+    // Respect SNES INIDISP forced blank (bit 7) and brightness (bits 0..3) so PNG
+    // overlays fade smoothly with level transitions, pipes, and deaths.
+    uint8 brightness_scale = 255;
+    if (g_ppu) {
+        uint8 inidisp = g_ppu->inidisp;
+        uint8 bright = inidisp & 0x0F;
+        if ((inidisp & 0x80) != 0 || bright == 0) {
+            pending_overlays_.clear();
+            return;
+        }
+        if (bright < 15) {
+            brightness_scale = static_cast<uint8>((bright * 255) / 15);
+        }
+    }
+
     const int scale = render_scale > 0 ? render_scale : 1;
 
     std::stable_sort(pending_overlays_.begin(), pending_overlays_.end(),
@@ -569,9 +702,12 @@ void HybridRenderBackend::FlushOverlays(uint8* dst_pixels, int dst_pitch,
             continue;
         int w = (cmd.w > 0 ? cmd.w : tex->width) * scale;
         int h = (cmd.h > 0 ? cmd.h : tex->height) * scale;
+        uint8 eff_opacity = (brightness_scale == 255)
+                                ? cmd.opacity
+                                : static_cast<uint8>((static_cast<uint32>(cmd.opacity) * brightness_scale) / 255u);
         BlitTextureARGB(dst_pixels, dst_pitch, dst_w, dst_h,
                         *tex, cmd.x * scale, cmd.y * scale, w, h,
-                        cmd.flip_x, cmd.flip_y, cmd.opacity);
+                        cmd.flip_x, cmd.flip_y, eff_opacity);
     }
     pending_overlays_.clear();
 }

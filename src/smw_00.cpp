@@ -5074,9 +5074,6 @@ LABEL_18:
   player.on_screen_pos_y() = v11;
   if (!timers.player_hurt() ||
       player.freeze_player_flag() | (uint8)(game_flags.sprites_locked() | timers.player_hurt() & kPlayerGFXRt_DATA_00E292[timers.player_hurt() >> 3])) {
-    if (HybridRenderBackend::Instance().TryQueuePlayerOverlay()) {
-      return;
-    }
     uint8 v12; v12 = -56;
     if (v5 == 67)
       v12 = -24;
@@ -5090,6 +5087,13 @@ LABEL_18:
     uint8 r6; r6 = kPlayerGFXRt_TilesIndex[v13];
     uint8 r10; r10 = kPlayerGFXRt_HeadTilePointerIndex[v13];
     uint8 r11; r11 = kPlayerGFXRt_BodyTilePointerIndex[v13];
+    uint8 r12; r12 = 0;
+    uint8 r13; r13 = 0;
+    if (HybridRenderBackend::Instance().TryQueuePlayerOverlay()) {
+      // Keep dynamic VRAM uploads (Yoshi head/body slots 6 & 8 + palette!) alive.
+      PlayerGFXRt_00F636(r10, r11, r12, r13);
+      return;
+    }
     uint8 v14; v14 = sprites.tile_priority();
     if (player.current_layer_priority())
       v14 = kPlayerGFXRt_TilePriority[player.current_layer_priority() - 1];
@@ -5110,8 +5114,6 @@ LABEL_18:
     uint8 v20; v20 = PlayerGFXRt_00E45D(v19, r4 & 0x20, r5 + 4, r6 + 2);
     uint8 v21; v21 = PlayerGFXRt_00E45D(v20, r4 & 0x10, r5 + 6, r6 + 3);
     
-    uint8 r12; r12 = 0;
-    uint8 r13; r13 = 0;
     if (player.current_power_up() == 2) {
       uint8 j = v21;
       uint8 v22; v22 = kPlayerGFXRt_DATA_00E18E[player.current_pose()];

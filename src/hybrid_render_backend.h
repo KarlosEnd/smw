@@ -25,7 +25,17 @@ public:
     struct PlayerPoseFrame {
         std::string texture_id;
         int anchor_x = 24;
-        int anchor_y = 8;
+        int anchor_y = 16;
+        bool exported_facing_right = true;
+        int layer_index = 0;
+        int cape_variant = -1; // 0..3 when animated via cape_anim.png, -1 otherwise
+    };
+
+    struct CapeAnimFrame {
+        std::string texture_id;
+        int anchor_x = 24;
+        int anchor_y = 16;
+        bool in_front = false;
         bool exported_facing_right = true;
         int layer_index = 0;
     };
@@ -102,8 +112,15 @@ private:
                static_cast<uint32>(pose);
     }
 
+    static uint32 MakeCapeFrameKey(uint8 character, int variant, uint8 cape_image) {
+        return (static_cast<uint32>(character & 1) << 16) |
+               (static_cast<uint32>(variant & 0xF) << 8) |
+               static_cast<uint32>(cape_image);
+    }
+
     std::unordered_map<std::string, Texture> textures_;
     std::unordered_map<uint32, PlayerPoseFrame> player_poses_;
+    std::unordered_map<uint32, CapeAnimFrame> cape_frames_;
     size_t player_override_count_ = 0;
     int current_layer_index_ = 0;
     std::vector<SpriteDrawCmd> pending_overlays_;

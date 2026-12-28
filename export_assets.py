@@ -1,7 +1,7 @@
 """
-SMW Assembled Asset & Sprite Sheet Exporter
-===========================================
-Exports complete, artifact-free, ready-to-edit modern assets directly from
+SMW Assembled Asset & Sprite Sheet Exporter (v3)
+================================================
+Exports complete, artifact-free, tightly-cropped sprite sheets directly from
 smw.sfc + exact assembly tables parsed from src/smw_00.cpp into a layered
 resource pack folder:
 
@@ -12,7 +12,9 @@ resource pack folder:
         mario/{small,big,fire,cape}/
           idle.png, walk.png, run.png, jump_fall.png, carry.png,
           duck_slide.png, swim.png, climb.png, victory.png, cape.png,
-          yoshi.png, special.png, sheet.json
+          yoshi.png, special.png
+          cape_anim.png     (only in cape/: 4 rows x 11 cols for all cape_image 0..10 frames)
+          sheet.json        (tight per-sheet cell size & symmetric anchor + cape metadata)
         luigi/{small,big,fire,cape}/
           (same sheets + sheet.json)
       enemies/                              (ready for sprite_XX.png overrides)
@@ -35,10 +37,10 @@ REPO_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO_ROOT / "assets"))
 import util  # noqa: E402
 
-CELL_W = 64
-CELL_H = 72
-ANCHOR_X = 24  # ANCHOR_X + 8 == 32 == CELL_W / 2 (symmetric flip around player body!)
-ANCHOR_Y = 16
+WORK_W = 80
+WORK_H = 80
+WORK_AX = 32  # WORK_AX + 8 == 40 == WORK_W / 2 (center of Mario's 16px body)
+WORK_AY = 20
 
 
 # ---------------------------------------------------------------------------
@@ -150,13 +152,7 @@ def signed16(v):
 
 
 def build_player_palette_rgba(words10):
-    """Build 16-entry RGBA palette for Mario/Luigi (CGRAM 0x80..0x8F).
-    Verified directly against BufferPalettesRoutines_Levels() in src/smw_00.cpp:
-      - 0x80: transparent
-      - 0x81: 0x7FFF (white) from LoadColorInVerticalStrip(0x102, 0x7FFF)
-      - 0x82..0x85: kGlobalPalettes_Objects[24..27] from LoadColors(..., 132, 5, 9)
-      - 0x86..0x8F: kPlayerPalettes (10 colors uploaded by UploadPlayerGFX)
-    """
+    """Build 16-entry RGBA palette for Mario/Luigi (CGRAM 0x80..0x8F)."""
     obj = list(util.get_words(0x00B250, 60))
     pal = [(0, 0, 0, 0), (255, 255, 255, 255)]
     for w in obj[24:28]:
@@ -167,7 +163,6 @@ def build_player_palette_rgba(words10):
 
 
 def tile_offset_from_ptr_idx(idx):
-    # Exact formula from PlayerGFXRt_00F636 in src/smw_00.cpp:
     return ((idx & 0xF7) << 6) | (0x4000 if (idx & 0x08) else 0)
 
 
@@ -208,7 +203,6 @@ def blit_indexed_tile(canvas, tile, x, y, palette_rgba, flip_x=False, flip_y=Fal
                 canvas[dy, dx] = palette_rgba[idx]
 
 
-# Human-readable SMW player pose names (0x00..0x45), verified visually.
 POSE_NAMES = {
     0x00: "idle",
     0x01: "walk_1",
@@ -282,7 +276,6 @@ POSE_NAMES = {
     0x45: "spin_front",
 }
 
-# Animation / action groups for clean sprite sheets per entity form
 ACTION_GROUPS = [
     ("idle",       [0x00, 0x03, 0x0F, 0x32]),
     ("walk",       [0x01, 0x02]),
@@ -299,6 +292,20 @@ ACTION_GROUPS = [
 ]
 
 
+def get_cape_info(pose, powerup, tables):
+    """Return (is_animated_cape, r12_variant, cape_skip_first) for a Cape Mario pose."""
+    if powerup != 2 or pose >= len(tables["cape_e18e"]):
+        return False, -1, True
+    v22 = tables["cape_e18e"][pose]
+    if v22 + 4 >= len(tables["cape_e1d4"]):
+        return False, -1, True
+    hf0 = tables["cape_e1d4"][v22]
+    r12 = tables["cape_e1d4"][v22 + 1]
+    if r12 < 4:
+        return True, int(r12), (hf0 & 0x80) != 0
+    return False, -1, (hf0 & 0x80) != 0
+
+
 def assemble_player_pose(
     pose,
     powerup,
@@ -310,11 +317,11 @@ def assemble_player_pose(
     tables,
     head_ptrs,
     body_ptrs,
+    include_animated_cape=True,
 ):
-    """Assemble one player pose exactly as PlayerDraw() in src/smw_00.cpp does.
+    """Assemble one player pose using exact SNES OAM slot priority ordering.
     Dynamic slots (0x00=head, 0x02=body, 0x04=cape, 0x7F=tile7) come from GFX32 (4bpp).
-    All other OAM tiles (0x0A..0x7E, 0x4A..0x5B) come from SP1 / GFX00 (3bpp),
-    matching UploadGraphicsFiles_UploadGFXFile(0x6000, 0, 0) in src/smw_00.cpp.
+    Static extra tiles (0x0A..0x7E, 0x4A..0x5B) come from SP1 / GFX00 (3bpp).
     """
     v5 = pose
     r4 = 0xE8 if v5 == 67 else 0xC8
@@ -332,43 +339,31 @@ def assemble_player_pose(
     slot_head = decode_16x16_4bpp(gfx32, tile_offset_from_ptr_idx(r10))
     slot_body = decode_16x16_4bpp(gfx32, tile_offset_from_ptr_idx(r11))
 
-    oam_entries = []
-    hide_flags = 0
-
-    def push_slot(is_big, disp_pos, tile_tbl_idx, force_flip=False, hide_check=False):
-        nonlocal hide_flags
-        if hide_check:
-            skip = (hide_flags & 1) != 0
-            hide_flags >>= 1
-            if skip:
-                return
-        if tile_tbl_idx >= len(tables["tiles"]):
-            return
-        ch = tables["tiles"][tile_tbl_idx]
-        if ch >= 0x80:
-            return
-        idx = disp_pos >> 1
-        if idx >= len(tables["x_disp"]) or idx >= len(tables["y_disp"]):
-            return
-        dx = signed16(tables["x_disp"][idx])
-        dy = signed16(tables["y_disp"][idx])
-        # In SMW: facing_direction 0=left (no X-flip), 1=right (X-flip = 0x40).
-        fx = (facing_dir != 0) ^ force_flip
-        oam_entries.append((ch, dx, dy, bool(is_big), fx))
-
-    # 4 player OAM slots
+    # (oam_index, charnum, dx, dy, is_big, flip_x)
+    entries = []
+    j = 0x10  # kPlayerGFXRt_PlayerStartingOAMIndex[0]
     for i in range(4):
         is_big = (r4 & (0x80 >> i)) != 0
         force_flip = (r4 == 0xE8 and i == 2)
-        push_slot(is_big, r5 + i * 2, r6 + i, force_flip=force_flip)
+        if r6 + i < len(tables["tiles"]):
+            ch = tables["tiles"][r6 + i]
+            if ch < 0x80:
+                idx = (r5 + i * 2) >> 1
+                if idx < len(tables["x_disp"]) and idx < len(tables["y_disp"]):
+                    dx = signed16(tables["x_disp"][idx])
+                    dy = signed16(tables["y_disp"][idx])
+                    fx = (facing_dir != 0) ^ force_flip
+                    entries.append((j, ch, dx, dy, is_big, fx))
+        j += 4
 
-    # Optional cape overlay for Cape Mario (powerup == 2)
     slot_cape = None
     slot_tile7 = None
-    if powerup == 2 and pose < len(tables["cape_e18e"]):
+    is_anim_cape, r12_var, _ = get_cape_info(pose, powerup, tables)
+
+    if powerup == 2 and pose < len(tables["cape_e18e"]) and (include_animated_cape or not is_anim_cape):
         v22 = tables["cape_e18e"][pose]
         if v22 + 4 < len(tables["cape_e1d4"]):
-            hide_flags = tables["cape_e1d4"][v22]
+            hf = tables["cape_e1d4"][v22]
             r12 = tables["cape_e1d4"][v22 + 1]
             r13 = tables["cape_e1d4"][v22 + 3]
             r14 = tables["cape_e1d4"][v22 + 4]
@@ -376,28 +371,45 @@ def assemble_player_pose(
                 v24 = tables["cape_e1d4"][v22 + 2]
             else:
                 v23 = r12 | (4 * cape_image)
-                if v23 < len(tables["cape_tile_ptr_idx"]):
-                    r12 = tables["cape_tile_ptr_idx"][v23]
-                    v24 = tables["cape_e266"][v23]
-                else:
-                    v24 = 0
+                r12 = tables["cape_tile_ptr_idx"][v23]
+                v24 = tables["cape_e266"][v23]
             cr5 = tables["cape_xy_disp_idx"][(facing_dir | v24) % len(tables["cape_xy_disp_idx"])]
             slot_cape = decode_16x16_4bpp(gfx32, 32 * r12)
             slot_tile7 = decode_tile_4bpp(gfx32, 32 * r13)
 
             cr4 = r4
             cr6 = 44
-            if (hide_flags & 0x80) == 0:
-                is_big = (cr4 & 0x08) != 0
-                push_slot(is_big, cr5, cr6, hide_check=True)
+
+            def cslot(oj, big, dp, tt):
+                nonlocal hf
+                skip = (hf & 1) != 0
+                hf >>= 1
+                if skip:
+                    return oj + 4
+                if tt < len(tables["tiles"]):
+                    ch = tables["tiles"][tt]
+                    if ch < 0x80:
+                        idx = dp >> 1
+                        if idx < len(tables["x_disp"]) and idx < len(tables["y_disp"]):
+                            dx = signed16(tables["x_disp"][idx])
+                            dy = signed16(tables["y_disp"][idx])
+                            fx = (facing_dir != 0)
+                            entries.append((oj, ch, dx, dy, bool(big), fx))
+                return oj + 4
+
+            if (tables["cape_e1d4"][v22] & 0x80) == 0:
+                cslot(j, cr4 & 0x08, cr5, cr6)
                 cr5 += 2
                 cr6 += 1
                 cr4 = (cr4 << 1) & 0xFF
-            push_slot((cr4 & 0x08) != 0, cr5, cr6, hide_check=True)
-            push_slot((cr4 & 0x04) != 0, cr5 + 2, r14, hide_check=True)
+            v25 = cslot(0x08, cr4 & 0x08, cr5, cr6)  # kPlayerGFXRt_CapeStartingOAMIndex[0]
+            cslot(v25, cr4 & 0x04, cr5 + 2, r14)
 
-    canvas = np.zeros((CELL_H, CELL_W, 4), dtype=np.uint8)
-    for ch, dx, dy, is_big, fx in reversed(oam_entries):
+    # Exact SNES OAM priority: lower OAM offset renders ON TOP -> sort descending!
+    entries.sort(key=lambda e: e[0], reverse=True)
+
+    canvas = np.zeros((WORK_H, WORK_W, 4), dtype=np.uint8)
+    for _, ch, dx, dy, is_big, fx in entries:
         if ch == 0x00:
             tile = slot_head if is_big else slot_head[0:8, 0:8]
         elif ch == 0x02:
@@ -407,13 +419,68 @@ def assemble_player_pose(
         elif ch == 0x7F and slot_tile7 is not None:
             tile = slot_tile7
         elif is_big:
-            # SP1 (GFX00, 3bpp) is mapped to VRAM $6000-$67FF (OAM 0x00..0x7F).
             tile = decode_16x16_3bpp_sheet(gfx00, ch)
         else:
             tile = decode_tile_3bpp(gfx00, ch * 24)
-        blit_indexed_tile(canvas, tile, ANCHOR_X + dx, ANCHOR_Y + dy, palette_rgba, flip_x=fx)
+        blit_indexed_tile(canvas, tile, WORK_AX + dx, WORK_AY + dy, palette_rgba, flip_x=fx)
 
-    return Image.fromarray(canvas, "RGBA"), len(oam_entries)
+    return Image.fromarray(canvas, "RGBA"), len(entries)
+
+
+def assemble_cape_only_frame(r12_var, cape_img, facing_dir, gfx32, palette_rgba, tables):
+    """Render just the animated cape tile for (r12_var in 0..3, cape_img in 0..10)."""
+    # For r12_var in {0, 1, 3}: hf=0x06 -> 1st cape slot at j=0x20 (BEHIND player).
+    # For r12_var == 2: hf=0x86 -> 1st cape slot skipped, 2nd cape slot at j=0x08 (IN FRONT of player).
+    hf = 0x86 if r12_var == 2 else 0x06
+    v23 = r12_var | (4 * cape_img)
+    r12 = tables["cape_tile_ptr_idx"][v23]
+    v24 = tables["cape_e266"][v23]
+    cr5 = tables["cape_xy_disp_idx"][(facing_dir | v24) % len(tables["cape_xy_disp_idx"])]
+    sc = decode_16x16_4bpp(gfx32, 32 * r12)
+
+    canvas = np.zeros((WORK_H, WORK_W, 4), dtype=np.uint8)
+    cr4 = 0xC8
+    if (hf & 0x80) == 0:
+        # Behind player (oam 0x20)
+        idx = cr5 >> 1
+        dx = signed16(tables["x_disp"][idx])
+        dy = signed16(tables["y_disp"][idx])
+        blit_indexed_tile(canvas, sc if (cr4 & 0x08) else sc[:8, :8], WORK_AX + dx, WORK_AY + dy, palette_rgba, flip_x=(facing_dir != 0))
+        in_front = False
+    else:
+        # In front of player (oam 0x08)
+        cr4 = (cr4 << 1) & 0xFF
+        idx = cr5 >> 1
+        dx = signed16(tables["x_disp"][idx])
+        dy = signed16(tables["y_disp"][idx])
+        # For r12_var==2, hf=0x86 -> bit 0=0, bit 1=1 -> slot 2 drawn at oam 0x08
+        blit_indexed_tile(canvas, sc if (cr4 & 0x08) else sc[:8, :8], WORK_AX + dx, WORK_AY + dy, palette_rgba, flip_x=(facing_dir != 0))
+        in_front = True
+    return Image.fromarray(canvas, "RGBA"), in_front
+
+
+def compute_tight_crop_symmetric(images, center_x=WORK_AX + 8, pad=1):
+    """Compute a tight bounding box shared across all images in a strip,
+    kept symmetric around center_x so horizontal flip stays pixel-locked."""
+    min_x, max_x = WORK_W, -1
+    min_y, max_y = WORK_H, -1
+    for im in images:
+        alpha = np.array(im)[:, :, 3]
+        ys, xs = np.where(alpha > 0)
+        if len(xs) == 0:
+            continue
+        min_x = min(min_x, int(xs.min()))
+        max_x = max(max_x, int(xs.max()))
+        min_y = min(min_y, int(ys.min()))
+        max_y = max(max_y, int(ys.max()))
+    if max_x < min_x:
+        return None
+    half_w = max(center_x - min_x, max_x + 1 - center_x) + pad
+    x0 = max(0, center_x - half_w)
+    x1 = min(WORK_W, center_x + half_w)
+    y0 = max(0, min_y - pad)
+    y1 = min(WORK_H, max_y + 1 + pad)
+    return (x0, y0, x1, y1)
 
 
 def export_palettes(out_root):
@@ -554,9 +621,12 @@ def export_player_sprite_sheets(out_root, gfx00, gfx32):
 
             sheet_entries = []
             for group_name, pose_list in ACTION_GROUPS:
-                frames_img = []
-                frames_meta = []
+                raw_frames = []
+                frame_info = []
                 for pose in pose_list:
+                    is_anim_cape, r12_var, _ = get_cape_info(pose, powerup, tables)
+                    # For Cape Mario animated-cape poses, export body-only here and
+                    # composite the live 11-frame cape_anim.png at runtime!
                     img, n_oam = assemble_player_pose(
                         pose=pose,
                         powerup=powerup,
@@ -568,53 +638,105 @@ def export_player_sprite_sheets(out_root, gfx00, gfx32):
                         tables=tables,
                         head_ptrs=head_ptrs,
                         body_ptrs=body_ptrs,
+                        include_animated_cape=False,
                     )
                     if n_oam == 0:
                         continue
                     arr = np.array(img)
                     if not np.any(arr[:, :, 3] > 0):
                         continue
-                    idx = len(frames_img)
-                    frames_img.append(img)
-                    frames_meta.append({
-                        "index": idx,
-                        "pose": f"0x{pose:02X}",
-                        "pose_name": POSE_NAMES.get(pose, f"pose_{pose:02x}"),
-                        "x": idx * CELL_W,
-                        "y": 0,
-                        "w": CELL_W,
-                        "h": CELL_H,
-                    })
+                    raw_frames.append(img)
+                    frame_info.append((pose, is_anim_cape, r12_var))
 
-                if not frames_img:
+                if not raw_frames:
                     continue
 
-                strip = Image.new("RGBA", (CELL_W * len(frames_img), CELL_H), (0, 0, 0, 0))
-                for i, fim in enumerate(frames_img):
-                    strip.paste(fim, (i * CELL_W, 0))
+                crop_box = compute_tight_crop_symmetric(raw_frames, center_x=WORK_AX + 8, pad=1)
+                if crop_box is None:
+                    continue
+                x0, y0, x1, y1 = crop_box
+                cw, ch = x1 - x0, y1 - y0
+                ax, ay = WORK_AX - x0, WORK_AY - y0
+
+                strip = Image.new("RGBA", (cw * len(raw_frames), ch), (0, 0, 0, 0))
+                frames_meta = []
+                for i, (fim, (pose, is_anim_cape, r12_var)) in enumerate(zip(raw_frames, frame_info)):
+                    cropped = fim.crop(crop_box)
+                    strip.paste(cropped, (i * cw, 0))
+                    fentry = {
+                        "index": i,
+                        "pose": f"0x{pose:02X}",
+                        "pose_name": POSE_NAMES.get(pose, f"pose_{pose:02x}"),
+                        "x": i * cw,
+                        "y": 0,
+                        "w": cw,
+                        "h": ch,
+                    }
+                    if is_anim_cape:
+                        fentry["cape_variant"] = r12_var
+                    frames_meta.append(fentry)
 
                 fname = f"{group_name}.png"
                 strip.save(out_dir / fname)
                 sheet_entries.append({
                     "name": group_name,
                     "file": fname,
+                    "cell_width": cw,
+                    "cell_height": ch,
+                    "anchor_x": ax,
+                    "anchor_y": ay,
                     "frame_count": len(frames_meta),
                     "frames": frames_meta,
                 })
                 total_sheets += 1
                 total_frames += len(frames_meta)
 
+            # Export dedicated animated cape sheet (4 variants x 11 cape_image frames)
+            cape_meta = None
+            if powerup == 2:
+                cape_imgs = []
+                variant_front = []
+                for r12_var in range(4):
+                    row_imgs = []
+                    is_front = False
+                    for ci in range(11):
+                        cim, is_front = assemble_cape_only_frame(r12_var, ci, 1, gfx32, pal, tables)
+                        row_imgs.append(cim)
+                    cape_imgs.append(row_imgs)
+                    variant_front.append(is_front)
+
+                all_c = [im for row in cape_imgs for im in row]
+                cbox = compute_tight_crop_symmetric(all_c, center_x=WORK_AX + 8, pad=1)
+                cx0, cy0, cx1, cy1 = cbox
+                ccw, cch = cx1 - cx0, cy1 - cy0
+                cax, cay = WORK_AX - cx0, WORK_AY - cy0
+                csheet = Image.new("RGBA", (ccw * 11, cch * 4), (0, 0, 0, 0))
+                for r12_var in range(4):
+                    for ci in range(11):
+                        csheet.paste(cape_imgs[r12_var][ci].crop(cbox), (ci * ccw, r12_var * cch))
+                csheet.save(out_dir / "cape_anim.png")
+                cape_meta = {
+                    "file": "cape_anim.png",
+                    "cell_width": ccw,
+                    "cell_height": cch,
+                    "anchor_x": cax,
+                    "anchor_y": cay,
+                    "variants": 4,
+                    "frames_per_variant": 11,
+                    "variant_in_front": variant_front,
+                }
+                total_sheets += 1
+
             manifest = {
                 "entity": "player",
                 "character": char_name,
                 "powerup": form_name,
                 "facing": "right",
-                "cell_width": CELL_W,
-                "cell_height": CELL_H,
-                "anchor_x": ANCHOR_X,
-                "anchor_y": ANCHOR_Y,
                 "sheets": sheet_entries,
             }
+            if cape_meta is not None:
+                manifest["cape_anim"] = cape_meta
+
             with open(out_dir / "sheet.json", "w", encoding="utf-8") as f:
                 json.dump(manifest, f, indent=2)
 
@@ -626,9 +748,9 @@ def write_pack_and_root_files(out_root):
     pack_json = {
         "id": "vanilla_extracted",
         "name": "Vanilla Extracted (Referencia)",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "author": "SMW Asset Exporter",
-        "description": "Sprite sheets por entidad y animacion + audio SPC700 exportados del juego original. Copia solo los archivos que quieras modificar a tu propio pack con enabled: true.",
+        "description": "Sprite sheets ajustados por entidad y animacion (con capa animada de 11 frames y soporte completo de Yoshi) + audio SPC700.",
         "priority": -100,
         "enabled": False,
         "apply_palettes_to_png": False,
@@ -658,37 +780,9 @@ Esta carpeta vive junto a `mods/` en la carpeta del ejecutable (`smw.exe`).
 3. **`resourcepacks/mods/<mod_id>/`** — resource packs propios de un mod.
 4. **`mods/<mod_id>/`** — assets/scripts del mod (máxima prioridad).
 
-## Estructura por entidad (sprite sheets)
-```text
-mi_pack/
-  pack.json                         # "enabled": true para activar
-  sprites/
-    player/
-      mario/
-        small/                      # idle.png, walk.png, run.png, jump_fall.png, ... + sheet.json
-        big/
-        fire/
-        cape/
-      luigi/
-        small/ big/ fire/ cape/
-    enemies/                        # sprite_XX.png (override automático en pantalla)
-  gfx_sheets/                       # gfx00.png .. gfx33_anim.png
-  palettes/
-    palettes.json                   # Opcional: cambia colores sin necesidad de PNG
-  audio/
-    sfx_ch1/ sfx_ch2/ sfx_ch3/ music/
-```
-
-## Cómo funcionan las paletas (`palettes/palettes.json`)
-- **Solo `palettes.json` (sin PNG):** el juego aplica los colores directamente al jugador/entorno original.
-- **Solo PNG (sin `palettes.json`):** el juego dibuja el PNG con sus colores originales sin tocarlos.
-- **PNG + `palettes.json`:** si un pack activo aporta `palettes.json` en la misma capa o superior (o con `"apply_to_png": true`), el motor recolorea los colores coincidentes de la paleta base del PNG. Si pones `"apply_to_png": false` (o `"apply_palettes_to_png": false` en `pack.json`), las imágenes PNG se respetan intactas.
-
-## Activar un pack de prueba
-1. Copia `sprites/player/mario/big/` (con su `sheet.json` y el PNG que edites) a `resourcepacks/mi_pack/sprites/player/mario/big/`.
-2. Crea `resourcepacks/mi_pack/pack.json` con `"enabled": true`.
-3. Opcional: agrega `"mi_pack"` en `resourcepacks.json` dentro de `"order"`.
-4. Inicia `smw.exe`: el juego reemplazará a Mario en tiempo real ocultando el sprite original de SNES.
+## Estructura por entidad (sprite sheets ajustados)
+Cada tira PNG (`idle.png`, `walk.png`, `run.png`, etc.) usa **celdas ajustadas al tamaño real** de esa acción (sin espacio muerto sobrante) y un ancla simétrica guardada en `sheet.json`.
+En `mario/cape/` y `luigi/cape/`, `cape_anim.png` contiene los **4×11 frames animados de la capa** (`cape_image` 0..10) que el motor combina en tiempo real detrás o delante del cuerpo.
 """
     with open(packs_root / "README.md", "w", encoding="utf-8") as f:
         f.write(readme)
@@ -714,9 +808,9 @@ def main():
     n_sheets = export_gfx_sheets(out_root, gfx32, gfx33)
     print(f"[export_assets]   -> {n_sheets} GFX sheets exported.")
 
-    print("[export_assets] Exporting assembled player sprite sheets (Mario & Luigi, all forms)...")
+    print("[export_assets] Exporting tightly-cropped player sprite sheets + animated cape...")
     n_psheets, n_frames = export_player_sprite_sheets(out_root, gfx00, gfx32)
-    print(f"[export_assets]   -> {n_psheets} sprite sheets ({n_frames} pose frames, {CELL_W}x{CELL_H} cells) exported.")
+    print(f"[export_assets]   -> {n_psheets} sprite sheets ({n_frames} pose frames) exported.")
 
     write_pack_and_root_files(out_root)
     print(f"[export_assets] Done! Output: {out_root}")
