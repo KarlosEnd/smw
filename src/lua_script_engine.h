@@ -54,6 +54,13 @@ public:
     void SetFrameCounter(uint32 frame) { frame_counter_ = frame; }
     uint32 FrameCounter() const { return frame_counter_; }
 
+    // Mouse input hooks called by main.cpp in logical SMW coordinates (0..255, 0..223).
+    void SetMouseState(int x, int y, uint32 buttons_mask);
+    void EmitMouseDown(int x, int y, int button);
+    int MouseX() const { return mouse_x_; }
+    int MouseY() const { return mouse_y_; }
+    uint32 MouseButtons() const { return mouse_buttons_; }
+
     static LuaScriptEngine& Instance();
 
 private:
@@ -80,4 +87,8 @@ private:
     int scene_w_ = 0;
     int scene_h_ = 0;
     int scene_scale_ = 1;
+
+    int mouse_x_ = 0;
+    int mouse_y_ = 0;
+    uint32 mouse_buttons_ = 0;
 };

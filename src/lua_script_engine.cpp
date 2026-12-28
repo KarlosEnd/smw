@@ -736,6 +736,18 @@ namespace {
         return 1;
     }
 
+    int Lua_InputMouse(lua_State* L) {
+        auto& eng = LuaScriptEngine::Instance();
+        uint32 mask = eng.MouseButtons();
+        lua_newtable(L);
+        lua_pushinteger(L, eng.MouseX());                lua_setfield(L, -2, "x");
+        lua_pushinteger(L, eng.MouseY());                lua_setfield(L, -2, "y");
+        lua_pushboolean(L, (mask & 1u) != 0 ? 1 : 0);   lua_setfield(L, -2, "left");
+        lua_pushboolean(L, (mask & 2u) != 0 ? 1 : 0);   lua_setfield(L, -2, "middle");
+        lua_pushboolean(L, (mask & 4u) != 0 ? 1 : 0);   lua_setfield(L, -2, "right");
+        return 1;
+    }
+
     int Lua_RamReadU8(lua_State* L) {
         uint32 addr = static_cast<uint32>(luaL_checkinteger(L, 1)) & 0x1FFFFu;
         lua_pushinteger(L, g_ram[addr]);
@@ -915,6 +927,7 @@ void LuaScriptEngine::RegisterApi() {
         { "get",        Lua_InputGet },
         { "is_down",    Lua_InputIsDown },
         { "is_pressed", Lua_InputIsPressed },
+        { "mouse",      Lua_InputMouse },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
@@ -1025,6 +1038,27 @@ bool LuaScriptEngine::LoadModScript(const ModManifest& manifest, const std::stri
                script_path.c_str(), manifest.id.c_str());
     }
     return ok;
+}
+
+void LuaScriptEngine::SetMouseState(int x, int y, uint32 buttons_mask) {
+    mouse_x_ = x;
+    mouse_y_ = y;
+    mouse_buttons_ = buttons_mask;
+}
+
+void LuaScriptEngine::EmitMouseDown(int x, int y, int button) {
+    mouse_x_ = x;
+    mouse_y_ = y;
+    if (!L_) return;
+    auto it = event_refs_.find("mouse_down");
+    if (it == event_refs_.end()) return;
+    for (int ref : it->second) {
+        lua_rawgeti(L_, LUA_REGISTRYINDEX, ref);
+        lua_pushinteger(L_, x);
+        lua_pushinteger(L_, y);
+        lua_pushinteger(L_, button);
+        HandleCallError(lua_pcall(L_, 3, 0, 0), "mouse_down");
+    }
 }
 
 void LuaScriptEngine::StartScene(const std::string& name) {

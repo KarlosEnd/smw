@@ -582,14 +582,85 @@ error_reading:;
         if (SDL_GetModState() & KMOD_CTRL && event.wheel.y != 0)
           ChangeWindowScale(event.wheel.y > 0 ? 1 : -1);
         break;
-      case SDL_MOUSEBUTTONDOWN:
+      case SDL_MOUSEMOTION: {
+        int lx = event.motion.x;
+        int ly = event.motion.y;
+        if (g_renderer) {
+          float fx = 0.0f, fy = 0.0f;
+          SDL_RenderWindowToLogical(g_renderer, event.motion.x, event.motion.y, &fx, &fy);
+          lx = (int)fx;
+          ly = (int)fy;
+        } else if (g_window) {
+          int ww = 1, wh = 1;
+          SDL_GetWindowSize(g_window, &ww, &wh);
+          if (ww > 0 && wh > 0) {
+            lx = (event.motion.x * g_snes_width) / ww;
+            ly = (event.motion.y * g_snes_height) / wh;
+          }
+        }
+        uint32 mask = 0;
+        if (event.motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) mask |= 1u;
+        if (event.motion.state & SDL_BUTTON(SDL_BUTTON_MIDDLE)) mask |= 2u;
+        if (event.motion.state & SDL_BUTTON(SDL_BUTTON_RIGHT)) mask |= 4u;
+        LuaScriptEngine::Instance().SetMouseState(lx, ly, mask);
+        break;
+      }
+      case SDL_MOUSEBUTTONUP: {
+        int lx = event.button.x;
+        int ly = event.button.y;
+        if (g_renderer) {
+          float fx = 0.0f, fy = 0.0f;
+          SDL_RenderWindowToLogical(g_renderer, event.button.x, event.button.y, &fx, &fy);
+          lx = (int)fx;
+          ly = (int)fy;
+        } else if (g_window) {
+          int ww = 1, wh = 1;
+          SDL_GetWindowSize(g_window, &ww, &wh);
+          if (ww > 0 && wh > 0) {
+            lx = (event.button.x * g_snes_width) / ww;
+            ly = (event.button.y * g_snes_height) / wh;
+          }
+        }
+        uint32 mask = LuaScriptEngine::Instance().MouseButtons();
+        if (event.button.button == SDL_BUTTON_LEFT) mask &= ~1u;
+        else if (event.button.button == SDL_BUTTON_MIDDLE) mask &= ~2u;
+        else if (event.button.button == SDL_BUTTON_RIGHT) mask &= ~4u;
+        LuaScriptEngine::Instance().SetMouseState(lx, ly, mask);
+        break;
+      }
+      case SDL_MOUSEBUTTONDOWN: {
         if (event.button.button == SDL_BUTTON_LEFT && event.button.state == SDL_PRESSED && event.button.clicks == 2) {
           if ((g_win_flags & SDL_WINDOW_FULLSCREEN_DESKTOP) == 0 && (g_win_flags & SDL_WINDOW_FULLSCREEN) == 0 && SDL_GetModState() & KMOD_SHIFT) {
             g_win_flags ^= SDL_WINDOW_BORDERLESS;
             SDL_SetWindowBordered(g_window, (g_win_flags & SDL_WINDOW_BORDERLESS) == 0 ? SDL_TRUE : SDL_FALSE);
           }
         }
+        int lx = event.button.x;
+        int ly = event.button.y;
+        if (g_renderer) {
+          float fx = 0.0f, fy = 0.0f;
+          SDL_RenderWindowToLogical(g_renderer, event.button.x, event.button.y, &fx, &fy);
+          lx = (int)fx;
+          ly = (int)fy;
+        } else if (g_window) {
+          int ww = 1, wh = 1;
+          SDL_GetWindowSize(g_window, &ww, &wh);
+          if (ww > 0 && wh > 0) {
+            lx = (event.button.x * g_snes_width) / ww;
+            ly = (event.button.y * g_snes_height) / wh;
+          }
+        }
+        uint32 mask = LuaScriptEngine::Instance().MouseButtons();
+        int btn = 0;
+        if (event.button.button == SDL_BUTTON_LEFT) { mask |= 1u; btn = 1; }
+        else if (event.button.button == SDL_BUTTON_MIDDLE) { mask |= 2u; btn = 2; }
+        else if (event.button.button == SDL_BUTTON_RIGHT) { mask |= 4u; btn = 3; }
+        LuaScriptEngine::Instance().SetMouseState(lx, ly, mask);
+        if (btn > 0) {
+          LuaScriptEngine::Instance().EmitMouseDown(lx, ly, btn);
+        }
         break;
+      }
       case SDL_KEYDOWN:
         HandleInput(event.key.keysym.sym, event.key.keysym.mod, true);
         break;

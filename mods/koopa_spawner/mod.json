@@ -1,0 +1,9 @@
+{
+  "id": "koopa_spawner",
+  "name": "Koopa Click Spawner (Test Entidades Dinámicas)",
+  "version": "1.0.0",
+  "author": "SMW Modding",
+  "priority": 10,
+  "enabled": true,
+  "script": "main.lua"
+}
