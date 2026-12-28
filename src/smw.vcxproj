@@ -228,6 +228,7 @@ if not exist "$(OutDir)resourcepacks\mods" mkdir "$(OutDir)resourcepacks\mods"</
     <ClCompile Include="palette_manager.cpp" />
     <ClCompile Include="resource_pack_manager.cpp" />
     <ClCompile Include="oop_facade.cpp" />
+    <ClCompile Include="pc_sprite_renderer.cpp" />
     <ClCompile Include="render_manager.cpp" />
     <ClCompile Include="save_manager.cpp" />
     <ClCompile Include="sdl_audio_backend.cpp" />
@@ -332,6 +333,7 @@ if not exist "$(OutDir)resourcepacks\mods" mkdir "$(OutDir)resourcepacks\mods"</
     <ClInclude Include="mod_loader.h" />
     <ClInclude Include="oam_buffer.h" />
     <ClInclude Include="palette_manager.h" />
+    <ClInclude Include="pc_sprite_renderer.h" />
     <ClInclude Include="resource_pack_manager.h" />
     <ClInclude Include="overworld.h" />
     <ClInclude Include="overworld_sprite.h" />

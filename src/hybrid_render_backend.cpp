@@ -10,6 +10,7 @@
 #include "snes/ppu.h"
 #include "third_party/stb/stb_image.h"
 #include "oam_buffer.h"
+#include "pc_sprite_renderer.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -656,10 +657,11 @@ void HybridRenderBackend::QueueAutomaticSpriteOverlays() {
 }
 
 void HybridRenderBackend::UploadOAM(const uint8* oam_data, uint32 size) {
-    // Keep exact legacy PPU/OAM upload behavior.
+    // Keep g_ppu->oam mirrored for compatibility, and feed the unlimited PC sprite draw list.
     memcpy(g_ppu->oam, oam_data, size);
     RtlPpuWrite(OAMADDH, 0x80);
     RtlPpuWrite(OAMADDL, oam_state.mirror_address_lo());
+    PcSpriteRenderer::BuildDrawList(g_ppu->oam, g_ppu->highOam, oam_state.mirror_address_lo(), true);
 }
 
 void HybridRenderBackend::DrawFrame() {

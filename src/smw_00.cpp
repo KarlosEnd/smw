@@ -34,6 +34,7 @@
 #include "event_system.h"
 #include "extra_state.h"
 #include "oam_buffer.h"
+#include "pc_sprite_renderer.h"
 
 typedef void TileGenFunc(GenTileArgs *gta);
 
@@ -275,6 +276,8 @@ void SmwRunOneFrameOfGame_Internal() {
 }
 
 void ResetSpritesFunc(int wh) {
+  if (wh == 0)
+    PcSpriteRenderer::ClearAll();
   for (; wh < 128; wh++)
     g_ram[0x201 + wh * 4] = 0xf0;
 }
@@ -6668,6 +6671,7 @@ void SpawnMountedYoshiOnLevelLoad() {  // 00fc7a
 }
 
 void ClearOutNormalSpriteSlots() {  // 00fcec
+  PcSpriteRenderer::ClearAll();
   for (int8 i = kMaxSpriteSlots - 1; i >= 0; --i)
     Sprite((uint8)i).current_status() = 0;
 }

@@ -10,6 +10,7 @@
 #include "game_flags.h"
 #include "misc_state.h"
 #include "sprite_state.h"
+#include "sprite.h"
 #include "timers.h"
 #include "smoke_sprite.h"
 #include "graphics.h"
@@ -1875,7 +1876,7 @@ bool LmHook_WantEraseSprite(uint16 k, uint16 y) {
   y -= mirror.current_layer1_ypos();
   if (sign16(y - lm.max_y_spawn_offset()) && !sign16(y - lm.min_y_spawn_offset()))
     return false;
-  if (extra_state.spr_property_bits167a_ref()[k] & 4 || misc.nmito_use_flag() == 0x80)
+  if (Sprite(k).property_bits167a() & 4 || misc.nmito_use_flag() == 0x80)
     return false;
   return true;
 }

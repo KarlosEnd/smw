@@ -31,6 +31,7 @@
 #include "overworld.h"
 #include "extra_state.h"
 #include "oam_buffer.h"
+#include "pc_sprite_renderer.h"
 
 
 static const uint8 kBobOmbExplosion_BombExplosionX[10] = { 0x0, 0x8, 0x6, 0xfa, 0xf8, 0x6, 0x8, 0x0, 0xf8, 0xfa,  };
@@ -506,7 +507,7 @@ void BobOmbExplosion(uint8 k) {  // 02808a
 }
 
 void BobOmbExplosion_ExplodeSprites(uint8 k) {  // 028139
-  for (uint8 i = 9; (i & 0x80) == 0; --i) {
+  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
     if (i != sprites.current_slotid() && Sprite(i).current_status() >= 8)
       BobOmbExplosion_ExplodeKillSpr(k, i);
   }
@@ -1730,7 +1731,7 @@ LABEL_11:
 void RunPlayerBlockCode_TriggerCapeDiveGroundPound() {  // 0294c1
   timers.shake_layer1() = 48;
   extra_state.unusedram_7e14a9_ref() = 0;
-  for (uint8 i = 9; (i & 0x80) == 0; --i) {
+  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
     if (Sprite(i).current_status() >= 8 && (Sprite(i).table1588() & 4) != 0 &&
         !(Sprite(i).decrementing_table154c() | Sprite(i).table15d0() | Sprite(i).property_bits166e() & 0x20)) {
       CheckPlayerAttackToNormalSpriteColl_029404(i, 53);
@@ -2535,7 +2536,7 @@ void CheckPlayerFireballToNormalSpriteCollision(uint8 k) {  // 02a0ac
   if (((counters.global_frames() ^ k) & 3) == 0) {
     uint8 v1; v1 = k;
     misc.scratch7e185e() = k;
-    for (uint8 i = 9; (i & 0x80) == 0; --i) {
+    for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
       sprites.current_slotid() = i;
       if (Sprite(i).current_status() >= 8 && ExtSprite(v1).table1779() == (Sprite(i).table1632() | Sprite(i).table15d0() | Sprite(i).property_bits167a() & 2)) {
         CollInfo ci;
@@ -2808,18 +2809,18 @@ void CheckMarioToExtendedSpriteColl_02A469(uint8 k) {  // 02a469
 
 void CheckMarioToExtendedSpriteColl_LoseYoshi() {  // 02a473
   uint8 v0; v0 = sprites.yoshi_slot_index();
-  int v1; v1 = sprites.yoshi_slot_index();
-  Sprite(sprites.yoshi_slot_index() + 11).table1632() = 16;
+  uint8 yslot = (v0 > 0) ? static_cast<uint8>(v0 - 1) : 0;
+  Sprite(yslot).table1632() = 16;
   AudioManager::PlaySfx2(3);
   AudioManager::PlaySfx3(19);
-  Sprite(v1 + 11).xspeed() = 2;
+  Sprite(yslot).xspeed() = 2;
   player.riding_yoshi_flag() = 0;
   yoshi.carry_over_levels_flag() = 0;
   player.yspeed() = -64;
   player.xspeed() = 0;
-  Sprite(v0 + 11).yspeed() = kCheckMarioToExtendedSpriteColl_YoshiXSpeed[Sprite(v0 + 11).table1570()];
-  Sprite(v0 + 11).table1588() = 0;
-  Sprite(v0 + 11).table1510() = 0;
+  Sprite(yslot).yspeed() = kCheckMarioToExtendedSpriteColl_YoshiXSpeed[Sprite(yslot).table1570()];
+  Sprite(yslot).table1588() = 0;
+  Sprite(yslot).table1510() = 0;
   timers.yoshi_tongue_init() = 0;
   timers.player_hurt() = 48;
 }
@@ -3241,6 +3242,7 @@ void SprXXX_LoadShooter(uint8 k, uint8 a, PointU16 pt, const uint8 *edata) {  //
 }
 
 void InitializeAllSpritesOnLevelLoad() {  // 02abf2
+  PcSpriteRenderer::ClearAll();
   for (int8 i = 63; i >= 0; --i)
     sprites.load_status()[(uint8)i] = 0;
   uint8 r0; r0 = -1;
@@ -4070,7 +4072,7 @@ void UnusedGenTileFromSpr(uint8 k, uint8 a) {  // 02b9a4
 
 void CheckPlayerToNormalSpriteColl_TurnSpritesIntoSilverCoins() {  // 02b9bd
   counters.current_silver_coins() = 2;
-  for (uint8 i = 9; (i & 0x80) == 0; --i) {
+  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
     if (Sprite(i).current_status() >= 8 && (Sprite(i).property_bits190f() & 0x40) == 0)
       CheckPlayerToNormalSpriteColl_02B9D9(i);
   }

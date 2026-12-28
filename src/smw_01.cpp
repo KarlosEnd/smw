@@ -30,6 +30,7 @@
 #include "overworld.h"
 #include "extra_state.h"
 #include "oam_buffer.h"
+#include "pc_sprite_renderer.h"
 
 
 void (*kUnk_1817d[201])(uint8) = {
@@ -751,10 +752,17 @@ void ProcessNormalSprites() {  // 01808c
   game_flags.player_in_lakitus_cloud() = 0;
   yoshi.stray_yoshi_flag() = sprites.yoshi_slot_index();
   sprites.yoshi_slot_index() = 0;
+  PcSpriteRenderer::ClearCapturedTiles();
   for (int8 i = kMaxSpriteSlots - 1; i >= 0; --i) {
     sprites.current_slotid() = i;
     ProcessNormalSprites_GetNormalSpriteOAMIndexAndDecrementTimers(i);
-    ProcessNormalSprites_HandleSprite(i);
+    if (i >= 12 && Sprite(i).current_status() != 0) {
+      PcSpriteRenderer::BeginSlotCapture(i);
+      ProcessNormalSprites_HandleSprite(i);
+      PcSpriteRenderer::EndSlotCapture(i);
+    } else {
+      ProcessNormalSprites_HandleSprite(i);
+    }
   }
   if (game_flags.run_cluster_sprites())
     ProcessClusterSprites();
@@ -772,9 +780,14 @@ static const uint8 kProcessNormalSpritesSpriteOAMIndexes[180] = { 0x30, 0x44, 0x
 static const uint8 kProcessNormalSprites_DATA_07F0B4[20] = { 0x0, 0xc, 0x18, 0x24, 0x30, 0x3c, 0x0, 0x48, 0x54, 0x60, 0x6c, 0x78, 0x84, 0x90, 0x9c, 0x0, 0xa8, 0xc, 0x0, 0xb4,  };
 
 void ProcessNormalSprites_GetNormalSpriteOAMIndexAndDecrementTimers(uint8 k) {  // 0180d2
-  uint8 oam_slot = (k < 12) ? k : static_cast<uint8>(k % 10);
-  Sprite(k).oamindex() =
-      kProcessNormalSpritesSpriteOAMIndexes[(uint8)(kProcessNormalSprites_DATA_07F0B4[sprites.sprite_memory_setting()] + oam_slot)];
+  if (k < 12) {
+    Sprite(k).oamindex() =
+        kProcessNormalSpritesSpriteOAMIndexes[(uint8)(kProcessNormalSprites_DATA_07F0B4[sprites.sprite_memory_setting()] + k)];
+  } else {
+    // Extended slots draw into an isolated virtual OAM scratch buffer (PcSpriteRenderer),
+    // so give them a non-zero base offset with 52 tiles of headroom and zero overlap.
+    Sprite(k).oamindex() = 0x30;
+  }
   if (Sprite(k).current_status() && !game_flags.sprites_locked()) {
     if (Sprite(k).decrementing_table1540())
       --Sprite(k).decrementing_table1540();
@@ -1207,7 +1220,7 @@ void Spr052_MovingLedgeHole_Init(uint8 k) {  // 018890
 
 void SprXXX_Generic_JumpOverKickedObject(uint8 k) {  // 018898
   if (((counters.global_frames() ^ k) & 3) == 0) {
-    uint8 v1; v1 = 9;
+    uint8 v1; v1 = kMaxSpriteSlots - 1;
     while (1) {
       if (Sprite(v1).current_status() == 10) {
         CollInfo ci;
@@ -8469,7 +8482,7 @@ void Spr035_Yoshi_TryEatSprite(uint8 k, uint8 j, CollInfo *ci) {  // 01f58e
 
 void Spr035_Yoshi_01F622(uint8 k) {  // 01f622
   if (!(game_flags.sprites_locked() | Sprite(k).decrementing_table163e())) {
-    uint8 v1; v1 = 11;
+    uint8 v1; v1 = kMaxSpriteSlots - 1;
     do {
       sprites.second_tracked_sprite_index() = v1;
       if (((counters.global_frames() ^ v1) & 1) == 0 && v1 != Sprite(k).table160e() && v1 != sprites.current_slotid() && Sprite(v1).current_status() >= 8 &&

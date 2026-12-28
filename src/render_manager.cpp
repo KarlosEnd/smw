@@ -4,6 +4,7 @@
 #include "snes/snes.h"
 #include "snes/ppu.h"
 #include "oam_buffer.h"
+#include "pc_sprite_renderer.h"
 #include <string.h>
 
 namespace {
@@ -30,6 +31,7 @@ void RenderManager::UploadOAM() {
     memcpy(g_ppu->oam, g_ram + 0x200, kOamBufferSize);
     RtlPpuWrite(OAMADDH, 0x80);
     RtlPpuWrite(OAMADDL, oam_state.mirror_address_lo());
+    PcSpriteRenderer::BuildDrawList(g_ppu->oam, g_ppu->highOam, oam_state.mirror_address_lo(), true);
 }
 
 void RenderManager::DrawFrame() {

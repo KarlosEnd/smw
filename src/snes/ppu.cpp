@@ -9,6 +9,7 @@
 
 #include "snes.h"
 #include "snes_regs.h"
+#include "../pc_sprite_renderer.h"
 
 
 extern bool g_new_ppu;
@@ -112,9 +113,16 @@ void ppu_runLine(Ppu* ppu, int line) {
       memset(&ppu->brightnessMult[32], ppu->brightnessMult[31], 31);
     }
 
-    // evaluate sprites
+    // evaluate sprites via unlimited modern PC sprite renderer (falls back to legacy OAM if inactive)
     ClearBackdrop(&ppu->objBuffer);
-    ppu->lineHasSprites = !PPU_forcedBlank(ppu) && ppu_evaluateSprites(ppu, line - 1);
+    if (!PPU_forcedBlank(ppu)) {
+      if (PcSpriteRenderer::IsEnabled() && PcSpriteRenderer::IsReady())
+        ppu->lineHasSprites = PcSpriteRenderer_EvaluateLine(ppu, line - 1);
+      else
+        ppu->lineHasSprites = ppu_evaluateSprites(ppu, line - 1);
+    } else {
+      ppu->lineHasSprites = false;
+    }
 
     if (g_new_ppu) {
       PpuDrawWholeLine(ppu, line);

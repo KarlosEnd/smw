@@ -33,7 +33,6 @@ struct ExtraState_t {
     uint8& unusedram_7e14a8_ref() { return unusedram_7e14a8; }
     uint8& unusedram_7e14a9_ref() { return unusedram_7e14a9; }
     uint8& unusedram_7e14aa_ref() { return unusedram_7e14aa; }
-    uint8* spr_property_bits167a_ref() { return spr_property_bits167a; }
     uint8& unusedram_7e17bb_ref() { return unusedram_7e17bb; }
     uint16& shaking_layer1_disp_y_ref() { return shaking_layer1_disp_y; }
     uint8& unusedram_7e188a_ref() { return unusedram_7e188a; }
