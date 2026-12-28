@@ -1022,7 +1022,7 @@ void Spr03E_PSwitch_Init(uint8 k) {  // 01844e
 }
 
 void Spr01E_Lakitu_Init(uint8 k) {  // 01846b
-  for (uint8 i = 9; (i & 0x80) == 0; --i) {
+  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
     if (i != sprites.current_slotid() && Sprite(i).current_status() == 8 && (Sprite(i).spriteid() == 0x87 || Sprite(i).spriteid() == 30)) {
       SubOffscreen_Bank01_EraseSprite(k);
       return;
@@ -4936,7 +4936,7 @@ void Spr020_Magic_01BD98(uint8 k) {  // 01bd98
 }
 
 void Spr01F_MagiKoopa_Init(uint8 k) {  // 01bdb8
-  for (uint8 i = 9; (i & 0x80) == 0; --i) {
+  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
     if (i != sprites.current_slotid() && Sprite(i).current_status() && Sprite(i).spriteid() == 31) {
       Sprite(k).current_status() = 0;
       return;
@@ -5048,7 +5048,7 @@ void Spr01F_MagiKoopa_State03_FadeOut(uint8 k) {  // 01bf16
 }
 
 void Spr01F_MagiKoopa_01BF1D(uint8 k) {  // 01bf1d
-  uint8 j = 9;
+  uint8 j = kMaxSpriteSlots - 1;
   while (Sprite(j).current_status()) {
     if ((--j & 0x80) != 0)
       return;
@@ -6234,8 +6234,12 @@ void Spr029_KoopaKid_MortonRoyLudwig_01D059(uint8 k) {  // 01d059
   AudioManager::PlaySfx3(23);
   uint8 j = 4;
   while (Sprite(j).current_status()) {
-    if ((--j & 0x80) != 0)
-      return;
+    if ((--j & 0x80) != 0) {
+      j = FindFreeNormalSpriteSlot_HighPriority();
+      if ((j & 0x80) != 0)
+        return;
+      break;
+    }
   }
   Sprite(j).current_status() = 8;
   Sprite(j).spriteid() = 52;
@@ -7644,7 +7648,7 @@ LABEL_2:
     timers.respawn_sprite() = -1;
     sprites.sprite_to_respawn() = 30;
   } else {
-    for (uint8 i = 9; (i & 0x80) == 0; --i) {
+    for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
       if (Sprite(i).current_status() == 8 && Sprite(i).spriteid() == 30) {
         Sprite(k).table160e() = i;
         Spr087_LakituCloud_01E98D(k);
@@ -9001,8 +9005,12 @@ PointU16 Spr029_KoopaKid_IggyLarry_01FD50(uint8 k) {  // 01fd50
 void Spr029_KoopaKid_IggyLarry_ThrowBall(uint8 k, PointU16 pt) {  // 01fda7
   uint8 j = 5;
   while (Sprite(j).current_status()) {
-    if ((--j & 0x80) != 0)
-      return;
+    if ((--j & 0x80) != 0) {
+      j = FindFreeNormalSpriteSlot_HighPriority();
+      if ((j & 0x80) != 0)
+        return;
+      break;
+    }
   }
   AudioManager::PlaySfx1(32);
   Sprite(j).current_status() = 8;

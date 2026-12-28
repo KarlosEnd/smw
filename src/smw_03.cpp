@@ -2681,8 +2681,12 @@ void Spr0A0_ActivateBowserBattle_State03_DropFireballs(uint8 k) {  // 03a7ad
     if (bowserbattle.var14b0() < 0x60 && (counters.global_frames() & 0x1F) == 0) {
       uint8 j = 7;
       while (Sprite(j).current_status()) {
-        if (--j == 1)
-          return;
+        if (--j == 1) {
+          j = FindFreeNormalSpriteSlot_HighPriority();
+          if ((j & 0x80) != 0)
+            return;
+          break;
+        }
       }
       AudioManager::PlaySfx3(23);
       Sprite(j).current_status() = 8;
@@ -2744,8 +2748,12 @@ void Spr0A0_ActivateBowserBattle_State02_SwoopIn(uint8 k) {  // 03a84b
 void Spr0A0_ActivateBowserBattle_03A8D6(uint8 k) {  // 03a8d6
   uint8 j = 7;
   while (Sprite(j).current_status()) {
-    if (--j == 1)
-      return;
+    if (--j == 1) {
+      j = FindFreeNormalSpriteSlot_HighPriority();
+      if ((j & 0x80) != 0)
+        return;
+      break;
+    }
   }
   AudioManager::PlaySfx1(16);
   Sprite(j).current_status() = 8;
@@ -3126,8 +3134,12 @@ void Spr0A0_ActivateBowserBattle_03B019(uint8 k) {  // 03b019
 void Spr0A0_ActivateBowserBattle_03B020(uint8 k, uint8 r2) {  // 03b020
   uint8 j = 1;
   while (Sprite(j).current_status()) {
-    if ((--j & 0x80) != 0)
-      return;
+    if ((--j & 0x80) != 0) {
+      j = FindFreeNormalSpriteSlot_HighPriority();
+      if ((j & 0x80) != 0)
+        return;
+      break;
+    }
   }
   Sprite(j).current_status() = 8;
   Sprite(j).spriteid() = -94;
@@ -3662,7 +3674,7 @@ void SprXXX_LineGuided_ChainsawDraw(uint8 k) {  // 03c26b
 }
 
 void TriggerHidden1up() {  // 03c2d9
-  uint8 j = 11;
+  uint8 j = kMaxSpriteSlots - 1;
   while (Sprite(j).current_status()) {
     if ((--j & 0x80) != 0)
       return;
@@ -3880,8 +3892,12 @@ void Spr07C_PrincessPeach_Fireworks(uint8 k) {  // 03c796
       } else {
         uint8 j = 1;
         while (Sprite(j).current_status()) {
-          if ((--j & 0x80) != 0)
-            return;
+          if ((--j & 0x80) != 0) {
+            j = FindFreeNormalSpriteSlot_HighPriority();
+            if ((j & 0x80) != 0)
+              return;
+            break;
+          }
         }
         Sprite(j).current_status() = 8;
         Sprite(j).spriteid() = 122;

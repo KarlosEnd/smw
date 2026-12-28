@@ -662,29 +662,40 @@ namespace {
         uint16 px = static_cast<uint16>(luaL_optinteger(L, 2, player.xpos()));
         uint16 py = static_cast<uint16>(luaL_optinteger(L, 3, player.ypos()));
 
-        for (uint8 k = 0; k < kMaxSpriteSlots; ++k) {
+        // Prefer extended slots 12..kMaxSpriteSlots-1 so slots 0..11 stay clean
+        // for vanilla level sprites and special boss/cutscene routines.
+        auto try_spawn_in_slot = [&](uint8 k) -> bool {
             Sprite s(k);
-            if (s.current_status() == 0) {
-                s.spriteid() = sprite_id;
-                s.current_status() = 1; // Init next frame
-                s.set_xpos(px);
-                s.set_ypos(py);
-                s.xspeed() = 0;
-                s.yspeed() = 0;
-                InitializeNormalSpriteRAMTables(k);
-                AssignEntityForSlot(k, sprite_id);
-                bool persist = false;
-                if (lua_istable(L, 4)) {
-                    lua_getfield(L, 4, "persistent");
-                    if (lua_isboolean(L, -1))
-                        persist = lua_toboolean(L, -1) != 0;
-                    lua_pop(L, 1);
-                    ApplySlotHooksFromTable(L, 4, k);
-                }
-                EntityManager::SetSlotPersistent(k, persist);
-                lua_pushinteger(L, k);
-                return 1;
+            if (s.current_status() != 0)
+                return false;
+            s.spriteid() = sprite_id;
+            s.current_status() = 1; // Init next frame
+            s.set_xpos(px);
+            s.set_ypos(py);
+            s.xspeed() = 0;
+            s.yspeed() = 0;
+            InitializeNormalSpriteRAMTables(k);
+            AssignEntityForSlot(k, sprite_id);
+            bool persist = false;
+            if (lua_istable(L, 4)) {
+                lua_getfield(L, 4, "persistent");
+                if (lua_isboolean(L, -1))
+                    persist = lua_toboolean(L, -1) != 0;
+                lua_pop(L, 1);
+                ApplySlotHooksFromTable(L, 4, k);
             }
+            EntityManager::SetSlotPersistent(k, persist);
+            lua_pushinteger(L, k);
+            return true;
+        };
+
+        for (uint8 k = 12; k < kMaxSpriteSlots; ++k) {
+            if (try_spawn_in_slot(k))
+                return 1;
+        }
+        for (uint8 k = 0; k < 12; ++k) {
+            if (try_spawn_in_slot(k))
+                return 1;
         }
         lua_pushinteger(L, -1);
         return 1;

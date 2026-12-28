@@ -6622,7 +6622,7 @@ void SprStatus06_GoalCoins(uint8 k) {  // 00fbb4
 }
 
 void UnusedYoshiRelatedRoutine() {  // 00fc23
-  uint8 j = 11;
+  uint8 j = kMaxSpriteSlots - 1;
   while (Sprite(j).current_status() != 8 || Sprite(j).spriteid() != 53) {
     if ((--j & 0x80) != 0) {
       yoshi.carry_over_levels_flag() = 0;

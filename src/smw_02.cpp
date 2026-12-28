@@ -444,7 +444,7 @@ void DropReservedItem() {  // 028008
   if (player.current_item_box()) {
     player.current_item_box() = 0;
     AudioManager::PlaySfx3(12);
-    uint8 k = 11;
+    uint8 k = kMaxSpriteSlots - 1;
     while (Sprite(k).current_status()) {
       if ((--k & 0x80) != 0) {
         if ((--sprites.slot_to_overwrite() & 0x80) != 0)
@@ -941,7 +941,7 @@ LABEL_16:
     case 0xC: goto LABEL_16;
     }
   }
-  j = 11;
+  j = kMaxSpriteSlots - 1;
   while (Sprite(j).current_status()) {
     if (--j == 0xFF) {
       if ((--sprites.slot_to_overwrite() & 0x80) != 0)
@@ -3038,6 +3038,27 @@ bool LoadOneSprite(const uint8 *p, uint8 k, PointU16 pt) {
   uint8 r15; r15 = v10;
   while (Sprite(v10).current_status()) {
     if (--v10 == r6) {
+      // Original SNES slot window is full: expand into the full 64-slot PC pool
+      // so vanilla level sprites always keep spawning regardless of spawned entities.
+      bool found_extra = false;
+      for (uint8 extra = 12; extra < kMaxSpriteSlots; ++extra) {
+        if (!Sprite(extra).current_status()) {
+          v10 = extra;
+          found_extra = true;
+          break;
+        }
+      }
+      if (!found_extra) {
+        for (uint8 extra = 0; extra < 12; ++extra) {
+          if (!Sprite(extra).current_status()) {
+            v10 = extra;
+            found_extra = true;
+            break;
+          }
+        }
+      }
+      if (found_extra)
+        break;
       if (r5 != 123) {
       LABEL_38:
         sprites.load_status()[k] = 0;
@@ -3641,8 +3662,12 @@ void GenSprXX_GenerateDolphins() {  // 02b26c
     uint8 j = kGenSprXX_GenerateDolphins_DATA_02B268[v5 - 5];
     uint8 r0; r0 = kGenSprXX_GenerateDolphins_DATA_02B26A[v5 - 5];
     while (Sprite(j).current_status()) {
-      if (--j == r0)
-        return;
+      if (--j == r0) {
+        j = FindFreeNormalSpriteSlot_HighPriority();
+        if ((j & 0x80) != 0)
+          return;
+        break;
+      }
     }
     Sprite(j).current_status() = 8;
     Sprite(j).spriteid() = 65;
@@ -4111,7 +4136,7 @@ void CheckBerryTileCollisionWithYoshiTongue(CollInfo *ci) {  // 02b9fa
       level.currently_processed_map16_tile_lo() = g_ram[r5];
       if (!g_ram[r5 + 0x10000] && level.currently_processed_map16_tile_lo() >= 0x45 && level.currently_processed_map16_tile_lo() < 0x48) {
         yoshi.berry_being_eaten() = level.currently_processed_map16_tile_lo() - 68;
-        uint8 j = 11;
+        uint8 j = kMaxSpriteSlots - 1;
         while (Sprite(j).current_status()) {
           if ((--j & 0x80) != 0)
             return;
@@ -6051,7 +6076,7 @@ void Spr09B_HammerBro_Draw(uint8 k) {  // 02dafd
 void Spr09C_HammerBroPlatform(uint8 k) {  // 02db5c
   Spr09C_HammerBroPlatform_Draw(k);
   Sprite(k).table1594() = -1;
-  uint8 j = 9;
+  uint8 j = kMaxSpriteSlots - 1;
   while (Sprite(j).current_status() != 8 || Sprite(j).spriteid() != 0x9B) {
     if ((--j & 0x80) != 0)
       goto LABEL_7;
@@ -7243,7 +7268,7 @@ void Spr061_SkullRaft(uint8 k) {  // 02edd8
       oam[64].ypos += 3;
     if (!game_flags.sprites_locked()) {
       uint8 r0; r0 = 0;
-      for (uint8 i = 9; (i & 0x80) == 0; --i) {
+      for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
         if (Sprite(i).current_status() && Sprite(i).spriteid() == 97 && (Sprite(i).table1588() & 0xF) != 0)
           r0 = Sprite(i).table1588() & 0xF;
       }
@@ -7266,7 +7291,7 @@ void Spr061_SkullRaft(uint8 k) {  // 02edd8
       }
     }
   } else {
-    for (uint8 j = 9; (j & 0x80) == 0; --j) {
+    for (uint8 j = kMaxSpriteSlots - 1; (j & 0x80) == 0; --j) {
       if (Sprite(j).spriteid() == 97)
         Sprite(j).current_status() = 0;
     }
@@ -7335,8 +7360,12 @@ void Spr06A_CoinGameCloud_02EF67(uint8 k) {  // 02ef67
   } else {
     uint8 v1; v1 = 11;
     while (Sprite(v1).current_status()) {
-      if (--v1 == 9)
-        return;
+      if (--v1 == 9) {
+        v1 = FindFreeNormalSpriteSlot_HighPriority();
+        if ((v1 & 0x80) != 0)
+          return;
+        break;
+      }
     }
     Sprite(v1).current_status() = 8;
     Sprite(v1).spriteid() = 120;
@@ -7669,7 +7698,7 @@ void Spr08C_SideExitAndFireplace_SmokeSpawn() {  // 02f53e
 }
 
 void Spr08C_SideExitAndFireplace_SmokeSpawn_CheckEmptySlot() {  // 02f548
-  uint8 j = 9;
+  uint8 j = kMaxSpriteSlots - 1;
   while (Sprite(j).current_status()) {
     if ((--j & 0x80) != 0)
       return;
