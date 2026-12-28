@@ -1,18 +1,28 @@
 #include "lua_script_engine.h"
 #include "audio_manager.h"
+#include "entity.h"
 #include "entity_manager.h"
 #include "event_system.h"
 #include "game.h"
 #include "hybrid_render_backend.h"
+#include "io.h"
+#include "mirror.h"
+#include "misc_state.h"
+#include "overworld.h"
 #include "player.h"
 #include "render_manager.h"
 #include "save_manager.h"
 #include "sdl_audio_backend.h"
+#include "sprite.h"
+#include "timers.h"
 #include "variables.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
+#include <unordered_map>
 
 extern "C" {
 #include "third_party/lua/lua.h"
@@ -319,6 +329,323 @@ namespace {
         return 1;
     }
 
+    // -------------------------------------------------------------------------
+    // ScriptedEntity registry & smw.entities.* bindings (Etapa B + Lua)
+    // -------------------------------------------------------------------------
+    struct ScriptedEntityTypeDef {
+        std::string name;
+        int on_init_ref = LUA_NOREF;
+        int on_update_ref = LUA_NOREF;
+        int on_draw_ref = LUA_NOREF;
+        int on_clear_ref = LUA_NOREF;
+        int on_player_collide_ref = LUA_NOREF;
+        float width = 16.0f;
+        float height = 16.0f;
+        bool use_physics = true;
+        bool use_gravity = false;
+        float gravity = 0.25f;
+        std::string texture_id;
+        int32 draw_layer = 110;
+    };
+
+    std::unordered_map<std::string, ScriptedEntityTypeDef> g_entity_types;
+
+    void ReleaseTypeDefRefs(lua_State* L, ScriptedEntityTypeDef& def) {
+        if (!L) return;
+        auto unref = [L](int& r) {
+            if (r != LUA_NOREF) {
+                luaL_unref(L, LUA_REGISTRYINDEX, r);
+                r = LUA_NOREF;
+            }
+        };
+        unref(def.on_init_ref);
+        unref(def.on_update_ref);
+        unref(def.on_draw_ref);
+        unref(def.on_clear_ref);
+        unref(def.on_player_collide_ref);
+    }
+
+    int CaptureOptFunc(lua_State* L, int idx, const char* key) {
+        lua_getfield(L, idx, key);
+        if (lua_isfunction(L, -1))
+            return luaL_ref(L, LUA_REGISTRYINDEX);
+        lua_pop(L, 1);
+        return LUA_NOREF;
+    }
+
+    void PushDynamicEntityTable(lua_State* L, Entity* e) {
+        lua_newtable(L);
+        lua_pushinteger(L, e->dynamic_id);          lua_setfield(L, -2, "id");
+        lua_pushboolean(L, 1);                      lua_setfield(L, -2, "dynamic");
+        lua_pushstring(L, e->type_name.c_str());    lua_setfield(L, -2, "type");
+        lua_pushnumber(L, e->x);                    lua_setfield(L, -2, "x");
+        lua_pushnumber(L, e->y);                    lua_setfield(L, -2, "y");
+        lua_pushnumber(L, e->vx);                   lua_setfield(L, -2, "vx");
+        lua_pushnumber(L, e->vy);                   lua_setfield(L, -2, "vy");
+        lua_pushnumber(L, e->width);                lua_setfield(L, -2, "width");
+        lua_pushnumber(L, e->height);               lua_setfield(L, -2, "height");
+        lua_pushboolean(L, e->use_physics ? 1 : 0); lua_setfield(L, -2, "use_physics");
+        lua_pushboolean(L, e->use_gravity ? 1 : 0); lua_setfield(L, -2, "use_gravity");
+        lua_pushnumber(L, e->gravity);              lua_setfield(L, -2, "gravity");
+        lua_pushstring(L, e->texture_id.c_str());   lua_setfield(L, -2, "texture");
+        lua_pushinteger(L, e->draw_layer);          lua_setfield(L, -2, "layer");
+        lua_pushboolean(L, e->flip_x ? 1 : 0);      lua_setfield(L, -2, "flip_x");
+        lua_pushboolean(L, e->flip_y ? 1 : 0);      lua_setfield(L, -2, "flip_y");
+        lua_pushinteger(L, e->opacity);             lua_setfield(L, -2, "opacity");
+    }
+
+    void PushLegacyEntityTable(lua_State* L, uint8 k) {
+        Sprite s(k);
+        lua_newtable(L);
+        lua_pushinteger(L, k);                  lua_setfield(L, -2, "slot");
+        lua_pushinteger(L, k);                  lua_setfield(L, -2, "id");
+        lua_pushboolean(L, 0);                  lua_setfield(L, -2, "dynamic");
+        lua_pushinteger(L, s.spriteid());       lua_setfield(L, -2, "sprite_id");
+        lua_pushinteger(L, s.current_status()); lua_setfield(L, -2, "status");
+        lua_pushnumber(L, s.xpos());            lua_setfield(L, -2, "x");
+        lua_pushnumber(L, s.ypos());            lua_setfield(L, -2, "y");
+        lua_pushnumber(L, static_cast<int8>(s.xspeed())); lua_setfield(L, -2, "vx");
+        lua_pushnumber(L, static_cast<int8>(s.yspeed())); lua_setfield(L, -2, "vy");
+    }
+
+    class ScriptedEntity : public Entity {
+    public:
+        lua_State* L = nullptr;
+        ScriptedEntityTypeDef def;
+
+        ScriptedEntity(lua_State* state, const ScriptedEntityTypeDef& type_def, float px, float py)
+            : Entity(0xFF, 0xFF), L(state), def(type_def) {
+            type_name = def.name;
+            x = px;
+            y = py;
+            width = def.width;
+            height = def.height;
+            use_physics = def.use_physics;
+            use_gravity = def.use_gravity;
+            gravity = def.gravity;
+            texture_id = def.texture_id;
+            draw_layer = def.draw_layer;
+        }
+
+        void CallCallback(int ref, const char* ctx) {
+            if (!L || ref == LUA_NOREF)
+                return;
+            lua_rawgeti(L, LUA_REGISTRYINDEX, ref);
+            lua_pushinteger(L, dynamic_id);
+            PushDynamicEntityTable(L, this);
+            if (lua_pcall(L, 2, 0, 0) != LUA_OK) {
+                const char* err = lua_tostring(L, -1);
+                printf("[Lua ERROR] entity.%s (%s): %s\n", ctx, type_name.c_str(), err ? err : "?");
+                lua_pop(L, 1);
+            }
+        }
+
+        void Init() override { CallCallback(def.on_init_ref, "on_init"); }
+        void Update() override { CallCallback(def.on_update_ref, "on_update"); }
+        void Draw() override {
+            Entity::Draw();
+            CallCallback(def.on_draw_ref, "on_draw");
+        }
+        void OnPlayerCollide() override { CallCallback(def.on_player_collide_ref, "on_player_collide"); }
+        void OnClear() override { CallCallback(def.on_clear_ref, "on_clear"); }
+    };
+
+    int Lua_EntitiesRegister(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        luaL_checktype(L, 2, LUA_TTABLE);
+
+        auto it = g_entity_types.find(name);
+        if (it != g_entity_types.end()) {
+            ReleaseTypeDefRefs(L, it->second);
+        }
+
+        ScriptedEntityTypeDef def;
+        def.name = name;
+        def.on_init_ref = CaptureOptFunc(L, 2, "on_init");
+        def.on_update_ref = CaptureOptFunc(L, 2, "on_update");
+        def.on_draw_ref = CaptureOptFunc(L, 2, "on_draw");
+        def.on_clear_ref = CaptureOptFunc(L, 2, "on_clear");
+        def.on_player_collide_ref = CaptureOptFunc(L, 2, "on_player_collide");
+
+        lua_getfield(L, 2, "width");
+        if (lua_isnumber(L, -1)) def.width = static_cast<float>(lua_tonumber(L, -1));
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "height");
+        if (lua_isnumber(L, -1)) def.height = static_cast<float>(lua_tonumber(L, -1));
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "use_physics");
+        if (lua_isboolean(L, -1)) def.use_physics = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "use_gravity");
+        if (lua_isboolean(L, -1)) def.use_gravity = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "gravity");
+        if (lua_isnumber(L, -1)) def.gravity = static_cast<float>(lua_tonumber(L, -1));
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "layer");
+        if (lua_isinteger(L, -1)) def.draw_layer = static_cast<int32>(lua_tointeger(L, -1));
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "texture");
+        if (lua_isstring(L, -1)) def.texture_id = lua_tostring(L, -1);
+        lua_pop(L, 1);
+
+        g_entity_types[def.name] = std::move(def);
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_EntitiesSpawn(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        float px = static_cast<float>(luaL_optnumber(L, 2, 0.0));
+        float py = static_cast<float>(luaL_optnumber(L, 3, 0.0));
+
+        auto it = g_entity_types.find(name);
+        if (it == g_entity_types.end()) {
+            lua_pushnil(L);
+            lua_pushstring(L, "Entity type not registered");
+            return 2;
+        }
+        auto* ent = new ScriptedEntity(L, it->second, px, py);
+        if (lua_istable(L, 4)) {
+            lua_getfield(L, 4, "vx"); if (lua_isnumber(L, -1)) ent->vx = static_cast<float>(lua_tonumber(L, -1)); lua_pop(L, 1);
+            lua_getfield(L, 4, "vy"); if (lua_isnumber(L, -1)) ent->vy = static_cast<float>(lua_tonumber(L, -1)); lua_pop(L, 1);
+            lua_getfield(L, 4, "width"); if (lua_isnumber(L, -1)) ent->width = static_cast<float>(lua_tonumber(L, -1)); lua_pop(L, 1);
+            lua_getfield(L, 4, "height"); if (lua_isnumber(L, -1)) ent->height = static_cast<float>(lua_tonumber(L, -1)); lua_pop(L, 1);
+            lua_getfield(L, 4, "texture"); if (lua_isstring(L, -1)) ent->texture_id = lua_tostring(L, -1); lua_pop(L, 1);
+            lua_getfield(L, 4, "layer"); if (lua_isinteger(L, -1)) ent->draw_layer = static_cast<int32>(lua_tointeger(L, -1)); lua_pop(L, 1);
+            lua_getfield(L, 4, "use_gravity"); if (lua_isboolean(L, -1)) ent->use_gravity = lua_toboolean(L, -1) != 0; lua_pop(L, 1);
+            lua_getfield(L, 4, "gravity"); if (lua_isnumber(L, -1)) ent->gravity = static_cast<float>(lua_tonumber(L, -1)); lua_pop(L, 1);
+        }
+        EntityManager::SpawnDynamic(ent);
+        lua_pushinteger(L, ent->dynamic_id);
+        return 1;
+    }
+
+    int Lua_EntitiesSpawnVanilla(lua_State* L) {
+        uint8 sprite_id = static_cast<uint8>(luaL_checkinteger(L, 1));
+        uint16 px = static_cast<uint16>(luaL_optinteger(L, 2, player.xpos()));
+        uint16 py = static_cast<uint16>(luaL_optinteger(L, 3, player.ypos()));
+
+        for (uint8 k = 0; k < 12; ++k) {
+            Sprite s(k);
+            if (s.current_status() == 0) {
+                s.spriteid() = sprite_id;
+                s.current_status() = 1; // Init next frame
+                s.set_xpos(px);
+                s.set_ypos(py);
+                s.xspeed() = 0;
+                s.yspeed() = 0;
+                lua_pushinteger(L, k);
+                return 1;
+            }
+        }
+        lua_pushinteger(L, -1);
+        return 1;
+    }
+
+    int Lua_EntitiesDestroy(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (id >= 0 && id < 12) {
+            Sprite(static_cast<uint8>(id)).current_status() = 0;
+            lua_pushboolean(L, 1);
+            return 1;
+        }
+        lua_pushboolean(L, EntityManager::DestroyById(id) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_EntitiesClearDynamic(lua_State* /*L*/) {
+        EntityManager::ClearDynamic();
+        return 0;
+    }
+
+    int Lua_EntitiesGet(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (id >= 0 && id < 12) {
+            PushLegacyEntityTable(L, static_cast<uint8>(id));
+            return 1;
+        }
+        Entity* e = EntityManager::FindById(id);
+        if (!e) {
+            lua_pushnil(L);
+            return 1;
+        }
+        PushDynamicEntityTable(L, e);
+        return 1;
+    }
+
+    int Lua_EntitiesSet(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        const char* key = luaL_checkstring(L, 2);
+
+        if (id >= 0 && id < 12) {
+            Sprite s(static_cast<uint8>(id));
+            if (std::strcmp(key, "x") == 0) s.set_xpos(static_cast<uint16>(luaL_checknumber(L, 3)));
+            else if (std::strcmp(key, "y") == 0) s.set_ypos(static_cast<uint16>(luaL_checknumber(L, 3)));
+            else if (std::strcmp(key, "vx") == 0) s.xspeed() = static_cast<uint8>(static_cast<int8>(luaL_checkinteger(L, 3)));
+            else if (std::strcmp(key, "vy") == 0) s.yspeed() = static_cast<uint8>(static_cast<int8>(luaL_checkinteger(L, 3)));
+            else if (std::strcmp(key, "status") == 0) s.current_status() = static_cast<uint8>(luaL_checkinteger(L, 3));
+            else if (std::strcmp(key, "sprite_id") == 0) s.spriteid() = static_cast<uint8>(luaL_checkinteger(L, 3));
+            return 0;
+        }
+
+        Entity* e = EntityManager::FindById(id);
+        if (!e) return 0;
+        if (std::strcmp(key, "x") == 0) e->x = static_cast<float>(luaL_checknumber(L, 3));
+        else if (std::strcmp(key, "y") == 0) e->y = static_cast<float>(luaL_checknumber(L, 3));
+        else if (std::strcmp(key, "vx") == 0) e->vx = static_cast<float>(luaL_checknumber(L, 3));
+        else if (std::strcmp(key, "vy") == 0) e->vy = static_cast<float>(luaL_checknumber(L, 3));
+        else if (std::strcmp(key, "width") == 0) e->width = static_cast<float>(luaL_checknumber(L, 3));
+        else if (std::strcmp(key, "height") == 0) e->height = static_cast<float>(luaL_checknumber(L, 3));
+        else if (std::strcmp(key, "texture") == 0) e->texture_id = luaL_checkstring(L, 3);
+        else if (std::strcmp(key, "layer") == 0) e->draw_layer = static_cast<int32>(luaL_checkinteger(L, 3));
+        else if (std::strcmp(key, "use_physics") == 0) e->use_physics = lua_toboolean(L, 3) != 0;
+        else if (std::strcmp(key, "use_gravity") == 0) e->use_gravity = lua_toboolean(L, 3) != 0;
+        else if (std::strcmp(key, "gravity") == 0) e->gravity = static_cast<float>(luaL_checknumber(L, 3));
+        else if (std::strcmp(key, "flip_x") == 0) e->flip_x = lua_toboolean(L, 3) != 0;
+        else if (std::strcmp(key, "flip_y") == 0) e->flip_y = lua_toboolean(L, 3) != 0;
+        else if (std::strcmp(key, "opacity") == 0) e->opacity = static_cast<uint8>(std::clamp<lua_Integer>(luaL_checkinteger(L, 3), 0, 255));
+        return 0;
+    }
+
+    int Lua_EntitiesGetProp(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        const char* key = luaL_checkstring(L, 2);
+        Entity* e = EntityManager::FindById(id);
+        if (!e) { lua_pushnil(L); return 1; }
+        auto it = e->props.find(key);
+        if (it == e->props.end()) { lua_pushnil(L); return 1; }
+        lua_pushnumber(L, it->second);
+        return 1;
+    }
+
+    int Lua_EntitiesSetProp(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        const char* key = luaL_checkstring(L, 2);
+        double val = luaL_checknumber(L, 3);
+        Entity* e = EntityManager::FindById(id);
+        if (e) e->props[key] = val;
+        return 0;
+    }
+
+    int Lua_EntitiesList(lua_State* L) {
+        lua_newtable(L);
+        int idx = 1;
+        for (uint8 k = 0; k < 12; ++k) {
+            if (Sprite(k).current_status() != 0) {
+                PushLegacyEntityTable(L, k);
+                lua_rawseti(L, -2, idx++);
+            }
+        }
+        for (Entity* e : EntityManager::DynamicEntities()) {
+            if (e && !e->pending_destroy) {
+                PushDynamicEntityTable(L, e);
+                lua_rawseti(L, -2, idx++);
+            }
+        }
+        return 1;
+    }
+
     int Lua_EntitiesDynamicCount(lua_State* L) {
         lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::DynamicCount()));
         return 1;
@@ -332,6 +659,108 @@ namespace {
     int Lua_EntitiesTotalCount(lua_State* L) {
         lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::TotalActiveCount()));
         return 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.camera.*, smw.level.*, smw.input.*, smw.ram.* bindings
+    // -------------------------------------------------------------------------
+    int Lua_CameraGet(lua_State* L) {
+        lua_newtable(L);
+        lua_pushinteger(L, mirror.current_layer1_xpos()); lua_setfield(L, -2, "x");
+        lua_pushinteger(L, mirror.current_layer1_ypos()); lua_setfield(L, -2, "y");
+        lua_pushinteger(L, mirror.current_layer2_xpos()); lua_setfield(L, -2, "layer2_x");
+        lua_pushinteger(L, mirror.current_layer2_ypos()); lua_setfield(L, -2, "layer2_y");
+        return 1;
+    }
+
+    int Lua_CameraShake(lua_State* L) {
+        timers.shake_layer1() = static_cast<uint8>(std::clamp<lua_Integer>(luaL_checkinteger(L, 1), 0, 255));
+        return 0;
+    }
+
+    int Lua_LevelGetInfo(lua_State* L) {
+        lua_newtable(L);
+        PlayerData pd = player.CaptureNative();
+        lua_pushinteger(L, overworld.level_number_lo()); lua_setfield(L, -2, "level_num");
+        lua_pushinteger(L, misc.exit_level_action());    lua_setfield(L, -2, "exit_action");
+        lua_pushinteger(L, pd.coins);                    lua_setfield(L, -2, "coins");
+        lua_pushinteger(L, pd.lives);                    lua_setfield(L, -2, "lives");
+        lua_pushinteger(L, player.current_power_up());   lua_setfield(L, -2, "powerup");
+        return 1;
+    }
+
+    int Lua_LevelComplete(lua_State* L) {
+        uint8 exit_action = static_cast<uint8>(luaL_optinteger(L, 1, 1));
+        misc.exit_level_action() = exit_action;
+        EventSystem::EmitLevelComplete(exit_action);
+        return 0;
+    }
+
+    uint8 ButtonMaskFromName(const char* name) {
+        if (!name) return 0;
+        std::string s(name);
+        std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+        if (s == "right")  return 0x01;
+        if (s == "left")   return 0x02;
+        if (s == "down")   return 0x04;
+        if (s == "up")     return 0x08;
+        if (s == "start")  return 0x10;
+        if (s == "select") return 0x20;
+        if (s == "y" || s == "x") return 0x40;
+        if (s == "b" || s == "a") return 0x80;
+        return 0;
+    }
+
+    int Lua_InputGet(lua_State* L) {
+        lua_newtable(L);
+        lua_pushinteger(L, io.controller_hold1());  lua_setfield(L, -2, "hold1");
+        lua_pushinteger(L, io.controller_press1()); lua_setfield(L, -2, "press1");
+        lua_pushinteger(L, io.controller_hold2());  lua_setfield(L, -2, "hold2");
+        lua_pushinteger(L, io.controller_press2()); lua_setfield(L, -2, "press2");
+        return 1;
+    }
+
+    int Lua_InputIsDown(lua_State* L) {
+        const char* btn = luaL_checkstring(L, 1);
+        uint8 mask = ButtonMaskFromName(btn);
+        lua_pushboolean(L, (io.controller_hold1() & mask) != 0 ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_InputIsPressed(lua_State* L) {
+        const char* btn = luaL_checkstring(L, 1);
+        uint8 mask = ButtonMaskFromName(btn);
+        lua_pushboolean(L, (io.controller_press1() & mask) != 0 ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_RamReadU8(lua_State* L) {
+        uint32 addr = static_cast<uint32>(luaL_checkinteger(L, 1)) & 0x1FFFFu;
+        lua_pushinteger(L, g_ram[addr]);
+        return 1;
+    }
+
+    int Lua_RamWriteU8(lua_State* L) {
+        uint32 addr = static_cast<uint32>(luaL_checkinteger(L, 1)) & 0x1FFFFu;
+        g_ram[addr] = static_cast<uint8>(luaL_checkinteger(L, 2));
+        return 0;
+    }
+
+    int Lua_RamReadU16(lua_State* L) {
+        uint32 addr = static_cast<uint32>(luaL_checkinteger(L, 1)) & 0x1FFFEu;
+        uint16 v = static_cast<uint16>(g_ram[addr] | (g_ram[addr + 1] << 8));
+        lua_pushinteger(L, v);
+        return 1;
+    }
+
+    int Lua_RamWriteU16(lua_State* L) {
+        uint32 addr = static_cast<uint32>(luaL_checkinteger(L, 1)) & 0x1FFFEu;
+        uint16 v = static_cast<uint16>(luaL_checkinteger(L, 2));
+        g_ram[addr] = static_cast<uint8>(v & 0xFF);
+        g_ram[addr + 1] = static_cast<uint8>((v >> 8) & 0xFF);
+        return 0;
     }
 }
 
@@ -354,6 +783,12 @@ void LuaScriptEngine::Initialize() {
 
 void LuaScriptEngine::Shutdown() {
     ClearEventRefs();
+    if (L_) {
+        for (auto& kv : g_entity_types) {
+            ReleaseTypeDefRefs(L_, kv.second);
+        }
+    }
+    g_entity_types.clear();
     if (L_) {
         lua_close(L_);
         L_ = nullptr;
@@ -439,6 +874,16 @@ void LuaScriptEngine::RegisterApi() {
     lua_setfield(L_, -2, "save");
 
     static const luaL_Reg kEntityFuncs[] = {
+        { "register",      Lua_EntitiesRegister },
+        { "spawn",         Lua_EntitiesSpawn },
+        { "spawn_vanilla", Lua_EntitiesSpawnVanilla },
+        { "destroy",       Lua_EntitiesDestroy },
+        { "clear_dynamic", Lua_EntitiesClearDynamic },
+        { "get",           Lua_EntitiesGet },
+        { "set",           Lua_EntitiesSet },
+        { "get_prop",      Lua_EntitiesGetProp },
+        { "set_prop",      Lua_EntitiesSetProp },
+        { "list",          Lua_EntitiesList },
         { "dynamic_count", Lua_EntitiesDynamicCount },
         { "legacy_count",  Lua_EntitiesLegacyCount },
         { "total_count",   Lua_EntitiesTotalCount },
@@ -447,6 +892,45 @@ void LuaScriptEngine::RegisterApi() {
     lua_newtable(L_);
     luaL_setfuncs(L_, kEntityFuncs, 0);
     lua_setfield(L_, -2, "entities");
+
+    static const luaL_Reg kCameraFuncs[] = {
+        { "get",   Lua_CameraGet },
+        { "shake", Lua_CameraShake },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kCameraFuncs, 0);
+    lua_setfield(L_, -2, "camera");
+
+    static const luaL_Reg kLevelFuncs[] = {
+        { "get_info", Lua_LevelGetInfo },
+        { "complete", Lua_LevelComplete },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kLevelFuncs, 0);
+    lua_setfield(L_, -2, "level");
+
+    static const luaL_Reg kInputFuncs[] = {
+        { "get",        Lua_InputGet },
+        { "is_down",    Lua_InputIsDown },
+        { "is_pressed", Lua_InputIsPressed },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kInputFuncs, 0);
+    lua_setfield(L_, -2, "input");
+
+    static const luaL_Reg kRamFuncs[] = {
+        { "read_u8",   Lua_RamReadU8 },
+        { "write_u8",  Lua_RamWriteU8 },
+        { "read_u16",  Lua_RamReadU16 },
+        { "write_u16", Lua_RamWriteU16 },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kRamFuncs, 0);
+    lua_setfield(L_, -2, "ram");
 
     lua_setglobal(L_, "smw");
 }

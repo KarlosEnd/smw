@@ -1,9 +1,13 @@
 #ifndef SMW_ENTITY_H_
 #define SMW_ENTITY_H_
 
+#include <string>
+#include <unordered_map>
 #include "types.h"
 #include "sprite.h"
 #include "collision.h"
+#include "mirror.h"
+#include "render_manager.h"
 
 // Forward declarations of the original sprite dispatch tables (defined in smw_01.cpp)
 extern void (*kUnk_1817d[201])(uint8 k);
@@ -16,8 +20,27 @@ class Entity {
 public:
     uint8 slot;              // Sprite slot index (0-11), same as the legacy 'k' (0xFF for dynamic)
     uint8 sprite_id;         // Sprite ID this entity instance was created for
+    int32 dynamic_id = 0;    // Unique monotonic ID assigned by EntityManager (0 for legacy)
     bool is_dynamic = false; // True when owned by EntityManager's std::vector<Entity*>
     bool pending_destroy = false;
+
+    // Native PC-side transform/physics/visual state for dynamic (non-g_ram) entities.
+    std::string type_name;
+    float x = 0.0f;
+    float y = 0.0f;
+    float vx = 0.0f;
+    float vy = 0.0f;
+    float width = 16.0f;
+    float height = 16.0f;
+    bool use_physics = true;
+    bool use_gravity = false;
+    float gravity = 0.25f;
+    std::string texture_id;
+    int32 draw_layer = 110;
+    bool flip_x = false;
+    bool flip_y = false;
+    uint8 opacity = 255;
+    std::unordered_map<std::string, double> props;
 
     explicit Entity(uint8 k, uint8 id = 0xFF) : slot(k), sprite_id(id) {}
     virtual ~Entity() = default;
@@ -28,10 +51,17 @@ public:
     // Mark a dynamic entity for safe removal at the end of the update step.
     void Destroy() { pending_destroy = true; }
 
-    // Engine-agnostic AABB hitbox (for legacy slots 0..11 uses SMW clipping table).
+    // Engine-agnostic AABB hitbox (for legacy slots 0..11 uses SMW clipping table;
+    // for dynamic entities uses native x/y/width/height).
     virtual Hitbox GetHitbox() const {
-        if (is_dynamic || slot >= 12)
-            return Hitbox{};
+        if (is_dynamic || slot >= 12) {
+            return Hitbox{
+                static_cast<int32>(x),
+                static_cast<int32>(y),
+                static_cast<int32>(width),
+                static_cast<int32>(height)
+            };
+        }
         CollInfo ci{};
         Hitbox::GetSpriteClippingA(slot, &ci);
         return Hitbox::FromCollInfoA(ci);
@@ -48,6 +78,26 @@ public:
         if (!is_dynamic && slot < 12)
             kSprStatus08SpriteNormalPtrs[Sprite(slot).spriteid()](slot);
     }
+
+    // Called every frame for dynamic entities that have a texture_id assigned.
+    virtual void Draw() {
+        if (!is_dynamic || texture_id.empty())
+            return;
+        SpriteDrawCmd cmd;
+        cmd.texture_id = texture_id;
+        cmd.x = static_cast<int32>(x) - static_cast<int32>(mirror.current_layer1_xpos());
+        cmd.y = static_cast<int32>(y) - static_cast<int32>(mirror.current_layer1_ypos());
+        cmd.w = static_cast<int32>(width);
+        cmd.h = static_cast<int32>(height);
+        cmd.layer = draw_layer;
+        cmd.flip_x = flip_x;
+        cmd.flip_y = flip_y;
+        cmd.opacity = opacity;
+        RenderManager::SubmitSpriteOverlay(cmd);
+    }
+
+    // Called when a dynamic entity's hitbox overlaps the player's hitbox.
+    virtual void OnPlayerCollide() {}
 
     // Called when the sprite slot is cleared/destroyed (status 00) or replaced.
     virtual void OnClear() {}

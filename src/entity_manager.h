@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <string>
 #include <vector>
 #include "types.h"
 
@@ -10,16 +11,23 @@ class Entity;
 // - Keeps the 12 legacy g_ram-backed sprite slots (active_entities[12]) intact
 //   for 100% original SMW physics/OAM/collision fidelity.
 // - Adds an unlimited dynamic std::vector<Entity*> pool for modern/mod entities
-//   with safe deferred destruction during Update().
+//   with unique IDs, optional physics/player-hitbox callbacks, PNG rendering,
+//   and safe deferred destruction during Update().
 class EntityManager {
 public:
     static void Initialize();
 
     // Spawn a heap-allocated custom entity (EntityManager takes ownership).
-    // Marks it dynamic, calls Init(), and emits EventSystem::EmitSpriteInit.
+    // Assigns a unique dynamic_id, marks it dynamic, calls Init(), and emits EmitSpriteInit.
     static Entity* SpawnDynamic(Entity* entity);
 
-    // Update all dynamic entities and garbage-collect any marked Destroy().
+    // Lookup / lifecycle helpers for dynamic entities.
+    static Entity* FindById(int32 dynamic_id);
+    static bool DestroyById(int32 dynamic_id);
+    static std::vector<Entity*> FindByType(const std::string& type_name);
+
+    // Update all dynamic entities, integrate optional physics, check player hitbox
+    // overlap, submit Draw() commands, and garbage-collect any marked Destroy().
     static void UpdateDynamic();
 
     // Destroy all dynamic entities (automatically invoked on level load).

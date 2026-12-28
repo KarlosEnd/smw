@@ -23,6 +23,7 @@
 #include "config.h"
 #include "sdl_audio_backend.h"
 #include "hybrid_render_backend.h"
+#include "entity_manager.h"
 #include "lua_script_engine.h"
 #include "mod_loader.h"
 #include "resource_pack_manager.h"
@@ -490,6 +491,7 @@ error_reading:;
     SdlAudioBackend::Instance().Initialize(have.freq, have.channels, false);
   }
   HybridRenderBackend::Instance().Initialize("mods", false);
+  EntityManager::Initialize();
   LuaScriptEngine::Instance().Initialize();
   {
     const char *packs_dir = "resourcepacks";

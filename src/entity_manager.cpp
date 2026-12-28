@@ -1,11 +1,14 @@
 #include "entity_manager.h"
+#include "collision.h"
 #include "entity.h"
 #include "event_system.h"
+#include "player.h"
 #include "sprite.h"
 #include "variables.h"
 
 namespace {
     std::vector<Entity*> g_dynamic_entities;
+    int32 g_next_dynamic_id = 1000;
     bool g_hooks_installed = false;
     bool g_updating = false;
 }
@@ -29,22 +32,66 @@ Entity* EntityManager::SpawnDynamic(Entity* entity) {
     entity->is_dynamic = true;
     entity->pending_destroy = false;
     entity->slot = 0xFF;
+    entity->dynamic_id = g_next_dynamic_id++;
     g_dynamic_entities.push_back(entity);
     entity->Init();
     EventSystem::EmitSpriteInit(0xFF, entity->sprite_id);
     return entity;
 }
 
+Entity* EntityManager::FindById(int32 dynamic_id) {
+    for (Entity* e : g_dynamic_entities) {
+        if (e && !e->pending_destroy && e->dynamic_id == dynamic_id)
+            return e;
+    }
+    return nullptr;
+}
+
+bool EntityManager::DestroyById(int32 dynamic_id) {
+    Entity* e = FindById(dynamic_id);
+    if (!e) return false;
+    e->Destroy();
+    return true;
+}
+
+std::vector<Entity*> EntityManager::FindByType(const std::string& type_name) {
+    std::vector<Entity*> out;
+    for (Entity* e : g_dynamic_entities) {
+        if (e && !e->pending_destroy && e->type_name == type_name)
+            out.push_back(e);
+    }
+    return out;
+}
+
 void EntityManager::UpdateDynamic() {
     if (g_dynamic_entities.empty())
         return;
+
+    // Build player hitbox once for overlap callbacks.
+    CollInfo pci{};
+    Hitbox::GetMarioClipping(&pci);
+    Hitbox player_hb = Hitbox::FromCollInfoB(pci);
 
     g_updating = true;
     // Index-based loop stays safe if an entity spawns more dynamic entities during Update().
     for (size_t i = 0; i < g_dynamic_entities.size(); ++i) {
         Entity* e = g_dynamic_entities[i];
-        if (e && !e->pending_destroy) {
-            e->Update();
+        if (!e || e->pending_destroy)
+            continue;
+        e->Update();
+        if (e->pending_destroy)
+            continue;
+        if (e->use_physics) {
+            if (e->use_gravity)
+                e->vy += e->gravity;
+            e->x += e->vx;
+            e->y += e->vy;
+        }
+        if (e->GetHitbox().Intersects(player_hb)) {
+            e->OnPlayerCollide();
+        }
+        if (!e->pending_destroy) {
+            e->Draw();
         }
     }
     g_updating = false;
