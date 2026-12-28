@@ -2802,7 +2802,7 @@ void CheckMarioToExtendedSpriteColl_02A469(uint8 k) {  // 02a469
 }
 
 void CheckMarioToExtendedSpriteColl_LoseYoshi() {  // 02a473
-  uint8 v0; v0 = sprites.yoshi_slot_index();
+  int32 v0 = sprites.yoshi_slot_index();
   uint8 yslot = (v0 > 0) ? static_cast<uint8>(v0 - 1) : 0;
   Sprite(yslot).table1632() = 16;
   AudioManager::PlaySfx2(3);
@@ -3444,7 +3444,7 @@ void Spr0E0_Load3Platforms(PointU16 pt, uint8 r2, const uint8 *edata) {  // 02af
     int32 j = FindFreeNormalSpriteSlot_HighPriority();
     if (j < 0)
       break;
-    uint8 v1; v1 = j;
+    int32 v1 = j;
     Sprite(j).current_status() = 1;
     Sprite(j).spriteid() = -93;
     InitializeNormalSpriteRAMTables(j);
@@ -3738,7 +3738,7 @@ void ShooterSpr02_TorpedoShooter(uint8 k) {  // 02b3b6
         Sprite(j).spriteid() = 68;
         SetSprXPos(j, PAIR16(ShooterSprite(k).xpos_hi(), ShooterSprite(k).xpos_lo()));
         SetSprYPos(j, PAIR16(ShooterSprite(k).ypos_hi(), ShooterSprite(k).ypos_lo()));
-        uint8 v2; v2 = j;
+        int32 v2 = j;
         InitializeNormalSpriteRAMTables(j);
         uint8 v3; v3 = CheckPlayerPositionRelativeToSprite_Bank23_X(j);
         Sprite(v2).table157c() = v3;
@@ -3907,7 +3907,7 @@ void Spr070_Pokey_Sub(int32 k) {  // 02b672
         v6 = 0;
       OamEnt *oam; oam = get_OamEnt(oam_state.buf(), v4);
       oam[64].xpos = kSpr070_Pokey_XDisp[v6] + drt.x;
-      uint8 v8; v8 = j;
+      int32 v8 = j;
       int8 v9; v9 = r2 & 1;
       r2 >>= 1;
       if (v9) {
@@ -3983,7 +3983,7 @@ void Spr070_Pokey_02B82E(int32 k, uint8 r13) {  // 02b82e
     Sprite(j).spriteid() = 112;
     SetSprXPos(j, GetSprXPos(k));
     InitializeNormalSpriteRAMTables(j);
-    uint8 v2; v2 = sprites.second_tracked_sprite_index();
+    int32 v2 = sprites.second_tracked_sprite_index();
     SetSprYPos(j, GetSprYPos(v2));
     Sprite(j).xspeed() = (int8)Sprite(v2).xspeed() >> 1;
     Sprite(j).yspeed() = -32;
@@ -4368,7 +4368,7 @@ void SprXXX_WallFollowers_SparkyDraw(int32 k) {  // 02be4e
       v6 += 4;
       v7 = v15 - 1;
     } while ((int8)v7 >= 0);
-    uint8 v10; v10 = k;
+    int32 v10 = k;
     Spr070_Pokey_Bank02SpriteEntry(v10, 2, 3);
     uint8 v11; v11 = 9;
     if (Sprite(v10).decrementing_table1558())
@@ -5479,7 +5479,7 @@ void Spr035_Yoshi_02D0E6(int32 k) {  // 02d0e6
       uint8 v6; v6 = (xpos >> 8);
       uint16 pp; pp = GetLevelLayoutPtr_Horizontal(v6 + (r15 ? 16 : 0));
       uint16 r5; r5 = pp + PAIR16(r2, r0);
-      uint8 v9; v9 = sprites.current_slotid();
+      int32 v9 = sprites.current_slotid();
       level.currently_processed_map16_tile_lo() = g_ram[r5];
       if (!g_ram[0x10000 + r5] && level.currently_processed_map16_tile_lo() >= 0x45 && level.currently_processed_map16_tile_lo() < 0x48) {
         yoshi.berry_being_eaten() = level.currently_processed_map16_tile_lo() - 68;
@@ -5761,7 +5761,7 @@ void Spr09E_BallNChain_Sub(int32 k) {  // 02d62a
   uint16 r2w = (r0w + 128) & 0x1FF;
   uint16 r4w = kCircleCoordinates[(uint16)(2 * (uint8)r0w) >> 1];
   uint16 r6; r6 = kCircleCoordinates[(uint16)(2 * (uint8)(r0w + 0x80)) >> 1];
-  uint8 v5; v5 = sprites.current_slotid();
+  int32 v5 = sprites.current_slotid();
   uint8 v6; v6 = Sprite(v5).table187b();
   if (r4w < 256) {
     uint16 mult = Mult8x8(r4w, v6);
@@ -5903,7 +5903,7 @@ void Spr09D_BubbleWithSprite(int32 k) {  // 02d8bb
   if (__CFSHL__(4 * counters.local_frames(), 1))
     v4 = kSpr09D_BubbleWithSprite_BubbleSprTiles2[v2];
   oam[64].charnum = v4;
-  uint8 v5; v5 = k;
+  int32 v5 = k;
   if (Sprite(k).table1534() >= 0x60 || (Sprite(k).table1534() & 2) != 0)
     Spr09D_BubbleWithSprite_Draw(k);
   if (Sprite(k).current_status() == 2) {
@@ -7061,7 +7061,7 @@ void CheckIfBabyYoshiCanEatNormalSprite_02EA8A(int32 k, uint8 j) {  // 02ea8a
       Sprite(k).decrementing_table163e() = 0;
     } else {
       Sprite(k).decrementing_table163e() = 55;
-      uint8 v2; v2 = sprites.second_tracked_sprite_index();
+      int32 v2 = sprites.second_tracked_sprite_index();
       Sprite(v2).table1632() = 55;
       Sprite(k).table160e() = v2;
       Sprite(k).table157c() = GetSprXPos(k) >= GetSprXPos(v2);
@@ -7446,7 +7446,7 @@ void Spr086_Wiggler(int32 k) {  // 02f035
   } while (ka != 4);
   uint8 v15; v15 = Sprite(sprites.current_slotid()).oamindex();
   OamEnt *v16 = get_OamEnt(oam_state.buf(), v15);
-  uint8 v17; v17 = sprites.current_slotid();
+  int32 v17 = sprites.current_slotid();
   uint8 flags;
   if (r8) {
     v16[64].xpos = kSpr086_Wiggler_EyeXDisp[Sprite(sprites.current_slotid()).table157c()] + v16[65].xpos;

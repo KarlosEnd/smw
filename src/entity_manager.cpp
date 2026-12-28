@@ -252,62 +252,12 @@ void EntityManager::UpdateDynamic() {
         }
       }
     }
-  }
-  else if ((bh & kBehavior_HurtsPlayer) && timers.player_hurt() == 0) {
-    player.Hurt();
-    e->OnPlayerCollide();
-  }
-  else {
-    e->OnPlayerCollide();
-  }
-}
 
-// Reusable fireball kill check (ExtSprite ID 0x05 = player fireball)
-if (!e->pending_destroy && (bh & kBehavior_FireballKillable)) {
-  for (uint8 fi = 0; fi < 10; ++fi) {
-    ExtSprite fb(fi);
-    if (fb.spriteid() != 0x05)
-      continue;
-    Hitbox fhb{static_cast<int32>(fb.xpos()), static_cast<int32>(fb.ypos()), 8,
-               8};
-    if (ehb.Intersects(fhb)) {
-      fb.spriteid() = 0x0F; // Turn fireball into smoke puff
-      fb.decrementing_table176f() = 0x0F;
-      AudioManager::PlaySfx1(0x03);
-      if (!e->OnFireballHit()) {
-        e->Destroy();
-      }
-      break;
+    if (!e->pending_destroy) {
+      e->Draw();
     }
   }
-}
-
-// Reusable kicked/moving shell kill check (all dynamic pool legacy slots,
-// status 9 or 10)
-if (!e->pending_destroy && (bh & kBehavior_ShellKillable)) {
-  for (size_t sk = 0; sk < SpritePool::Count(); ++sk) {
-    Sprite sh(static_cast<uint8>(sk));
-    uint8 st = sh.current_status();
-    if (st != 10 && !(st == 9 && static_cast<int8>(sh.xspeed()) != 0))
-      continue;
-    CollInfo sci{};
-    Hitbox::GetSpriteClippingA(sk, &sci);
-    Hitbox shb = Hitbox::FromCollInfoA(sci);
-    if (ehb.Intersects(shb)) {
-      AudioManager::PlaySfx1(0x13);
-      if (!e->OnShellHit()) {
-        e->Destroy();
-      }
-      break;
-    }
-  }
-}
-
-if (!e->pending_destroy) {
-  e->Draw();
-}
-}
-g_updating = false;
+  g_updating = false;
 
 for (size_t i = 0; i < g_dynamic_entities.size();) {
   Entity *e = g_dynamic_entities[i];

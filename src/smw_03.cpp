@@ -587,7 +587,7 @@ void NormalSpriteBooDraw(int32 k) {  // 0383a0
       ++r2;
       v4 = v12 + 1;
     } while (v4 != 20);
-    uint8 v9; v9 = sprites.current_slotid();
+    int32 v9 = sprites.current_slotid();
     if (Sprite(sprites.current_slotid()).table1602() == 3 && Sprite(sprites.current_slotid()).decrementing_table1558()) {
       OamEnt *v10 = get_OamEnt(oam_state.buf(), Sprite(sprites.current_slotid()).oamindex());
       int8 v11; v11 = v10[64].ypos + 5;
@@ -1995,7 +1995,7 @@ void Spr0A9_Reznor_ReznorFireRt(int32 k) {  // 039af8
 void Spr0A9_Reznor_Draw(int32 k) {  // 039b75
   GetDrawInfoRes drt;
 
-  uint8 ka = k;
+  int32 ka = k;
   if (Sprite(k).table151c())
     goto LABEL_10;
   if ((drt = GetDrawInfo_Bank23_ReturnsTwice(k)).idx == 0xff)
@@ -2925,7 +2925,7 @@ void Spr07C_PrincessPeach(int32 k) {  // 03ac97
   Spr07C_PrincessPeach_GFXRt_DrawPeach(k, 0xD0, PointU8{ .x = r0, .y = r1 }, r3);
   FinishOAMWrite(k, 2, 3);
   if (Sprite(k).decrementing_table1558()) {
-    uint8 ka = k;
+    int32 ka = k;
     bool v2; v2 = player.current_power_up() == 0;
     OamEnt *oam; oam = get_OamEnt(oam_state.buf(), 0x4C);
     oam[64].xpos = player.on_screen_pos_x();

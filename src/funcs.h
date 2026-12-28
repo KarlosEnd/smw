@@ -400,7 +400,7 @@ void ChangeNormalSpriteDirection_CheckIfTouchingWall(int32 k);
 void ChangeNormalSpriteDirection_FlipXSpeedAndDirection(int32 k);
 void ChangeNormalSpriteDirection(int32 k);
 void CheckNormalSpriteToNormalSpriteColl_01A4BA(int32 k, int32 j);
-void CheckNormalSpriteToNormalSpriteColl_01A5D3(uint8 j);
+void CheckNormalSpriteToNormalSpriteColl_01A5D3(int32 j);
 void CheckNormalSpriteToNormalSpriteColl_01A6D9(int32 k, int32 j);
 void CheckNormalSpriteToNormalSpriteColl_01A755(int32 k);
 void CheckNormalSpriteToNormalSpriteColl_PlayKickSfx(void);
