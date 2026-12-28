@@ -3120,8 +3120,19 @@ uint8 FindFreeNormalSpriteSlot_02A9E6(uint8 r14) {  // 02a9ef
   uint8 r15; r15 = kParseLevelSpriteList_SpriteSlotStart[sprites.sprite_memory_setting()];
   uint8 result = kParseLevelSpriteList_SpriteSlotMax[sprites.sprite_memory_setting()] - r14;
   while (Sprite(result).current_status()) {
-    if (--result == r15)
+    if (--result == r15) {
+      // Original SNES slot window is full: expand into the 64-slot PC sprite pool
+      // so actions like stomping a Koopa still spawn the unshelled Koopa.
+      for (uint8 extra = 12; extra < kMaxSpriteSlots; ++extra) {
+        if (!Sprite(extra).current_status())
+          return extra;
+      }
+      for (uint8 extra = 0; extra < 12; ++extra) {
+        if (!Sprite(extra).current_status())
+          return extra;
+      }
       return -1;
+    }
   }
   return result;
 }

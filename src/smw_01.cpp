@@ -2219,8 +2219,12 @@ LABEL_25:
                 if (Sprite(k).spriteid() == 7) {
                   uint8 v12; v12 = 8;
                   while (Sprite(v12).current_status()) {
-                    if ((--v12 & 0x80) != 0)
-                      return;
+                    if ((--v12 & 0x80) != 0) {
+                      v12 = FindFreeNormalSpriteSlot_HighPriority();
+                      if ((v12 & 0x80) != 0)
+                        return;
+                      break;
+                    }
                   }
                   Sprite(v12).current_status() = 8;
                   Sprite(v12).spriteid() = 33;

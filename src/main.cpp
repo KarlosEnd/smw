@@ -356,16 +356,13 @@ void MkDir(const char *s) {
 }
 
 static void WindowToLogicalSnes(int wx, int wy, int *out_x, int *out_y) {
-  if (g_renderer) {
-    float fx = 0.0f, fy = 0.0f;
-    SDL_RenderWindowToLogical(g_renderer, wx, wy, &fx, &fy);
-    *out_x = (int)fx;
-    *out_y = (int)fy;
-    return;
-  }
   int ww = 1, wh = 1;
-  if (g_window)
+  if (g_window) {
+    // Always query raw window-space cursor coordinates to stay immune to
+    // SDL2's internal logical-size event rewriting (double-scaling bug).
+    SDL_GetMouseState(&wx, &wy);
     SDL_GetWindowSize(g_window, &ww, &wh);
+  }
   if (ww <= 0) ww = 1;
   if (wh <= 0) wh = 1;
 
