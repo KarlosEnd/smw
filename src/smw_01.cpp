@@ -753,15 +753,15 @@ void ProcessNormalSprites() {  // 01808c
   yoshi.stray_yoshi_flag() = sprites.yoshi_slot_index();
   sprites.yoshi_slot_index() = 0;
   PcSpriteRenderer::ClearCapturedTiles();
-  for (int8 i = kMaxSpriteSlots - 1; i >= 0; --i) {
-    sprites.current_slotid() = i;
-    ProcessNormalSprites_GetNormalSpriteOAMIndexAndDecrementTimers(i);
-    if (i >= 12 && Sprite(i).current_status() != 0) {
-      PcSpriteRenderer::BeginSlotCapture(i);
-      ProcessNormalSprites_HandleSprite(i);
-      PcSpriteRenderer::EndSlotCapture(i);
+  for (int i = SpritePool::LastIndex(); i >= 0; --i) {
+    sprites.current_slotid() = static_cast<uint8>(i);
+    ProcessNormalSprites_GetNormalSpriteOAMIndexAndDecrementTimers(static_cast<uint8>(i));
+    if (i >= 12 && Sprite(static_cast<uint8>(i)).current_status() != 0) {
+      PcSpriteRenderer::BeginSlotCapture(static_cast<uint8>(i));
+      ProcessNormalSprites_HandleSprite(static_cast<uint8>(i));
+      PcSpriteRenderer::EndSlotCapture(static_cast<uint8>(i));
     } else {
-      ProcessNormalSprites_HandleSprite(i);
+      ProcessNormalSprites_HandleSprite(static_cast<uint8>(i));
     }
   }
   if (game_flags.run_cluster_sprites())
@@ -1022,7 +1022,7 @@ void Spr03E_PSwitch_Init(uint8 k) {  // 01844e
 }
 
 void Spr01E_Lakitu_Init(uint8 k) {  // 01846b
-  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+  for (int i = SpritePool::LastIndex(); i >= 0; --i) {
     if (i != sprites.current_slotid() && Sprite(i).current_status() == 8 && (Sprite(i).spriteid() == 0x87 || Sprite(i).spriteid() == 30)) {
       SubOffscreen_Bank01_EraseSprite(k);
       return;
@@ -1185,7 +1185,7 @@ void SprStatus08(uint8 k) {  // 0185c3
   sprites.position_disp() = 0;
   // Handle dynamic sprite ID mutation (e.g. ParaGoomba -> Goomba, Koopa -> Naked Koopa)
   uint8 id = Sprite(k).spriteid();
-  if (active_entities[k] != &legacy_entities[k] && active_entities[k]->sprite_id != id) {
+  if (active_entities[k] != legacy_entities[k].get() && active_entities[k]->sprite_id != id) {
     AssignEntityForSlot(k, id);
   }
   // Dispatch through entity system (with optional per-instance Lua override hook)
@@ -1220,7 +1220,7 @@ void Spr052_MovingLedgeHole_Init(uint8 k) {  // 018890
 
 void SprXXX_Generic_JumpOverKickedObject(uint8 k) {  // 018898
   if (((counters.global_frames() ^ k) & 3) == 0) {
-    uint8 v1; v1 = kMaxSpriteSlots - 1;
+    int v1 = SpritePool::LastIndex();
     while (1) {
       if (Sprite(v1).current_status() == 10) {
         CollInfo ci;
@@ -1234,7 +1234,7 @@ void SprXXX_Generic_JumpOverKickedObject(uint8 k) {  // 018898
             break;
         }
       }
-      if ((--v1 & 0x80) != 0)
+      if (--v1 < 0)
         return;
     }
     if (Sprite(v1).table157c() != Sprite(k).table157c()) {
@@ -3089,8 +3089,7 @@ void GenericGFXRtMoveTileOffscreenVertically(uint8 k, uint8 j) {  // 01a3df
 
 void CheckNormalSpriteToNormalSpriteCollision(uint8 j) {  // 01a40d
   if (j && ((counters.global_frames() ^ j) & 1)) {
-    uint8 k = j - 1;
-    do {
+    for (int k = static_cast<int>(j) - 1; k >= 0; --k) {
       if (Sprite(k).current_status() >= 8 &&
           Sprite(j).table1632() == (Sprite(k).table1632() | Sprite(k).table15d0() | Sprite(j).decrementing_table1564() | Sprite(k).decrementing_table1564() |
                                 (Sprite(j).property_bits1686() | Sprite(k).property_bits1686()) & 8)) {
@@ -3104,7 +3103,7 @@ void CheckNormalSpriteToNormalSpriteCollision(uint8 j) {  // 01a40d
             CheckNormalSpriteToNormalSpriteColl_01A4BA(k, j);
         }
       }
-    } while ((--k & 0x80) == 0);
+    }
   }
 }
 
@@ -4936,7 +4935,7 @@ void Spr020_Magic_01BD98(uint8 k) {  // 01bd98
 }
 
 void Spr01F_MagiKoopa_Init(uint8 k) {  // 01bdb8
-  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+  for (int i = SpritePool::LastIndex(); i >= 0; --i) {
     if (i != sprites.current_slotid() && Sprite(i).current_status() && Sprite(i).spriteid() == 31) {
       Sprite(k).current_status() = 0;
       return;
@@ -5048,11 +5047,9 @@ void Spr01F_MagiKoopa_State03_FadeOut(uint8 k) {  // 01bf16
 }
 
 void Spr01F_MagiKoopa_01BF1D(uint8 k) {  // 01bf1d
-  uint8 j = kMaxSpriteSlots - 1;
-  while (Sprite(j).current_status()) {
-    if ((--j & 0x80) != 0)
-      return;
-  }
+  uint8 j = SpritePool::AllocateSlot(true);
+  if (j == 0xFF)
+    return;
   AudioManager::PlaySfx1(16);
   Sprite(j).current_status() = 8;
   Sprite(j).spriteid() = 32;
@@ -5322,7 +5319,7 @@ LABEL_37:
       }
       break;
     case 0x7D:
-      for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+      for (int i = SpritePool::LastIndex(); i >= 0; --i) {
         if (Sprite(i).current_status() == 11 && Sprite(i).spriteid() != 125)
           Sprite(i).current_status() = 9;
       }
@@ -7215,19 +7212,19 @@ void Spr00E_Keyhole_Init(uint8 k) {  // 01e1b8
 
 void Spr00E_Keyhole(uint8 k) {  // 01e1c8
   GetDrawInfoRes drt;
-  uint8 i;
+  int i;
   CollInfo ci;
-  for (i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+  for (i = SpritePool::LastIndex(); i >= 0; --i) {
     if (Sprite(i).current_status() >= 8 && Sprite(i).spriteid() == 0x80)
       break;
   }
   if (player.riding_yoshi_flag() && yoshi.key_in_mouth_flag()) {
     Hitbox::GetMarioClipping(&ci);
   } else {
-    Sprite(k).table151c() = i;
-    if ((i & 0x80) != 0 || Sprite(i).current_status() != 11)
+    Sprite(k).table151c() = static_cast<uint8>(i);
+    if (i < 0 || Sprite(i).current_status() != 11)
       goto LABEL_15;
-    Hitbox::GetSpriteClippingB(i, &ci);
+    Hitbox::GetSpriteClippingB(static_cast<uint8>(i), &ci);
   }
   Hitbox::GetSpriteClippingA(k, &ci);
   if (Hitbox::CheckContactLegacy(&ci) && !Sprite(k).decrementing_table154c()) {
@@ -7648,7 +7645,7 @@ LABEL_2:
     timers.respawn_sprite() = -1;
     sprites.sprite_to_respawn() = 30;
   } else {
-    for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+    for (int i = SpritePool::LastIndex(); i >= 0; --i) {
       if (Sprite(i).current_status() == 8 && Sprite(i).spriteid() == 30) {
         Sprite(k).table160e() = i;
         Spr087_LakituCloud_01E98D(k);
@@ -8435,10 +8432,10 @@ void Spr035_Yoshi_01F4B2(uint8 k, uint8 r13) {  // 01f4b2
     SetHiLo(&ci.r9, &ci.r1, GetSprYPos(k) + (uint8)(misc.scratch7e185e() + 2));
     ci.r2 = 8;
     ci.r3 = 4;
-    for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
-      sprites.second_tracked_sprite_index() = i;
+    for (int i = SpritePool::LastIndex(); i >= 0; --i) {
+      sprites.second_tracked_sprite_index() = static_cast<uint8>(i);
       if (i != sprites.current_slotid() && (Sprite(k).table160e() & 0x80) != 0 && Sprite(i).current_status() >= 8 && !Sprite(i).table1632()) {
-        Spr035_Yoshi_TryEatSprite(k, i, &ci);
+        Spr035_Yoshi_TryEatSprite(k, static_cast<uint8>(i), &ci);
       }
     }
     CheckBerryTileCollisionWithYoshiTongue(&ci);
@@ -8490,15 +8487,13 @@ void Spr035_Yoshi_TryEatSprite(uint8 k, uint8 j, CollInfo *ci) {  // 01f58e
 
 void Spr035_Yoshi_01F622(uint8 k) {  // 01f622
   if (!(game_flags.sprites_locked() | Sprite(k).decrementing_table163e())) {
-    uint8 v1; v1 = kMaxSpriteSlots - 1;
-    do {
-      sprites.second_tracked_sprite_index() = v1;
+    for (int v1 = SpritePool::LastIndex(); v1 >= 0; --v1) {
+      sprites.second_tracked_sprite_index() = static_cast<uint8>(v1);
       if (((counters.global_frames() ^ v1) & 1) == 0 && v1 != Sprite(k).table160e() && v1 != sprites.current_slotid() && Sprite(v1).current_status() >= 8 &&
           Sprite(v1).current_status() != 9 && !(Sprite(v1).table1632() | Sprite(v1).table15d0() | Sprite(v1).property_bits167a() & 2)) {
-        Spr035_Yoshi_01F668(k, v1);
+        Spr035_Yoshi_01F668(k, static_cast<uint8>(v1));
       }
-      v1 = sprites.second_tracked_sprite_index() - 1;
-    } while ((int8)(sprites.second_tracked_sprite_index() - 1) >= 0);
+    }
   }
 }
 

@@ -1,10 +1,7 @@
 #pragma once
 
+#include <vector>
 #include "types.h"
-
-// Modern PC sprite pool size (breaks the original SNES 12-sprite hard limit).
-// Must be <= 127 so legacy uint8/int8 loops checking (i & 0x80) == 0 stay exact.
-static constexpr uint8 kMaxSpriteSlots = 64;
 
 // Full Array-of-Structs (AOS) representation of a single SMW sprite slot.
 // Completely decoupled from g_ram[12] so every one of the 201 vanilla sprites
@@ -59,15 +56,37 @@ struct SpriteSlot {
     uint8 property_bits190f = 0;
 };
 
-extern SpriteSlot g_sprite_slots[kMaxSpriteSlots];
-extern uint8 g_spr_decrementing_table1fe2[kMaxSpriteSlots];
-extern uint8 g_spr_unused_table1fd6[kMaxSpriteSlots];
+// Dynamic std::vector backing store (no fixed 12 or 64 cap; grows on demand).
+extern std::vector<SpriteSlot> g_sprite_slots;
+extern std::vector<uint8> g_spr_decrementing_table1fe2;
+extern std::vector<uint8> g_spr_unused_table1fd6;
 
-// OOP Sprite accessor backed by g_sprite_slots (AOS, decoupled from g_ram[12]).
+namespace SpritePool {
+    // Legacy uint8 SMW sprite functions reserve 0xFF as "no sprite".
+    // Pool starts small (16) and grows dynamically without a fixed 64 cap.
+    static constexpr size_t kInitialSlots = 16;
+    static constexpr size_t kMaxAddressableSlots = 255; // indices 0..254
+
+    inline size_t Count() { return g_sprite_slots.size(); }
+    inline int LastIndex() { return static_cast<int>(g_sprite_slots.size()) - 1; }
+
+    void Initialize();
+    void EnsureSize(size_t needed);
+    // Returns a free slot index (growing the pool dynamically if needed),
+    // or 0xFF only if all 255 uint8-addressable IDs are simultaneously occupied.
+    uint8 AllocateSlot(bool prefer_extended = true);
+}
+
+// OOP Sprite accessor backed by dynamic g_sprite_slots (AOS, decoupled from g_ram[12]).
 struct Sprite {
     uint8 index;
 
-    Sprite(uint8 k) : index(k < kMaxSpriteSlots ? k : static_cast<uint8>(kMaxSpriteSlots - 1)) {}
+    Sprite(uint8 k) : index(k) {
+        if (g_sprite_slots.empty())
+            SpritePool::Initialize();
+        if (index >= g_sprite_slots.size())
+            SpritePool::EnsureSize(static_cast<size_t>(index) + 1);
+    }
 
     uint8& spriteid() { return g_sprite_slots[index].spriteid; }
     uint8& yspeed() { return g_sprite_slots[index].yspeed; }

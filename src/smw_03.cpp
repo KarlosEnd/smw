@@ -3674,11 +3674,9 @@ void SprXXX_LineGuided_ChainsawDraw(uint8 k) {  // 03c26b
 }
 
 void TriggerHidden1up() {  // 03c2d9
-  uint8 j = kMaxSpriteSlots - 1;
-  while (Sprite(j).current_status()) {
-    if ((--j & 0x80) != 0)
-      return;
-  }
+  uint8 j = SpritePool::AllocateSlot(true);
+  if (j == 0xFF)
+    return;
   Sprite(j).current_status() = 8;
   Sprite(j).spriteid() = 120;
   SetSprXYPos(j, player.xpos(), player.ypos());

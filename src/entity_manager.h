@@ -44,8 +44,9 @@ public:
     static size_t TotalActiveCount() { return LegacyActiveCount() + DynamicCount(); }
     static const std::vector<Entity*>& DynamicEntities();
 
-    // Persistence flag for legacy sprite slots (0..11): prevents SubOffscreen
+    // Persistence flag for legacy sprite slots: prevents SubOffscreen
     // from despawning or resetting the sprite when leaving the screen.
+    static void EnsureSlotCapacity(size_t count);
     static void SetSlotPersistent(uint8 slot, bool persistent);
     static bool IsSlotPersistent(uint8 slot);
     static void ClearAllSlotPersistence();

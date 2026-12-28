@@ -639,7 +639,7 @@ namespace {
     int Lua_EntitiesSetHooks(lua_State* L) {
         int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
         luaL_checktype(L, 2, LUA_TTABLE);
-        if (slot < 0 || slot >= kMaxSpriteSlots) {
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) {
             lua_pushboolean(L, 0);
             return 1;
         }
@@ -651,7 +651,7 @@ namespace {
 
     int Lua_EntitiesClearHooks(lua_State* L) {
         int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
-        if (slot >= 0 && slot < kMaxSpriteSlots) {
+        if (slot >= 0 && slot < static_cast<int32>(SpritePool::Count())) {
             EntityManager::ClearSlotHooks(static_cast<uint8>(slot));
         }
         return 0;
@@ -662,48 +662,38 @@ namespace {
         uint16 px = static_cast<uint16>(luaL_optinteger(L, 2, player.xpos()));
         uint16 py = static_cast<uint16>(luaL_optinteger(L, 3, player.ypos()));
 
-        // Prefer extended slots 12..kMaxSpriteSlots-1 so slots 0..11 stay clean
-        // for vanilla level sprites and special boss/cutscene routines.
-        auto try_spawn_in_slot = [&](uint8 k) -> bool {
-            Sprite s(k);
-            if (s.current_status() != 0)
-                return false;
-            s.spriteid() = sprite_id;
-            s.current_status() = 1; // Init next frame
-            s.set_xpos(px);
-            s.set_ypos(py);
-            s.xspeed() = 0;
-            s.yspeed() = 0;
-            InitializeNormalSpriteRAMTables(k);
-            AssignEntityForSlot(k, sprite_id);
-            bool persist = false;
-            if (lua_istable(L, 4)) {
-                lua_getfield(L, 4, "persistent");
-                if (lua_isboolean(L, -1))
-                    persist = lua_toboolean(L, -1) != 0;
-                lua_pop(L, 1);
-                ApplySlotHooksFromTable(L, 4, k);
-            }
-            EntityManager::SetSlotPersistent(k, persist);
-            lua_pushinteger(L, k);
-            return true;
-        };
-
-        for (uint8 k = 12; k < kMaxSpriteSlots; ++k) {
-            if (try_spawn_in_slot(k))
-                return 1;
+        // Prefer extended slots (12+) and grow the dynamic std::vector pool on demand
+        // so slots 0..11 stay clean for vanilla level sprites and special boss routines.
+        uint8 k = SpritePool::AllocateSlot(true);
+        if (k == 0xFF) {
+            lua_pushinteger(L, -1);
+            return 1;
         }
-        for (uint8 k = 0; k < 12; ++k) {
-            if (try_spawn_in_slot(k))
-                return 1;
+        Sprite s(k);
+        s.spriteid() = sprite_id;
+        s.current_status() = 1; // Init next frame
+        s.set_xpos(px);
+        s.set_ypos(py);
+        s.xspeed() = 0;
+        s.yspeed() = 0;
+        InitializeNormalSpriteRAMTables(k);
+        AssignEntityForSlot(k, sprite_id);
+        bool persist = false;
+        if (lua_istable(L, 4)) {
+            lua_getfield(L, 4, "persistent");
+            if (lua_isboolean(L, -1))
+                persist = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+            ApplySlotHooksFromTable(L, 4, k);
         }
-        lua_pushinteger(L, -1);
+        EntityManager::SetSlotPersistent(k, persist);
+        lua_pushinteger(L, k);
         return 1;
     }
 
     int Lua_EntitiesDestroy(lua_State* L) {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
-        if (id >= 0 && id < kMaxSpriteSlots) {
+        if (id >= 0 && id < static_cast<int32>(SpritePool::Count())) {
             Sprite(static_cast<uint8>(id)).current_status() = 0;
             lua_pushboolean(L, 1);
             return 1;
@@ -719,7 +709,7 @@ namespace {
 
     int Lua_EntitiesGet(lua_State* L) {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
-        if (id >= 0 && id < kMaxSpriteSlots) {
+        if (id >= 0 && id < static_cast<int32>(SpritePool::Count())) {
             PushLegacyEntityTable(L, static_cast<uint8>(id));
             return 1;
         }
@@ -736,7 +726,7 @@ namespace {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
         const char* key = luaL_checkstring(L, 2);
 
-        if (id >= 0 && id < kMaxSpriteSlots) {
+        if (id >= 0 && id < static_cast<int32>(SpritePool::Count())) {
             Sprite s(static_cast<uint8>(id));
             if (std::strcmp(key, "x") == 0) s.set_xpos(static_cast<uint16>(luaL_checknumber(L, 3)));
             else if (std::strcmp(key, "y") == 0) s.set_ypos(static_cast<uint16>(luaL_checknumber(L, 3)));
@@ -791,9 +781,9 @@ namespace {
     int Lua_EntitiesList(lua_State* L) {
         lua_newtable(L);
         int idx = 1;
-        for (uint8 k = 0; k < kMaxSpriteSlots; ++k) {
-            if (Sprite(k).current_status() != 0) {
-                PushLegacyEntityTable(L, k);
+        for (size_t k = 0; k < SpritePool::Count(); ++k) {
+            if (g_sprite_slots[k].current_status != 0) {
+                PushLegacyEntityTable(L, static_cast<uint8>(k));
                 lua_rawseti(L, -2, idx++);
             }
         }

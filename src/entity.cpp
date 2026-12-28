@@ -5,47 +5,88 @@
 #include "sprite_registry.h"
 #include "funcs.h"
 
-// Full AOS sprite backing store decoupled from g_ram[12].
-SpriteSlot g_sprite_slots[kMaxSpriteSlots] = {};
-uint8 g_spr_decrementing_table1fe2[kMaxSpriteSlots] = {};
-uint8 g_spr_unused_table1fd6[kMaxSpriteSlots] = {};
+// Dynamic AOS sprite backing store decoupled from g_ram[12] (no fixed 64 cap).
+std::vector<SpriteSlot> g_sprite_slots;
+std::vector<uint8> g_spr_decrementing_table1fe2;
+std::vector<uint8> g_spr_unused_table1fd6;
 
 // One entity pointer per sprite slot.
-Entity* active_entities[kMaxSpriteSlots] = {};
+std::vector<Entity*> active_entities;
 
-// Default entity instance used for all legacy (non-migrated) sprites.
-// Avoids heap allocation for sprites without a dedicated subclass.
-Entity legacy_entities[kMaxSpriteSlots] = {
-    Entity(0),  Entity(1),  Entity(2),  Entity(3),  Entity(4),  Entity(5),  Entity(6),  Entity(7),
-    Entity(8),  Entity(9),  Entity(10), Entity(11), Entity(12), Entity(13), Entity(14), Entity(15),
-    Entity(16), Entity(17), Entity(18), Entity(19), Entity(20), Entity(21), Entity(22), Entity(23),
-    Entity(24), Entity(25), Entity(26), Entity(27), Entity(28), Entity(29), Entity(30), Entity(31),
-    Entity(32), Entity(33), Entity(34), Entity(35), Entity(36), Entity(37), Entity(38), Entity(39),
-    Entity(40), Entity(41), Entity(42), Entity(43), Entity(44), Entity(45), Entity(46), Entity(47),
-    Entity(48), Entity(49), Entity(50), Entity(51), Entity(52), Entity(53), Entity(54), Entity(55),
-    Entity(56), Entity(57), Entity(58), Entity(59), Entity(60), Entity(61), Entity(62), Entity(63),
-};
+// Pointer-stable default entity instances used for non-migrated sprites.
+std::vector<std::unique_ptr<Entity>> legacy_entities;
+
+void SpritePool::Initialize() {
+    if (g_sprite_slots.empty()) {
+        EnsureSize(kInitialSlots);
+    }
+}
+
+void SpritePool::EnsureSize(size_t needed) {
+    if (needed > kMaxAddressableSlots)
+        needed = kMaxAddressableSlots;
+    size_t old_size = g_sprite_slots.size();
+    if (needed <= old_size)
+        return;
+
+    g_sprite_slots.resize(needed);
+    g_spr_decrementing_table1fe2.resize(needed, 0);
+    g_spr_unused_table1fd6.resize(needed, 0);
+    legacy_entities.reserve(needed);
+    active_entities.resize(needed, nullptr);
+    for (size_t i = old_size; i < needed; ++i) {
+        legacy_entities.emplace_back(new Entity(static_cast<uint8>(i)));
+        active_entities[i] = legacy_entities[i].get();
+    }
+    EntityManager::EnsureSlotCapacity(needed);
+}
+
+uint8 SpritePool::AllocateSlot(bool prefer_extended) {
+    if (g_sprite_slots.empty())
+        Initialize();
+
+    const size_t n = g_sprite_slots.size();
+    if (prefer_extended) {
+        for (size_t i = 12; i < n; ++i) {
+            if (g_sprite_slots[i].current_status == 0)
+                return static_cast<uint8>(i);
+        }
+    }
+    for (size_t i = 0; i < (prefer_extended ? (n < 12 ? n : 12) : n); ++i) {
+        if (g_sprite_slots[i].current_status == 0)
+            return static_cast<uint8>(i);
+    }
+    // Pool is full: grow dynamically (no fixed 12 or 64 limit).
+    if (n < kMaxAddressableSlots) {
+        EnsureSize(n + 1);
+        return static_cast<uint8>(n);
+    }
+    return 0xFF;
+}
 
 void InitActiveEntities() {
-    for (int i = 0; i < kMaxSpriteSlots; i++) {
-        if (active_entities[i] && active_entities[i] != &legacy_entities[i])
+    SpritePool::Initialize();
+    for (size_t i = 0; i < active_entities.size(); ++i) {
+        if (active_entities[i] && active_entities[i] != legacy_entities[i].get())
             delete active_entities[i];
-        active_entities[i] = &legacy_entities[i];
+        active_entities[i] = legacy_entities[i].get();
     }
     EntityManager::Initialize();
 }
 
 void ResetEntitySlot(uint8 slot) {
+    if (slot >= active_entities.size())
+        SpritePool::EnsureSize(static_cast<size_t>(slot) + 1);
     EntityManager::ClearSlotHooks(slot);
     if (active_entities[slot]) {
         uint8 old_id = active_entities[slot]->sprite_id;
         active_entities[slot]->OnClear();
-        if (active_entities[slot] != &legacy_entities[slot]) {
+        if (active_entities[slot] != legacy_entities[slot].get()) {
             EventSystem::EmitSpriteClear(slot, old_id);
             delete active_entities[slot];
         }
     }
-    active_entities[slot] = &legacy_entities[slot];
+    active_entities[slot] = legacy_entities[slot].get();
 }
 
 void AssignEntityForSlot(uint8 slot, uint8 sprite_id) {

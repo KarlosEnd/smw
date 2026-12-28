@@ -1,6 +1,7 @@
 #ifndef SMW_ENTITY_H_
 #define SMW_ENTITY_H_
 
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include "types.h"
@@ -71,10 +72,10 @@ public:
     // Mark a dynamic entity for safe removal at the end of the update step.
     void Destroy() { pending_destroy = true; }
 
-    // Engine-agnostic AABB hitbox (for legacy slots 0..kMaxSpriteSlots-1 uses SMW clipping table;
+    // Engine-agnostic AABB hitbox (for legacy slots uses SMW clipping table;
     // for dynamic entities uses native x/y/width/height).
     virtual Hitbox GetHitbox() const {
-        if (is_dynamic || slot >= kMaxSpriteSlots) {
+        if (is_dynamic || slot >= SpritePool::Count()) {
             return Hitbox{
                 static_cast<int32>(x),
                 static_cast<int32>(y),
@@ -89,13 +90,13 @@ public:
 
     // Called once when the sprite enters status 01 (initialization) or is spawned dynamically.
     virtual void Init() {
-        if (!is_dynamic && slot < kMaxSpriteSlots)
+        if (!is_dynamic && slot < SpritePool::Count())
             kUnk_1817d[Sprite(slot).spriteid()](slot);
     }
 
     // Called every frame when the sprite's current_status == 8 (normal/active) or dynamic.
     virtual void Update() {
-        if (!is_dynamic && slot < kMaxSpriteSlots)
+        if (!is_dynamic && slot < SpritePool::Count())
             kSprStatus08SpriteNormalPtrs[Sprite(slot).spriteid()](slot);
     }
 
@@ -240,13 +241,13 @@ Entity* CreateEntityForSpriteId(uint8 sprite_id, uint8 slot);
 // Generated fallback factory covering all remaining sprite IDs (0x00..0xC8).
 Entity* CreateLegacyTableEntity(uint8 sprite_id, uint8 slot);
 
-// Global active entities array (one per sprite slot).
-extern Entity* active_entities[kMaxSpriteSlots];
+// Global active entities pool (one per dynamic sprite slot).
+extern std::vector<Entity*> active_entities;
 
-// Static legacy entity instances (one per slot), used for non-migrated sprites.
-extern Entity legacy_entities[kMaxSpriteSlots];
+// Pointer-stable legacy entity instances (one per slot), used for non-migrated sprites.
+extern std::vector<std::unique_ptr<Entity>> legacy_entities;
 
-// Initializes all slots to legacy entities.
+// Initializes the dynamic sprite pool and active entities.
 void InitActiveEntities();
 
 // Clears the slot back to its static legacy entity (calling OnClear first).

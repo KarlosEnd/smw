@@ -12,11 +12,18 @@
 
 namespace {
     std::vector<Entity*> g_dynamic_entities;
-    bool g_slot_persistent[kMaxSpriteSlots] = {};
-    EntityManager::SlotHooks g_slot_hooks[kMaxSpriteSlots];
+    std::vector<uint8> g_slot_persistent;
+    std::vector<EntityManager::SlotHooks> g_slot_hooks;
     int32 g_next_dynamic_id = 1000;
     bool g_hooks_installed = false;
     bool g_updating = false;
+}
+
+void EntityManager::EnsureSlotCapacity(size_t count) {
+    if (count > g_slot_persistent.size())
+        g_slot_persistent.resize(count, 0);
+    if (count > g_slot_hooks.size())
+        g_slot_hooks.resize(count);
 }
 
 void EntityManager::Initialize() {
@@ -217,15 +224,15 @@ void EntityManager::UpdateDynamic() {
             }
         }
 
-        // Reusable kicked/moving shell kill check (legacy slots 0..kMaxSpriteSlots-1, status 9 or 10)
+        // Reusable kicked/moving shell kill check (all dynamic pool legacy slots, status 9 or 10)
         if (!e->pending_destroy && (bh & kBehavior_ShellKillable)) {
-            for (uint8 sk = 0; sk < kMaxSpriteSlots; ++sk) {
-                Sprite sh(sk);
+            for (size_t sk = 0; sk < SpritePool::Count(); ++sk) {
+                Sprite sh(static_cast<uint8>(sk));
                 uint8 st = sh.current_status();
                 if (st != 10 && !(st == 9 && static_cast<int8>(sh.xspeed()) != 0))
                     continue;
                 CollInfo sci{};
-                Hitbox::GetSpriteClippingA(sk, &sci);
+                Hitbox::GetSpriteClippingA(static_cast<uint8>(sk), &sci);
                 Hitbox shb = Hitbox::FromCollInfoA(sci);
                 if (ehb.Intersects(shb)) {
                     AudioManager::PlaySfx1(0x13);
@@ -288,8 +295,8 @@ void EntityManager::ForEachDynamic(const std::function<void(Entity*)>& fn) {
 
 void EntityManager::ForEachActive(const std::function<void(Entity*)>& fn) {
     if (!fn) return;
-    for (uint8 k = 0; k < kMaxSpriteSlots; ++k) {
-        if (Sprite(k).current_status() != 0 && active_entities[k])
+    for (size_t k = 0; k < SpritePool::Count(); ++k) {
+        if (Sprite(static_cast<uint8>(k)).current_status() != 0 && active_entities[k])
             fn(active_entities[k]);
     }
     ForEachDynamic(fn);
@@ -301,8 +308,8 @@ size_t EntityManager::DynamicCount() {
 
 size_t EntityManager::LegacyActiveCount() {
     size_t count = 0;
-    for (uint8 k = 0; k < kMaxSpriteSlots; ++k) {
-        if (Sprite(k).current_status() != 0)
+    for (size_t k = 0; k < SpritePool::Count(); ++k) {
+        if (g_sprite_slots[k].current_status != 0)
             ++count;
     }
     return count;
@@ -313,28 +320,27 @@ const std::vector<Entity*>& EntityManager::DynamicEntities() {
 }
 
 void EntityManager::SetSlotPersistent(uint8 slot, bool persistent) {
-    if (slot < kMaxSpriteSlots)
-        g_slot_persistent[slot] = persistent;
+    EnsureSlotCapacity(static_cast<size_t>(slot) + 1);
+    g_slot_persistent[slot] = persistent ? 1 : 0;
 }
 
 bool EntityManager::IsSlotPersistent(uint8 slot) {
-    return slot < kMaxSpriteSlots && g_slot_persistent[slot];
+    return slot < g_slot_persistent.size() && g_slot_persistent[slot] != 0;
 }
 
 void EntityManager::ClearAllSlotPersistence() {
-    for (int i = 0; i < kMaxSpriteSlots; ++i)
-        g_slot_persistent[i] = false;
+    for (uint8& p : g_slot_persistent)
+        p = 0;
 }
 
 void EntityManager::SetSlotHooks(uint8 slot, const SlotHooks& hooks) {
-    if (slot < kMaxSpriteSlots) {
-        g_slot_hooks[slot] = hooks;
-        g_slot_hooks[slot].active = true;
-    }
+    EnsureSlotCapacity(static_cast<size_t>(slot) + 1);
+    g_slot_hooks[slot] = hooks;
+    g_slot_hooks[slot].active = true;
 }
 
 bool EntityManager::RunSlotUpdateHook(uint8 slot) {
-    if (slot >= kMaxSpriteSlots || !g_slot_hooks[slot].active)
+    if (slot >= g_slot_hooks.size() || !g_slot_hooks[slot].active)
         return false;
     if (g_slot_hooks[slot].on_update)
         g_slot_hooks[slot].on_update(slot);
@@ -342,7 +348,7 @@ bool EntityManager::RunSlotUpdateHook(uint8 slot) {
 }
 
 void EntityManager::ClearSlotHooks(uint8 slot) {
-    if (slot < kMaxSpriteSlots && g_slot_hooks[slot].active) {
+    if (slot < g_slot_hooks.size() && g_slot_hooks[slot].active) {
         auto cb = g_slot_hooks[slot].on_clear;
         g_slot_hooks[slot] = {};
         if (cb)
@@ -351,6 +357,6 @@ void EntityManager::ClearSlotHooks(uint8 slot) {
 }
 
 void EntityManager::ClearAllSlotHooks() {
-    for (uint8 i = 0; i < kMaxSpriteSlots; ++i)
-        g_slot_hooks[i] = {};
+    for (SlotHooks& h : g_slot_hooks)
+        h = {};
 }

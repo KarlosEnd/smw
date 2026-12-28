@@ -444,16 +444,13 @@ void DropReservedItem() {  // 028008
   if (player.current_item_box()) {
     player.current_item_box() = 0;
     AudioManager::PlaySfx3(12);
-    uint8 k = kMaxSpriteSlots - 1;
-    while (Sprite(k).current_status()) {
-      if ((--k & 0x80) != 0) {
-        if ((--sprites.slot_to_overwrite() & 0x80) != 0)
-          sprites.slot_to_overwrite() = 1;
-        k = sprites.slot_to_overwrite() + 10;
-        if (Sprite((uint8)(sprites.slot_to_overwrite() + 10)).spriteid() == 125 && Sprite(k).current_status() == 11) {
-          timers.inflate_from_pballoon() = 0;
-        }
-        break;
+    uint8 k = SpritePool::AllocateSlot(true);
+    if (k == 0xFF) {
+      if ((--sprites.slot_to_overwrite() & 0x80) != 0)
+        sprites.slot_to_overwrite() = 1;
+      k = sprites.slot_to_overwrite() + 10;
+      if (Sprite((uint8)(sprites.slot_to_overwrite() + 10)).spriteid() == 125 && Sprite(k).current_status() == 11) {
+        timers.inflate_from_pballoon() = 0;
       }
     }
     Sprite(k).current_status() = 8;
@@ -507,7 +504,7 @@ void BobOmbExplosion(uint8 k) {  // 02808a
 }
 
 void BobOmbExplosion_ExplodeSprites(uint8 k) {  // 028139
-  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+  for (int i = SpritePool::LastIndex(); i >= 0; --i) {
     if (i != sprites.current_slotid() && Sprite(i).current_status() >= 8)
       BobOmbExplosion_ExplodeKillSpr(k, i);
   }
@@ -941,14 +938,11 @@ LABEL_16:
     case 0xC: goto LABEL_16;
     }
   }
-  j = kMaxSpriteSlots - 1;
-  while (Sprite(j).current_status()) {
-    if (--j == 0xFF) {
-      if ((--sprites.slot_to_overwrite() & 0x80) != 0)
-        sprites.slot_to_overwrite() = 1;
-      j = sprites.slot_to_overwrite() + 10;
-      break;
-    }
+  j = SpritePool::AllocateSlot(true);
+  if (j == 0xFF) {
+    if ((--sprites.slot_to_overwrite() & 0x80) != 0)
+      sprites.slot_to_overwrite() = 1;
+    j = sprites.slot_to_overwrite() + 10;
   }
 LABEL_24:
   misc.scratch7e185e() = j;
@@ -1008,7 +1002,7 @@ LABEL_7:
     break;
   }
   case 0x2C: {
-    for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+    for (int i = SpritePool::LastIndex(); i >= 0; --i) {
       if (Sprite(i).current_status() >= 8 && Sprite(i).spriteid() == 45)
         goto LABEL_46;
     }
@@ -1660,8 +1654,8 @@ void CheckPlayerAttackToNormalSpriteCollision(uint8 k) {  // 029398
 void CheckPlayerAttackToNormalSpriteColl_CapeSwingEntry(uint8 r14) {  // 0293ae
   uint8 j = sprites.currently_processed_misc_sprite();
 
-  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
-    sprites.current_slotid() = i;
+  for (int i = SpritePool::LastIndex(); i >= 0; --i) {
+    sprites.current_slotid() = static_cast<uint8>(i);
     if (Sprite(i).current_status() != 11 && Sprite(i).current_status() >= 8 &&
         !(sprites.decrementing_table1fe2()[i] | Sprite(i).decrementing_table154c() | Sprite(i).table15d0() | Sprite(i).property_bits166e() & 0x20)) {
       uint8 v2; v2 = Sprite(i).table1632();
@@ -1731,7 +1725,7 @@ LABEL_11:
 void RunPlayerBlockCode_TriggerCapeDiveGroundPound() {  // 0294c1
   timers.shake_layer1() = 48;
   extra_state.unusedram_7e14a9_ref() = 0;
-  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+  for (int i = SpritePool::LastIndex(); i >= 0; --i) {
     if (Sprite(i).current_status() >= 8 && (Sprite(i).table1588() & 4) != 0 &&
         !(Sprite(i).decrementing_table154c() | Sprite(i).table15d0() | Sprite(i).property_bits166e() & 0x20)) {
       CheckPlayerAttackToNormalSpriteColl_029404(i, 53);
@@ -2536,8 +2530,8 @@ void CheckPlayerFireballToNormalSpriteCollision(uint8 k) {  // 02a0ac
   if (((counters.global_frames() ^ k) & 3) == 0) {
     uint8 v1; v1 = k;
     misc.scratch7e185e() = k;
-    for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
-      sprites.current_slotid() = i;
+    for (int i = SpritePool::LastIndex(); i >= 0; --i) {
+      sprites.current_slotid() = static_cast<uint8>(i);
       if (Sprite(i).current_status() >= 8 && ExtSprite(v1).table1779() == (Sprite(i).table1632() | Sprite(i).table15d0() | Sprite(i).property_bits167a() & 2)) {
         CollInfo ci;
         Hitbox::GetSpriteClippingA(i, &ci);
@@ -3038,27 +3032,12 @@ bool LoadOneSprite(const uint8 *p, uint8 k, PointU16 pt) {
   uint8 r15; r15 = v10;
   while (Sprite(v10).current_status()) {
     if (--v10 == r6) {
-      // Original SNES slot window is full: expand into the full 64-slot PC pool
-      // so vanilla level sprites always keep spawning regardless of spawned entities.
-      bool found_extra = false;
-      for (uint8 extra = 12; extra < kMaxSpriteSlots; ++extra) {
-        if (!Sprite(extra).current_status()) {
-          v10 = extra;
-          found_extra = true;
-          break;
-        }
-      }
-      if (!found_extra) {
-        for (uint8 extra = 0; extra < 12; ++extra) {
-          if (!Sprite(extra).current_status()) {
-            v10 = extra;
-            found_extra = true;
-            break;
-          }
-        }
-      }
-      if (found_extra)
+      // Original SNES slot window is full: allocate from the dynamic std::vector pool.
+      uint8 extra = SpritePool::AllocateSlot(true);
+      if (extra != 0xFF) {
+        v10 = extra;
         break;
+      }
       if (r5 != 123) {
       LABEL_38:
         sprites.load_status()[k] = 0;
@@ -3142,17 +3121,8 @@ uint8 FindFreeNormalSpriteSlot_02A9E6(uint8 r14) {  // 02a9ef
   uint8 result = kParseLevelSpriteList_SpriteSlotMax[sprites.sprite_memory_setting()] - r14;
   while (Sprite(result).current_status()) {
     if (--result == r15) {
-      // Original SNES slot window is full: expand into the 64-slot PC sprite pool
-      // so actions like stomping a Koopa still spawn the unshelled Koopa.
-      for (uint8 extra = 12; extra < kMaxSpriteSlots; ++extra) {
-        if (!Sprite(extra).current_status())
-          return extra;
-      }
-      for (uint8 extra = 0; extra < 12; ++extra) {
-        if (!Sprite(extra).current_status())
-          return extra;
-      }
-      return -1;
+      // Original SNES slot window is full: allocate from the dynamic std::vector pool.
+      return SpritePool::AllocateSlot(true);
     }
   }
   return result;
@@ -3277,16 +3247,16 @@ void InitializeAllSpritesOnLevelLoad() {  // 02abf2
   PcSpriteRenderer::ClearAll();
   for (int8 i = 63; i >= 0; --i)
     sprites.load_status()[(uint8)i] = 0;
-  uint8 r0; r0 = -1;
-  for (uint8 j = kMaxSpriteSlots - 1; (j & 0x80) == 0; --j) {
+  int r0 = -1;
+  for (int j = SpritePool::LastIndex(); j >= 0; --j) {
     Sprite(j).load_status_table_index() = -1;
     if (Sprite(j).current_status() == 11)
       r0 = j;
     else
       Sprite(j).current_status() = 0;
   }
-  uint8 v2; v2 = r0;
-  if ((r0 & 0x80) == 0) {
+  int v2 = r0;
+  if (r0 >= 0) {
     Sprite(r0).current_status() = 0;
     Sprite(0).current_status() = 11;
     Sprite(0).spriteid() = Sprite(v2).spriteid();
@@ -4108,7 +4078,7 @@ void UnusedGenTileFromSpr(uint8 k, uint8 a) {  // 02b9a4
 
 void CheckPlayerToNormalSpriteColl_TurnSpritesIntoSilverCoins() {  // 02b9bd
   counters.current_silver_coins() = 2;
-  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+  for (int i = SpritePool::LastIndex(); i >= 0; --i) {
     if (Sprite(i).current_status() >= 8 && (Sprite(i).property_bits190f() & 0x40) == 0)
       CheckPlayerToNormalSpriteColl_02B9D9(i);
   }
@@ -4136,11 +4106,9 @@ void CheckBerryTileCollisionWithYoshiTongue(CollInfo *ci) {  // 02b9fa
       level.currently_processed_map16_tile_lo() = g_ram[r5];
       if (!g_ram[r5 + 0x10000] && level.currently_processed_map16_tile_lo() >= 0x45 && level.currently_processed_map16_tile_lo() < 0x48) {
         yoshi.berry_being_eaten() = level.currently_processed_map16_tile_lo() - 68;
-        uint8 j = kMaxSpriteSlots - 1;
-        while (Sprite(j).current_status()) {
-          if ((--j & 0x80) != 0)
-            return;
-        }
+        uint8 j = SpritePool::AllocateSlot(true);
+        if (j == 0xFF)
+          return;
         Sprite(j).current_status() = 8;
         Sprite(j).spriteid() = 116;
         level.xpos() = PAIR16(ci->r8, ci->r0);
@@ -6076,11 +6044,12 @@ void Spr09B_HammerBro_Draw(uint8 k) {  // 02dafd
 void Spr09C_HammerBroPlatform(uint8 k) {  // 02db5c
   Spr09C_HammerBroPlatform_Draw(k);
   Sprite(k).table1594() = -1;
-  uint8 j = kMaxSpriteSlots - 1;
-  while (Sprite(j).current_status() != 8 || Sprite(j).spriteid() != 0x9B) {
-    if ((--j & 0x80) != 0)
-      goto LABEL_7;
+  int j = SpritePool::LastIndex();
+  while (j >= 0 && (Sprite(j).current_status() != 8 || Sprite(j).spriteid() != 0x9B)) {
+    --j;
   }
+  if (j < 0)
+    goto LABEL_7;
   Sprite(k).table1594() = j;
   SetSprXYPos(j, GetSprXPos(k), GetSprYPos(k) - 16);
   Spr09B_HammerBro_Draw(j);
@@ -6737,7 +6706,7 @@ void Spr052_MovingLedgeHole(uint8 k) {  // 02e5bc
 }
 
 void Spr052_MovingLedgeHole_02E5F7(uint8 k) {  // 02e5f7
-  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+  for (int i = SpritePool::LastIndex(); i >= 0; --i) {
     if (i != k && ((counters.global_frames() ^ i) & 3) == 0 && Sprite(i).current_status() >= 8) {
       uint8 v2; v2 = Sprite(i).no_level_collision_flag();
       if (!v2 || v2 - 1 == k) {
@@ -7069,7 +7038,7 @@ void SetBabyYoshiDynamicGraphicsPointer(uint8 k) {  // 02ea25
 }
 
 void CheckIfBabyYoshiCanEatNormalSprite2(uint8 k) {  // 02ea4e
-  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+  for (int i = SpritePool::LastIndex(); i >= 0; --i) {
     if (i != Sprite(k).table160e() && !((counters.global_frames() ^ i) & 1) && i != sprites.current_slotid()) {
       sprites.second_tracked_sprite_index() = i;
       if (Sprite(i).current_status() >= 8) {
@@ -7268,7 +7237,7 @@ void Spr061_SkullRaft(uint8 k) {  // 02edd8
       oam[64].ypos += 3;
     if (!game_flags.sprites_locked()) {
       uint8 r0; r0 = 0;
-      for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+      for (int i = SpritePool::LastIndex(); i >= 0; --i) {
         if (Sprite(i).current_status() && Sprite(i).spriteid() == 97 && (Sprite(i).table1588() & 0xF) != 0)
           r0 = Sprite(i).table1588() & 0xF;
       }
@@ -7291,7 +7260,7 @@ void Spr061_SkullRaft(uint8 k) {  // 02edd8
       }
     }
   } else {
-    for (uint8 j = kMaxSpriteSlots - 1; (j & 0x80) == 0; --j) {
+    for (int j = SpritePool::LastIndex(); j >= 0; --j) {
       if (Sprite(j).spriteid() == 97)
         Sprite(j).current_status() = 0;
     }
@@ -7698,11 +7667,9 @@ void Spr08C_SideExitAndFireplace_SmokeSpawn() {  // 02f53e
 }
 
 void Spr08C_SideExitAndFireplace_SmokeSpawn_CheckEmptySlot() {  // 02f548
-  uint8 j = kMaxSpriteSlots - 1;
-  while (Sprite(j).current_status()) {
-    if ((--j & 0x80) != 0)
-      return;
-  }
+  uint8 j = SpritePool::AllocateSlot(true);
+  if (j == 0xFF)
+    return;
   Sprite(j).spriteid() = -117;
   Sprite(j).current_status() = 8;
   InitializeNormalSpriteRAMTables(j);

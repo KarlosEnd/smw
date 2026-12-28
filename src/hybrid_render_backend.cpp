@@ -639,8 +639,8 @@ void HybridRenderBackend::QueueAutomaticSpriteOverlays() {
     const int32 cam_x = static_cast<int32>(mirror.current_layer1_xpos());
     const int32 cam_y = static_cast<int32>(mirror.current_layer1_ypos());
 
-    for (uint8 k = 0; k < kMaxSpriteSlots; ++k) {
-        Sprite spr(k);
+    for (size_t k = 0; k < SpritePool::Count(); ++k) {
+        Sprite spr(static_cast<uint8>(k));
         if (spr.current_status() < 8)
             continue;
         const std::string& tex_id = sprite_overrides_[spr.spriteid()];

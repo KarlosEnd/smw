@@ -6531,7 +6531,7 @@ void Spr07B_GoalTape_TriggerGoalTape() {  // 00fa80
   timers.respawn_sprite() = 0;
   extra_state.gen_spr_spriteid_ref() = 0;
   counters.current_silver_coins() = 0;
-  for (uint8 i = kMaxSpriteSlots - 1; (i & 0x80) == 0; --i) {
+  for (int i = SpritePool::LastIndex(); i >= 0; --i) {
     if (Sprite(i).current_status() >= 8) {
       if (Sprite(i).current_status() == 11) {
         Spr07B_GoalTape_LvlEndPowerUp(i);
@@ -6622,12 +6622,13 @@ void SprStatus06_GoalCoins(uint8 k) {  // 00fbb4
 }
 
 void UnusedYoshiRelatedRoutine() {  // 00fc23
-  uint8 j = kMaxSpriteSlots - 1;
-  while (Sprite(j).current_status() != 8 || Sprite(j).spriteid() != 53) {
-    if ((--j & 0x80) != 0) {
-      yoshi.carry_over_levels_flag() = 0;
-      return;
-    }
+  int j = SpritePool::LastIndex();
+  while (j >= 0 && (Sprite(j).current_status() != 8 || Sprite(j).spriteid() != 53)) {
+    --j;
+  }
+  if (j < 0) {
+    yoshi.carry_over_levels_flag() = 0;
+    return;
   }
   yoshi.carry_over_levels_flag() = 1;
   yoshi.yoshi_has_wings() = 0;
@@ -6672,7 +6673,7 @@ void SpawnMountedYoshiOnLevelLoad() {  // 00fc7a
 
 void ClearOutNormalSpriteSlots() {  // 00fcec
   PcSpriteRenderer::ClearAll();
-  for (int8 i = kMaxSpriteSlots - 1; i >= 0; --i)
+  for (int i = SpritePool::LastIndex(); i >= 0; --i)
     Sprite((uint8)i).current_status() = 0;
 }
 
