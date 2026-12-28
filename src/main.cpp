@@ -355,6 +355,33 @@ void MkDir(const char *s) {
 #endif
 }
 
+static void WindowToLogicalSnes(int wx, int wy, int *out_x, int *out_y) {
+  if (g_renderer) {
+    float fx = 0.0f, fy = 0.0f;
+    SDL_RenderWindowToLogical(g_renderer, wx, wy, &fx, &fy);
+    *out_x = (int)fx;
+    *out_y = (int)fy;
+    return;
+  }
+  int ww = 1, wh = 1;
+  if (g_window)
+    SDL_GetWindowSize(g_window, &ww, &wh);
+  if (ww <= 0) ww = 1;
+  if (wh <= 0) wh = 1;
+
+  int vw = ww, vh = wh;
+  if (!g_config.ignore_aspect_ratio) {
+    if (vw * g_snes_height < vh * g_snes_width)
+      vh = (vw * g_snes_height) / g_snes_width;
+    else
+      vw = (vh * g_snes_width) / g_snes_height;
+  }
+  int vx = (ww - vw) >> 1;
+  int vy = (wh - vh) >> 1;
+  *out_x = ((wx - vx) * g_snes_width) / (vw > 0 ? vw : 1);
+  *out_y = ((wy - vy) * g_snes_height) / (vh > 0 ? vh : 1);
+}
+
 #undef main
 int main(int argc, char** argv) {
 #ifdef __SWITCH__
@@ -583,21 +610,8 @@ error_reading:;
           ChangeWindowScale(event.wheel.y > 0 ? 1 : -1);
         break;
       case SDL_MOUSEMOTION: {
-        int lx = event.motion.x;
-        int ly = event.motion.y;
-        if (g_renderer) {
-          float fx = 0.0f, fy = 0.0f;
-          SDL_RenderWindowToLogical(g_renderer, event.motion.x, event.motion.y, &fx, &fy);
-          lx = (int)fx;
-          ly = (int)fy;
-        } else if (g_window) {
-          int ww = 1, wh = 1;
-          SDL_GetWindowSize(g_window, &ww, &wh);
-          if (ww > 0 && wh > 0) {
-            lx = (event.motion.x * g_snes_width) / ww;
-            ly = (event.motion.y * g_snes_height) / wh;
-          }
-        }
+        int lx = 0, ly = 0;
+        WindowToLogicalSnes(event.motion.x, event.motion.y, &lx, &ly);
         uint32 mask = 0;
         if (event.motion.state & SDL_BUTTON(SDL_BUTTON_LEFT)) mask |= 1u;
         if (event.motion.state & SDL_BUTTON(SDL_BUTTON_MIDDLE)) mask |= 2u;
@@ -606,21 +620,8 @@ error_reading:;
         break;
       }
       case SDL_MOUSEBUTTONUP: {
-        int lx = event.button.x;
-        int ly = event.button.y;
-        if (g_renderer) {
-          float fx = 0.0f, fy = 0.0f;
-          SDL_RenderWindowToLogical(g_renderer, event.button.x, event.button.y, &fx, &fy);
-          lx = (int)fx;
-          ly = (int)fy;
-        } else if (g_window) {
-          int ww = 1, wh = 1;
-          SDL_GetWindowSize(g_window, &ww, &wh);
-          if (ww > 0 && wh > 0) {
-            lx = (event.button.x * g_snes_width) / ww;
-            ly = (event.button.y * g_snes_height) / wh;
-          }
-        }
+        int lx = 0, ly = 0;
+        WindowToLogicalSnes(event.button.x, event.button.y, &lx, &ly);
         uint32 mask = LuaScriptEngine::Instance().MouseButtons();
         if (event.button.button == SDL_BUTTON_LEFT) mask &= ~1u;
         else if (event.button.button == SDL_BUTTON_MIDDLE) mask &= ~2u;
@@ -635,21 +636,8 @@ error_reading:;
             SDL_SetWindowBordered(g_window, (g_win_flags & SDL_WINDOW_BORDERLESS) == 0 ? SDL_TRUE : SDL_FALSE);
           }
         }
-        int lx = event.button.x;
-        int ly = event.button.y;
-        if (g_renderer) {
-          float fx = 0.0f, fy = 0.0f;
-          SDL_RenderWindowToLogical(g_renderer, event.button.x, event.button.y, &fx, &fy);
-          lx = (int)fx;
-          ly = (int)fy;
-        } else if (g_window) {
-          int ww = 1, wh = 1;
-          SDL_GetWindowSize(g_window, &ww, &wh);
-          if (ww > 0 && wh > 0) {
-            lx = (event.button.x * g_snes_width) / ww;
-            ly = (event.button.y * g_snes_height) / wh;
-          }
-        }
+        int lx = 0, ly = 0;
+        WindowToLogicalSnes(event.button.x, event.button.y, &lx, &ly);
         uint32 mask = LuaScriptEngine::Instance().MouseButtons();
         int btn = 0;
         if (event.button.button == SDL_BUTTON_LEFT) { mask |= 1u; btn = 1; }

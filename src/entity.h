@@ -23,6 +23,7 @@ public:
     int32 dynamic_id = 0;    // Unique monotonic ID assigned by EntityManager (0 for legacy)
     bool is_dynamic = false; // True when owned by EntityManager's std::vector<Entity*>
     bool pending_destroy = false;
+    bool persistent = true;  // True = do not auto-despawn/reset when leaving screen
 
     // Native PC-side transform/physics/visual state for dynamic (non-g_ram) entities.
     std::string type_name;

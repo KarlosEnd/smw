@@ -19,7 +19,7 @@ smw.on("mouse_down", function(x, y, button)
         local cam = smw.camera.get()
         local world_x = cam.x + x - 8
         local world_y = cam.y + y - 16
-        local slot = smw.entities.spawn_vanilla(sprite_id, world_x, world_y)
+        local slot = smw.entities.spawn_vanilla(sprite_id, world_x, world_y, { persistent = true })
         if slot >= 0 then
             smw.audio.play_sfx(3, 0x01)
             smw.log(string.format(

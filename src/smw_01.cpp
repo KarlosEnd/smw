@@ -3,6 +3,7 @@
 #include "smw_rtl.h"
 #include "player.h"
 #include "entity.h"
+#include "entity_manager.h"
 #include "event_system.h"
 #include "sprite.h"
 #include "ext_sprite.h"
@@ -3672,6 +3673,8 @@ void SubOffscreen_Bank01_Entry1(uint8 k) {  // 01ac31
 }
 
 void SubOffscreen_Bank01_01AC33(uint8 k, uint8 r3) {  // 01ac33
+  if (EntityManager::IsSlotPersistent(k))
+    return;
   if (CheckIfNormalSpriteOffScreen(k)) {
     if ((misc.level_layout_flags() & 1) != 0) {
       if ((Sprite(k).property_bits167a() & 4) == 0 && !(counters.global_frames() & 1)) {

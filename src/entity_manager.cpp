@@ -8,6 +8,7 @@
 
 namespace {
     std::vector<Entity*> g_dynamic_entities;
+    bool g_slot_persistent[12] = {};
     int32 g_next_dynamic_id = 1000;
     bool g_hooks_installed = false;
     bool g_updating = false;
@@ -15,6 +16,7 @@ namespace {
 
 void EntityManager::Initialize() {
     ClearDynamic();
+    ClearAllSlotPersistence();
     if (!g_hooks_installed) {
         g_hooks_installed = true;
         EventSystem::SubscribeFrameUpdate([]() {
@@ -22,6 +24,7 @@ void EntityManager::Initialize() {
         });
         EventSystem::SubscribeLevelLoad([]() {
             EntityManager::ClearDynamic();
+            EntityManager::ClearAllSlotPersistence();
         });
     }
 }
@@ -163,4 +166,18 @@ size_t EntityManager::LegacyActiveCount() {
 
 const std::vector<Entity*>& EntityManager::DynamicEntities() {
     return g_dynamic_entities;
+}
+
+void EntityManager::SetSlotPersistent(uint8 slot, bool persistent) {
+    if (slot < 12)
+        g_slot_persistent[slot] = persistent;
+}
+
+bool EntityManager::IsSlotPersistent(uint8 slot) {
+    return slot < 12 && g_slot_persistent[slot];
+}
+
+void EntityManager::ClearAllSlotPersistence() {
+    for (int i = 0; i < 12; ++i)
+        g_slot_persistent[i] = false;
 }

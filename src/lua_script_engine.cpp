@@ -392,6 +392,7 @@ namespace {
         lua_pushboolean(L, e->flip_x ? 1 : 0);      lua_setfield(L, -2, "flip_x");
         lua_pushboolean(L, e->flip_y ? 1 : 0);      lua_setfield(L, -2, "flip_y");
         lua_pushinteger(L, e->opacity);             lua_setfield(L, -2, "opacity");
+        lua_pushboolean(L, e->persistent ? 1 : 0);  lua_setfield(L, -2, "persistent");
     }
 
     void PushLegacyEntityTable(lua_State* L, uint8 k) {
@@ -406,6 +407,7 @@ namespace {
         lua_pushnumber(L, s.ypos());            lua_setfield(L, -2, "y");
         lua_pushnumber(L, static_cast<int8>(s.xspeed())); lua_setfield(L, -2, "vx");
         lua_pushnumber(L, static_cast<int8>(s.yspeed())); lua_setfield(L, -2, "vy");
+        lua_pushboolean(L, EntityManager::IsSlotPersistent(k) ? 1 : 0); lua_setfield(L, -2, "persistent");
     }
 
     class ScriptedEntity : public Entity {
@@ -537,6 +539,14 @@ namespace {
                 s.yspeed() = 0;
                 InitializeNormalSpriteRAMTables(k);
                 AssignEntityForSlot(k, sprite_id);
+                bool persist = false;
+                if (lua_istable(L, 4)) {
+                    lua_getfield(L, 4, "persistent");
+                    if (lua_isboolean(L, -1))
+                        persist = lua_toboolean(L, -1) != 0;
+                    lua_pop(L, 1);
+                }
+                EntityManager::SetSlotPersistent(k, persist);
                 lua_pushinteger(L, k);
                 return 1;
             }
@@ -588,6 +598,7 @@ namespace {
             else if (std::strcmp(key, "vy") == 0) s.yspeed() = static_cast<uint8>(static_cast<int8>(luaL_checkinteger(L, 3)));
             else if (std::strcmp(key, "status") == 0) s.current_status() = static_cast<uint8>(luaL_checkinteger(L, 3));
             else if (std::strcmp(key, "sprite_id") == 0) s.spriteid() = static_cast<uint8>(luaL_checkinteger(L, 3));
+            else if (std::strcmp(key, "persistent") == 0) EntityManager::SetSlotPersistent(static_cast<uint8>(id), lua_toboolean(L, 3) != 0);
             return 0;
         }
 
@@ -607,6 +618,7 @@ namespace {
         else if (std::strcmp(key, "flip_x") == 0) e->flip_x = lua_toboolean(L, 3) != 0;
         else if (std::strcmp(key, "flip_y") == 0) e->flip_y = lua_toboolean(L, 3) != 0;
         else if (std::strcmp(key, "opacity") == 0) e->opacity = static_cast<uint8>(std::clamp<lua_Integer>(luaL_checkinteger(L, 3), 0, 255));
+        else if (std::strcmp(key, "persistent") == 0) e->persistent = lua_toboolean(L, 3) != 0;
         return 0;
     }
 
