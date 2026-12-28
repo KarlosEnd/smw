@@ -6548,7 +6548,7 @@ void Spr07B_GoalTape_TriggerGoalTape() {  // 00fa80
     ExtSprite((uint8)j).spriteid() = 0;
 }
 
-void Spr07B_GoalTape_LvlEndPowerUp(uint8 j) {  // 00fb00
+void Spr07B_GoalTape_LvlEndPowerUp(int32 j) {  // 00fb00
   uint8 v1; v1 = player.current_power_up();
   if (timers.star_power())
     v1 = 4;
@@ -6595,7 +6595,7 @@ LABEL_11:
   SmokeSprite(v4).timer() = 27;
 }
 
-void SprStatus06_GoalCoins(uint8 k) {  // 00fbb4
+void SprStatus06_GoalCoins(int32 k) {  // 00fbb4
   AddSprXPos(k, (int8)misc.layer1_xdisp());
   uint8 v3; v3 = Sprite(k).decrementing_table1540();
   if (v3) {
@@ -6677,7 +6677,7 @@ void ClearOutNormalSpriteSlots() {  // 00fcec
     Sprite((uint8)i).current_status() = 0;
 }
 
-void Spr029_KoopaKids_Init_SetPosition(uint8 k) {  // 00fcf5
+void Spr029_KoopaKids_Init_SetPosition(int32 k) {  // 00fcf5
   SetSprXPos(k, 160);
   SetSprYPos(k, 0);
 }
@@ -6802,14 +6802,14 @@ void Spr088_WingedCage_SyncPlayerPosToLayer1() {  // 00ff07
   player.ypos() -= (int8)misc.layer1_ydisp();
 }
 
-void Spr088_WingedCage_SyncLayer3ScrollToLayer1(uint8 k) {  // 00ff32
+void Spr088_WingedCage_SyncLayer3ScrollToLayer1(int32 k) {  // 00ff32
   uint16 v1; v1 = GetSprXPos(k);
   mirror.layer3_xpos() = 48 - (v1 - mirror.current_layer1_xpos());
   v1 = GetSprYPos(k);
   mirror.layer3_ypos() = 256 - (v1 - mirror.current_layer1_ypos());
 }
 
-void Spr089_Layer3Smasher_UpdatePos(uint8 k) {  // 00ff61
+void Spr089_Layer3Smasher_UpdatePos(int32 k) {  // 00ff61
   uint16 v1; v1 = GetSprXPos(k);
   if (sign16(v1 + 256) || !sign16(v1 - 256))
     v1 = 256;

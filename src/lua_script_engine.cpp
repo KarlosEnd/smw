@@ -422,7 +422,7 @@ namespace {
         lua_pushboolean(L, e->persistent ? 1 : 0);  lua_setfield(L, -2, "persistent");
     }
 
-    void PushLegacyEntityTable(lua_State* L, uint8 k) {
+    void PushLegacyEntityTable(lua_State* L, int32 k) {
         Sprite s(k);
         lua_newtable(L);
         lua_pushinteger(L, k);                  lua_setfield(L, -2, "slot");
@@ -586,7 +586,7 @@ namespace {
         return 1;
     }
 
-    void ApplySlotHooksFromTable(lua_State* L, int table_idx, uint8 slot) {
+    void ApplySlotHooksFromTable(lua_State* L, int table_idx, int32 slot) {
         EntityManager::SlotHooks hooks;
         bool has_any = false;
         lua_getfield(L, table_idx, "disable_ai");
@@ -599,13 +599,13 @@ namespace {
         int upd_ref = CaptureOptFunc(L, table_idx, "on_update");
         if (upd_ref != LUA_NOREF) {
             has_any = true;
-            hooks.on_update = [L, upd_ref](uint8 s) {
+            hooks.on_update = [L, upd_ref](int32 s) {
                 lua_rawgeti(L, LUA_REGISTRYINDEX, upd_ref);
                 lua_pushinteger(L, s);
                 PushLegacyEntityTable(L, s);
                 if (lua_pcall(L, 2, 0, 0) != LUA_OK) {
                     const char* err = lua_tostring(L, -1);
-                    printf("[Lua ERROR] slot.on_update (%u): %s\n", static_cast<unsigned>(s), err ? err : "?");
+                    printf("[Lua ERROR] slot.on_update (%d): %s\n", static_cast<int>(s), err ? err : "?");
                     lua_pop(L, 1);
                 }
             };
@@ -614,19 +614,19 @@ namespace {
         int clr_ref = CaptureOptFunc(L, table_idx, "on_clear");
         if (clr_ref != LUA_NOREF) {
             has_any = true;
-            hooks.on_clear = [L, clr_ref, upd_ref](uint8 s) {
+            hooks.on_clear = [L, clr_ref, upd_ref](int32 s) {
                 lua_rawgeti(L, LUA_REGISTRYINDEX, clr_ref);
                 lua_pushinteger(L, s);
                 if (lua_pcall(L, 1, 0, 0) != LUA_OK) {
                     const char* err = lua_tostring(L, -1);
-                    printf("[Lua ERROR] slot.on_clear (%u): %s\n", static_cast<unsigned>(s), err ? err : "?");
+                    printf("[Lua ERROR] slot.on_clear (%d): %s\n", static_cast<int>(s), err ? err : "?");
                     lua_pop(L, 1);
                 }
                 if (upd_ref != LUA_NOREF) luaL_unref(L, LUA_REGISTRYINDEX, upd_ref);
                 luaL_unref(L, LUA_REGISTRYINDEX, clr_ref);
             };
         } else if (upd_ref != LUA_NOREF) {
-            hooks.on_clear = [L, upd_ref](uint8 /*s*/) {
+            hooks.on_clear = [L, upd_ref](int32 /*s*/) {
                 luaL_unref(L, LUA_REGISTRYINDEX, upd_ref);
             };
         }
@@ -643,8 +643,8 @@ namespace {
             lua_pushboolean(L, 0);
             return 1;
         }
-        EntityManager::ClearSlotHooks(static_cast<uint8>(slot));
-        ApplySlotHooksFromTable(L, 2, static_cast<uint8>(slot));
+        EntityManager::ClearSlotHooks(slot);
+        ApplySlotHooksFromTable(L, 2, slot);
         lua_pushboolean(L, 1);
         return 1;
     }
@@ -652,7 +652,7 @@ namespace {
     int Lua_EntitiesClearHooks(lua_State* L) {
         int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
         if (slot >= 0 && slot < static_cast<int32>(SpritePool::Count())) {
-            EntityManager::ClearSlotHooks(static_cast<uint8>(slot));
+            EntityManager::ClearSlotHooks(slot);
         }
         return 0;
     }
@@ -663,9 +663,9 @@ namespace {
         uint16 py = static_cast<uint16>(luaL_optinteger(L, 3, player.ypos()));
 
         // Prefer extended slots (12+) and grow the dynamic std::vector pool on demand
-        // so slots 0..11 stay clean for vanilla level sprites and special boss routines.
-        uint8 k = SpritePool::AllocateSlot(true);
-        if (k == 0xFF) {
+        // with NO fixed 12, 64, or 255 cap.
+        int32 k = SpritePool::AllocateSlot(true);
+        if (k < 0) {
             lua_pushinteger(L, -1);
             return 1;
         }
@@ -694,7 +694,7 @@ namespace {
     int Lua_EntitiesDestroy(lua_State* L) {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
         if (id >= 0 && id < static_cast<int32>(SpritePool::Count())) {
-            Sprite(static_cast<uint8>(id)).current_status() = 0;
+            Sprite(id).current_status() = 0;
             lua_pushboolean(L, 1);
             return 1;
         }
@@ -710,7 +710,7 @@ namespace {
     int Lua_EntitiesGet(lua_State* L) {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
         if (id >= 0 && id < static_cast<int32>(SpritePool::Count())) {
-            PushLegacyEntityTable(L, static_cast<uint8>(id));
+            PushLegacyEntityTable(L, id);
             return 1;
         }
         Entity* e = EntityManager::FindById(id);
@@ -783,7 +783,7 @@ namespace {
         int idx = 1;
         for (size_t k = 0; k < SpritePool::Count(); ++k) {
             if (g_sprite_slots[k].current_status != 0) {
-                PushLegacyEntityTable(L, static_cast<uint8>(k));
+                PushLegacyEntityTable(L, static_cast<int32>(k));
                 lua_rawseti(L, -2, idx++);
             }
         }
@@ -1140,16 +1140,16 @@ void LuaScriptEngine::SubscribeEngineEvents() {
     EventSystem::SubscribePlayerDeath([this]() {
         EmitLuaVoid("player_death");
     });
-    EventSystem::SubscribeSpriteInit([this](uint8 slot, uint8 sprite_id) {
+    EventSystem::SubscribeSpriteInit([this](int32 slot, uint8 sprite_id) {
         EmitLuaTwoInts("sprite_init", slot, sprite_id);
     });
-    EventSystem::SubscribeSpriteClear([this](uint8 slot, uint8 sprite_id) {
+    EventSystem::SubscribeSpriteClear([this](int32 slot, uint8 sprite_id) {
         EmitLuaTwoInts("sprite_clear", slot, sprite_id);
     });
-    EventSystem::SubscribeEnemyStomp([this](uint8 slot, uint8 sprite_id) {
+    EventSystem::SubscribeEnemyStomp([this](int32 slot, uint8 sprite_id) {
         EmitLuaTwoInts("enemy_stomp", slot, sprite_id);
     });
-    EventSystem::SubscribeItemCollected([this](uint8 slot, uint8 sprite_id) {
+    EventSystem::SubscribeItemCollected([this](int32 slot, uint8 sprite_id) {
         EmitLuaTwoInts("item_collected", slot, sprite_id);
     });
 }

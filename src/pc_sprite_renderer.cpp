@@ -59,7 +59,7 @@ void PcSpriteRenderer::ClearAll() {
     g_in_capture = false;
 }
 
-void PcSpriteRenderer::BeginSlotCapture(uint8 /*slot*/) {
+void PcSpriteRenderer::BeginSlotCapture(int32 /*slot*/) {
     if (!g_enabled || g_in_capture)
         return;
     g_in_capture = true;
@@ -77,7 +77,7 @@ void PcSpriteRenderer::BeginSlotCapture(uint8 /*slot*/) {
     std::memset(sprites.oamtile_size_buffer(), kDefaultTileSize, sizeof(g_saved_sizes));
 }
 
-void PcSpriteRenderer::EndSlotCapture(uint8 /*slot*/) {
+void PcSpriteRenderer::EndSlotCapture(int32 /*slot*/) {
     if (!g_in_capture)
         return;
     g_in_capture = false;

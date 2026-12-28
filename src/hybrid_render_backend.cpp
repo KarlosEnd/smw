@@ -640,7 +640,7 @@ void HybridRenderBackend::QueueAutomaticSpriteOverlays() {
     const int32 cam_y = static_cast<int32>(mirror.current_layer1_ypos());
 
     for (size_t k = 0; k < SpritePool::Count(); ++k) {
-        Sprite spr(static_cast<uint8>(k));
+        Sprite spr(static_cast<int32>(k));
         if (spr.current_status() < 8)
             continue;
         const std::string& tex_id = sprite_overrides_[spr.spriteid()];
@@ -651,7 +651,7 @@ void HybridRenderBackend::QueueAutomaticSpriteOverlays() {
         cmd.texture_id = tex_id;
         cmd.x = static_cast<int32>(spr.xpos()) - cam_x;
         cmd.y = static_cast<int32>(spr.ypos()) - cam_y;
-        cmd.layer = 100 + k;
+        cmd.layer = 100 + static_cast<int32>(k);
         SubmitSpriteOverlay(cmd);
     }
 }

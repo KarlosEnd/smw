@@ -67,22 +67,22 @@ void EventSystem::EmitPlayerDeath() {
     for (auto& cb : g_on_player_death) cb();
 }
 
-void EventSystem::EmitSpriteInit(uint8 slot, uint8 sprite_id) {
+void EventSystem::EmitSpriteInit(int32 slot, uint8 sprite_id) {
     if (g_on_sprite_init.empty()) return;
     for (auto& cb : g_on_sprite_init) cb(slot, sprite_id);
 }
 
-void EventSystem::EmitSpriteClear(uint8 slot, uint8 sprite_id) {
+void EventSystem::EmitSpriteClear(int32 slot, uint8 sprite_id) {
     if (g_on_sprite_clear.empty()) return;
     for (auto& cb : g_on_sprite_clear) cb(slot, sprite_id);
 }
 
-void EventSystem::EmitEnemyStomp(uint8 slot, uint8 sprite_id) {
+void EventSystem::EmitEnemyStomp(int32 slot, uint8 sprite_id) {
     if (g_on_enemy_stomp.empty()) return;
     for (auto& cb : g_on_enemy_stomp) cb(slot, sprite_id);
 }
 
-void EventSystem::EmitItemCollected(uint8 slot, uint8 sprite_id) {
+void EventSystem::EmitItemCollected(int32 slot, uint8 sprite_id) {
     if (g_on_item_collected.empty()) return;
     for (auto& cb : g_on_item_collected) cb(slot, sprite_id);
 }

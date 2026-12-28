@@ -1,13 +1,14 @@
 -- Mod de prueba: Click para spawnear tortugas REALES de Super Mario World
 -- con TODO su comportamiento original (caminar, pisar, caparazon, Yoshi, bloques, etc.)!
 --
--- Nota: usa los 12 slots originales del SNES via smw.entities.spawn_vanilla().
+-- Nota: usa el pool dinamico de sprites vanilla (sin limite fijo de 12/64/255)
+-- via smw.entities.spawn_vanilla().
 -- Para evitar conflicto de clic con "koopa_spawner", desactiva uno y activa el otro
 -- cambiando "enabled": true/false en mod.json.
 --
 --   - Clic izquierdo: spawnea Koopa Verde real (ID 0x04) en el cursor.
 --   - Clic central:   spawnea Koopa Roja real (ID 0x05) en el cursor.
---   - Clic derecho:   elimina las tortugas vanilla activas (slots 0..11 con ID 0x04/0x05).
+--   - Clic derecho:   elimina las tortugas vanilla activas (ID 0x04/0x05).
 
 smw.on("mouse_down", function(x, y, button)
     if smw.scene.is_active() then
@@ -28,8 +29,8 @@ smw.on("mouse_down", function(x, y, button)
                 smw.entities.legacy_count()
             ))
         else
-            smw.audio.play_sfx(3, 0x12) -- sonido "wrong" cuando los 12 slots estan llenos
-            smw.log("[vanilla_koopa_spawner] Sin slots libres (limite original de 12 sprites SNES).")
+            smw.audio.play_sfx(3, 0x12)
+            smw.log("[vanilla_koopa_spawner] No se pudo asignar un slot en el pool dinamico.")
         end
     elseif button == 3 then
         local cleared = 0

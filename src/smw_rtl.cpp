@@ -73,35 +73,35 @@ uint8 *ptr_lo_map16_data_bak;
 bool g_lunar_magic;
 
 
-void AddSprXPos(uint8 k, uint16 x) {
+void AddSprXPos(int32 k, uint16 x) {
   Sprite(k).add_xpos(x);
 }
 
-void AddSprYPos(uint8 k, uint16 y) {
+void AddSprYPos(int32 k, uint16 y) {
   Sprite(k).add_ypos(y);
 }
 
-void AddSprXYPos(uint8 k, uint16 x, uint16 y) {
+void AddSprXYPos(int32 k, uint16 x, uint16 y) {
   Sprite(k).add_xypos(x, y);
 }
 
-uint16 GetSprXPos(uint8 k) {
+uint16 GetSprXPos(int32 k) {
   return Sprite(k).xpos();
 }
 
-uint16 GetSprYPos(uint8 k) {
+uint16 GetSprYPos(int32 k) {
   return Sprite(k).ypos();
 }
 
-void SetSprXPos(uint8 k, uint16 x) {
+void SetSprXPos(int32 k, uint16 x) {
   Sprite(k).set_xpos(x);
 }
 
-void SetSprYPos(uint8 k, uint16 y) {
+void SetSprYPos(int32 k, uint16 y) {
   Sprite(k).set_ypos(y);
 }
 
-void SetSprXYPos(uint8 k, uint16 x, uint16 y) {
+void SetSprXYPos(int32 k, uint16 x, uint16 y) {
   Sprite(k).set_xypos(x, y);
 }
 

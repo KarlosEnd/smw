@@ -62,29 +62,30 @@ extern std::vector<uint8> g_spr_decrementing_table1fe2;
 extern std::vector<uint8> g_spr_unused_table1fd6;
 
 namespace SpritePool {
-    // Legacy uint8 SMW sprite functions reserve 0xFF as "no sprite".
-    // Pool starts small (16) and grows dynamically without a fixed 64 cap.
+    // Truly dynamic sprite pool backed by std::vector with int32 slot IDs.
+    // Zero artificial 12, 64, 127, or 255 limit!
     static constexpr size_t kInitialSlots = 16;
-    static constexpr size_t kMaxAddressableSlots = 255; // indices 0..254
+    static constexpr int32 kNoSlot = -1;
 
     inline size_t Count() { return g_sprite_slots.size(); }
-    inline int LastIndex() { return static_cast<int>(g_sprite_slots.size()) - 1; }
+    inline int32 LastIndex() { return static_cast<int32>(g_sprite_slots.size()) - 1; }
 
     void Initialize();
     void EnsureSize(size_t needed);
-    // Returns a free slot index (growing the pool dynamically if needed),
-    // or 0xFF only if all 255 uint8-addressable IDs are simultaneously occupied.
-    uint8 AllocateSlot(bool prefer_extended = true);
+    // Returns a free slot index >= 0 (growing the pool dynamically if needed).
+    int32 AllocateSlot(bool prefer_extended = true);
 }
 
 // OOP Sprite accessor backed by dynamic g_sprite_slots (AOS, decoupled from g_ram[12]).
 struct Sprite {
-    uint8 index;
+    int32 index;
 
-    Sprite(uint8 k) : index(k) {
+    Sprite(int32 k) : index(k) {
         if (g_sprite_slots.empty())
             SpritePool::Initialize();
-        if (index >= g_sprite_slots.size())
+        if (index < 0)
+            index = 0;
+        if (static_cast<size_t>(index) >= g_sprite_slots.size())
             SpritePool::EnsureSize(static_cast<size_t>(index) + 1);
     }
 

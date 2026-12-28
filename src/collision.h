@@ -44,11 +44,11 @@ struct Hitbox {
         StandardSpriteToSpriteCollisionChecks_GetMarioClipping(ci);
     }
 
-    static void GetSpriteClippingA(uint8 k, CollInfo* ci) {
+    static void GetSpriteClippingA(int32 k, CollInfo* ci) {
         StandardSpriteToSpriteCollisionChecks_GetSpriteClippingA(k, ci);
     }
 
-    static void GetSpriteClippingB(uint8 k, CollInfo* ci) {
+    static void GetSpriteClippingB(int32 k, CollInfo* ci) {
         StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(k, ci);
     }
 

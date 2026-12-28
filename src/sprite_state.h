@@ -7,6 +7,12 @@
 // Zero-overhead C++ singleton proxy for global sprite system state.
 // Backed directly by g_ram so layout and snapshot comparison remain
 // 100% identical to the original C code.
+// Dynamic 32-bit sprite slot trackers (no 8-bit 0..255 overflow).
+extern int32 g_spr_current_slotid_i32;
+extern int32 g_spr_second_tracked_sprite_index_i32;
+extern int32 g_spr_yoshi_slot_index_i32;
+extern int32 g_spr_lakitu_cloud_slot_index_i32;
+
 struct SpriteState_t {
     uint8& tile_priority() { return sprites_tile_priority; }
     uint8* oamtile_size_buffer() { return sprites_oamtile_size_buffer; }
@@ -28,7 +34,7 @@ struct SpriteState_t {
     uint16& brown_rotating_platform_cosine() { return sprites_brown_rotating_platform_cosine; }
     uint8& sprite_memory_setting() { return sprites_sprite_memory_setting; }
     uint8& distance_to_snap_down_to_nearest_tile() { return sprites_distance_to_snap_down_to_nearest_tile; }
-    uint8& second_tracked_sprite_index() { return sprites_second_tracked_sprite_index; }
+    int32& second_tracked_sprite_index() { return g_spr_second_tracked_sprite_index_i32; }
     uint8& currently_processed_misc_sprite() { return sprites_currently_processed_misc_sprite; }
     uint8& map16_tile_touched_vert_lo() { return sprites_map16_tile_touched_vert_lo; }
     uint8& map16_tile_touched_horiz_lo() { return sprites_map16_tile_touched_horiz_lo; }
@@ -45,15 +51,15 @@ struct SpriteState_t {
     uint8& sprite_to_respawn() { return sprites_sprite_to_respawn; }
     uint16& ypos_of_respawning_sprite() { return sprites_ypos_of_respawning_sprite; }
     uint8& map16_tile_being_touched_vertically_hi() { return sprites_map16_tile_being_touched_vertically_hi; }
-    uint8& yoshi_slot_index() { return sprites_yoshi_slot_index; }
-    uint8& lakitu_cloud_slot_index() { return sprites_lakitu_cloud_slot_index; }
+    int32& yoshi_slot_index() { return g_spr_yoshi_slot_index_i32; }
+    int32& lakitu_cloud_slot_index() { return g_spr_lakitu_cloud_slot_index_i32; }
     uint8& special_bullet_generator_timer() { return sprites_special_bullet_generator_timer; }
     uint8& disappearing_boo_frame_counter() { return sprites_disappearing_boo_frame_counter; }
     uint8& big_boo_boss_palette_index() { return sprites_big_boo_boss_palette_index; }
     uint8& sprite_buoyancy_settings() { return sprites_sprite_buoyancy_settings; }
     uint8& color_of_flat_palace_switch_to_spawn() { return sprites_color_of_flat_palace_switch_to_spawn; }
     uint8* load_status() { return sprites_load_status; }
-    uint8& current_slotid() { return spr_current_slotid; }
+    int32& current_slotid() { return g_spr_current_slotid_i32; }
     uint8* decrementing_table1fe2() { return g_spr_decrementing_table1fe2.data(); }
     uint8* unused_table1fd6() { return g_spr_unused_table1fd6.data(); }
     uint8& slot_to_overwrite() { return spr_slot_to_overwrite_when_slots_full; }

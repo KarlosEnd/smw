@@ -5,10 +5,15 @@
 #include "sprite_registry.h"
 #include "funcs.h"
 
-// Dynamic AOS sprite backing store decoupled from g_ram[12] (no fixed 64 cap).
+// Dynamic AOS sprite backing store decoupled from g_ram[12] (truly unlimited int32 slots).
 std::vector<SpriteSlot> g_sprite_slots;
 std::vector<uint8> g_spr_decrementing_table1fe2;
 std::vector<uint8> g_spr_unused_table1fd6;
+
+int32 g_spr_current_slotid_i32 = 0;
+int32 g_spr_second_tracked_sprite_index_i32 = 0;
+int32 g_spr_yoshi_slot_index_i32 = 0;
+int32 g_spr_lakitu_cloud_slot_index_i32 = 0;
 
 // One entity pointer per sprite slot.
 std::vector<Entity*> active_entities;
@@ -23,8 +28,6 @@ void SpritePool::Initialize() {
 }
 
 void SpritePool::EnsureSize(size_t needed) {
-    if (needed > kMaxAddressableSlots)
-        needed = kMaxAddressableSlots;
     size_t old_size = g_sprite_slots.size();
     if (needed <= old_size)
         return;
@@ -35,13 +38,13 @@ void SpritePool::EnsureSize(size_t needed) {
     legacy_entities.reserve(needed);
     active_entities.resize(needed, nullptr);
     for (size_t i = old_size; i < needed; ++i) {
-        legacy_entities.emplace_back(new Entity(static_cast<uint8>(i)));
+        legacy_entities.emplace_back(new Entity(static_cast<int32>(i)));
         active_entities[i] = legacy_entities[i].get();
     }
     EntityManager::EnsureSlotCapacity(needed);
 }
 
-uint8 SpritePool::AllocateSlot(bool prefer_extended) {
+int32 SpritePool::AllocateSlot(bool prefer_extended) {
     if (g_sprite_slots.empty())
         Initialize();
 
@@ -49,19 +52,16 @@ uint8 SpritePool::AllocateSlot(bool prefer_extended) {
     if (prefer_extended) {
         for (size_t i = 12; i < n; ++i) {
             if (g_sprite_slots[i].current_status == 0)
-                return static_cast<uint8>(i);
+                return static_cast<int32>(i);
         }
     }
     for (size_t i = 0; i < (prefer_extended ? (n < 12 ? n : 12) : n); ++i) {
         if (g_sprite_slots[i].current_status == 0)
-            return static_cast<uint8>(i);
+            return static_cast<int32>(i);
     }
-    // Pool is full: grow dynamically (no fixed 12 or 64 limit).
-    if (n < kMaxAddressableSlots) {
-        EnsureSize(n + 1);
-        return static_cast<uint8>(n);
-    }
-    return 0xFF;
+    // Pool is full: grow dynamically with NO fixed upper limit!
+    EnsureSize(n + 1);
+    return static_cast<int32>(n);
 }
 
 void InitActiveEntities() {
@@ -74,8 +74,10 @@ void InitActiveEntities() {
     EntityManager::Initialize();
 }
 
-void ResetEntitySlot(uint8 slot) {
-    if (slot >= active_entities.size())
+void ResetEntitySlot(int32 slot) {
+    if (slot < 0)
+        return;
+    if (static_cast<size_t>(slot) >= active_entities.size())
         SpritePool::EnsureSize(static_cast<size_t>(slot) + 1);
     EntityManager::ClearSlotHooks(slot);
     if (active_entities[slot]) {
@@ -89,7 +91,7 @@ void ResetEntitySlot(uint8 slot) {
     active_entities[slot] = legacy_entities[slot].get();
 }
 
-void AssignEntityForSlot(uint8 slot, uint8 sprite_id) {
+void AssignEntityForSlot(int32 slot, uint8 sprite_id) {
     ResetEntitySlot(slot);
     if (Entity* e = CreateEntityForSpriteId(sprite_id, slot)) {
         active_entities[slot] = e;
@@ -148,7 +150,7 @@ void FeatherEntity::Update() { Spr077_Feather(slot); }
 void KeyEntity::Init()   { Spr080_Key_Init(slot); }
 void KeyEntity::Update() { Spr080_Key(slot); }
 
-Entity* CreateEntityForSpriteId(uint8 sprite_id, uint8 slot) {
+Entity* CreateEntityForSpriteId(uint8 sprite_id, int32 slot) {
     if (Entity* custom = SpriteRegistry::Create(sprite_id, slot))
         return custom;
     switch (sprite_id) {

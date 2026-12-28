@@ -17,7 +17,7 @@ void SpriteRegistry::Clear() {
     g_factories.clear();
 }
 
-Entity* SpriteRegistry::Create(uint8 sprite_id, uint8 slot) {
+Entity* SpriteRegistry::Create(uint8 sprite_id, int32 slot) {
     auto it = g_factories.find(sprite_id);
     if (it == g_factories.end() || !it->second)
         return nullptr;

@@ -10,7 +10,7 @@
 // with zero overhead and zero change to original SMW behavior.
 struct EventSystem {
     using VoidCallback = std::function<void()>;
-    using SpriteCallback = std::function<void(uint8 slot, uint8 sprite_id)>;
+    using SpriteCallback = std::function<void(int32 slot, uint8 sprite_id)>;
     using DamageCallback = std::function<void(uint8 powerup_before)>;
     using JumpCallback = std::function<void(bool is_spin_jump)>;
     using LevelCompleteCallback = std::function<void(uint8 exit_action)>;
@@ -34,8 +34,8 @@ struct EventSystem {
     static void EmitPlayerJump(bool is_spin_jump);
     static void EmitPlayerHurt(uint8 powerup_before);
     static void EmitPlayerDeath();
-    static void EmitSpriteInit(uint8 slot, uint8 sprite_id);
-    static void EmitSpriteClear(uint8 slot, uint8 sprite_id);
-    static void EmitEnemyStomp(uint8 slot, uint8 sprite_id);
-    static void EmitItemCollected(uint8 slot, uint8 sprite_id);
+    static void EmitSpriteInit(int32 slot, uint8 sprite_id);
+    static void EmitSpriteClear(int32 slot, uint8 sprite_id);
+    static void EmitEnemyStomp(int32 slot, uint8 sprite_id);
+    static void EmitItemCollected(int32 slot, uint8 sprite_id);
 };

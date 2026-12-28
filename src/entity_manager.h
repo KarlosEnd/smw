@@ -47,20 +47,20 @@ public:
     // Persistence flag for legacy sprite slots: prevents SubOffscreen
     // from despawning or resetting the sprite when leaving the screen.
     static void EnsureSlotCapacity(size_t count);
-    static void SetSlotPersistent(uint8 slot, bool persistent);
-    static bool IsSlotPersistent(uint8 slot);
+    static void SetSlotPersistent(int32 slot, bool persistent);
+    static bool IsSlotPersistent(int32 slot);
     static void ClearAllSlotPersistence();
 
-    // Per-instance override hooks for legacy sprite slots (0..11).
+    // Per-instance override hooks for legacy sprite slots.
     // When unset, overhead is a single bool check with 0% impact on vanilla SMW.
     struct SlotHooks {
         bool active = false;
         bool disable_ai = false;
-        std::function<void(uint8 slot)> on_update;
-        std::function<void(uint8 slot)> on_clear;
+        std::function<void(int32 slot)> on_update;
+        std::function<void(int32 slot)> on_clear;
     };
-    static void SetSlotHooks(uint8 slot, const SlotHooks& hooks);
-    static bool RunSlotUpdateHook(uint8 slot); // Returns true to skip vanilla AI
-    static void ClearSlotHooks(uint8 slot);
+    static void SetSlotHooks(int32 slot, const SlotHooks& hooks);
+    static bool RunSlotUpdateHook(int32 slot); // Returns true to skip vanilla AI
+    static void ClearSlotHooks(int32 slot);
     static void ClearAllSlotHooks();
 };

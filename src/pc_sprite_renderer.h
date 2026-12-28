@@ -31,8 +31,8 @@ namespace PcSpriteRenderer {
 
     // Isolates oam_buf + oamtile_size_buffer for a sprite in slot >= 12 so it can
     // execute its exact original drawing routine without overwriting slots 0..11.
-    void BeginSlotCapture(uint8 slot);
-    void EndSlotCapture(uint8 slot);
+    void BeginSlotCapture(int32 slot);
+    void EndSlotCapture(int32 slot);
 
     // Push an extra native PC sprite tile directly (no slot/OAM limit).
     void PushCustomTile(const PcSpriteTile& tile);

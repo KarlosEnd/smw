@@ -26,14 +26,14 @@ void SmwRunOneFrameOfGame(void);
 
 extern bool g_did_finish_level_hook;
 
-void AddSprXPos(uint8 k, uint16 x);
-void AddSprYPos(uint8 k, uint16 y);
-void AddSprXYPos(uint8 k, uint16 x, uint16 y);
-uint16 GetSprXPos(uint8 k);
-uint16 GetSprYPos(uint8 k);
-void SetSprXPos(uint8 k, uint16 x);
-void SetSprYPos(uint8 k, uint16 y);
-void SetSprXYPos(uint8 k, uint16 x, uint16 y);
+void AddSprXPos(int32 k, uint16 x);
+void AddSprYPos(int32 k, uint16 y);
+void AddSprXYPos(int32 k, uint16 x, uint16 y);
+uint16 GetSprXPos(int32 k);
+uint16 GetSprYPos(int32 k);
+void SetSprXPos(int32 k, uint16 x);
+void SetSprYPos(int32 k, uint16 y);
+void SetSprXYPos(int32 k, uint16 x, uint16 y);
 
 #pragma pack (push, 1)
 typedef struct OwExits {

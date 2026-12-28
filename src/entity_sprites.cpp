@@ -10,7 +10,7 @@
 // Sprite ID(s): 0x08
 class Generic_GreenParaKoopaEntry_08Entity final : public Entity {
 public:
-    Generic_GreenParaKoopaEntry_08Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Generic_GreenParaKoopaEntry_08Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_StandardSpritesInit(slot); }
     void Update() override { SprXXX_Generic_GreenParaKoopaEntry(slot); }
 };
@@ -18,7 +18,7 @@ public:
 // Sprite ID(s): 0x09
 class Generic_GreenParaKoopaEntry_09Entity final : public Entity {
 public:
-    Generic_GreenParaKoopaEntry_09Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Generic_GreenParaKoopaEntry_09Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init(slot); }
     void Update() override { SprXXX_Generic_GreenParaKoopaEntry(slot); }
 };
@@ -26,7 +26,7 @@ public:
 // Sprite ID(s): 0x0A
 class Generic_VerticalRedParaKoopaEntry_0AEntity final : public Entity {
 public:
-    Generic_VerticalRedParaKoopaEntry_0AEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Generic_VerticalRedParaKoopaEntry_0AEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_StandardSpritesInit(slot); }
     void Update() override { SprXXX_Generic_VerticalRedParaKoopaEntry(slot); }
 };
@@ -34,7 +34,7 @@ public:
 // Sprite ID(s): 0x0B
 class Generic_HorizontalRedParaKoopaEntry_0BEntity final : public Entity {
 public:
-    Generic_HorizontalRedParaKoopaEntry_0BEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Generic_HorizontalRedParaKoopaEntry_0BEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_StandardSpritesInit(slot); }
     void Update() override { SprXXX_Generic_HorizontalRedParaKoopaEntry(slot); }
 };
@@ -42,7 +42,7 @@ public:
 // Sprite ID(s): 0x0C, 0x11, 0x13
 class Generic_SpinyEntry_0CEntity final : public Entity {
 public:
-    Generic_SpinyEntry_0CEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Generic_SpinyEntry_0CEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_StandardSpritesInit(slot); }
     void Update() override { SprXXX_Generic_SpinyEntry(slot); }
 };
@@ -50,7 +50,7 @@ public:
 // Sprite ID(s): 0x12
 class Unused_Init_Return_12Entity final : public Entity {
 public:
-    Unused_Init_Return_12Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Unused_Init_Return_12Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr012_Unused_Init(slot); }
     void Update() override { Spr012_Unused_Init_Return(slot); }
 };
@@ -58,7 +58,7 @@ public:
 // Sprite ID(s): 0x14
 class SpinyEgg_14Entity final : public Entity {
 public:
-    SpinyEgg_14Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    SpinyEgg_14Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_StandardSpritesInit(slot); }
     void Update() override { Spr014_SpinyEgg(slot); }
 };
@@ -66,7 +66,7 @@ public:
 // Sprite ID(s): 0x15
 class VerticalCheepCheep_15Entity final : public Entity {
 public:
-    VerticalCheepCheep_15Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    VerticalCheepCheep_15Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_FixedMovementCheepCheep_Init_Return(slot); }
     void Update() override { Spr016_VerticalCheepCheep(slot); }
 };
@@ -74,7 +74,7 @@ public:
 // Sprite ID(s): 0x16
 class VerticalCheepCheep_16Entity final : public Entity {
 public:
-    VerticalCheepCheep_16Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    VerticalCheepCheep_16Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr016_VerticalCheepCheep_Init(slot); }
     void Update() override { Spr016_VerticalCheepCheep(slot); }
 };
@@ -82,7 +82,7 @@ public:
 // Sprite ID(s): 0x17
 class GeneratorCheepCheep_17Entity final : public Entity {
 public:
-    GeneratorCheepCheep_17Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    GeneratorCheepCheep_17Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr017_GeneratorCheepCheep_Init(slot); }
     void Update() override { Spr017_GeneratorCheepCheep(slot); }
 };
@@ -90,7 +90,7 @@ public:
 // Sprite ID(s): 0x18
 class SurfaceJumpingCheepCheep_18Entity final : public Entity {
 public:
-    SurfaceJumpingCheepCheep_18Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    SurfaceJumpingCheepCheep_18Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr017_GeneratorCheepCheep_Init(slot); }
     void Update() override { Spr018_SurfaceJumpingCheepCheep(slot); }
 };
@@ -98,7 +98,7 @@ public:
 // Sprite ID(s): 0x19
 class PSwitch_19Entity final : public Entity {
 public:
-    PSwitch_19Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    PSwitch_19Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr019_DisplayMessage_Init(slot); }
     void Update() override { Spr03E_PSwitch(slot); }
 };
@@ -106,7 +106,7 @@ public:
 // Sprite ID(s): 0x1A
 class ClassicPiranhaPlant_1AEntity final : public Entity {
 public:
-    ClassicPiranhaPlant_1AEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    ClassicPiranhaPlant_1AEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_RegularPiranhaPlant_Init_ShiftSpriteDown(slot); }
     void Update() override { Spr01A_ClassicPiranhaPlant(slot); }
 };
@@ -114,7 +114,7 @@ public:
 // Sprite ID(s): 0x1B, 0x7C, 0xA1, 0xA2, 0xA8, 0xAE, 0xB2, 0xB7, 0xB8, 0xB9, 0xBB, 0xBE, 0xC4, 0xC7, 0xC8
 class SprStatus08_Return_1BEntity final : public Entity {
 public:
-    SprStatus08_Return_1BEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    SprStatus08_Return_1BEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -122,7 +122,7 @@ public:
 // Sprite ID(s): 0x1D
 class HoppingFlame_1DEntity final : public Entity {
 public:
-    HoppingFlame_1DEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    HoppingFlame_1DEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_StandardSpritesInit(slot); }
     void Update() override { Spr01D_HoppingFlame(slot); }
 };
@@ -130,7 +130,7 @@ public:
 // Sprite ID(s): 0x1F
 class MagiKoopa_1FEntity final : public Entity {
 public:
-    MagiKoopa_1FEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    MagiKoopa_1FEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr01F_MagiKoopa_Init(slot); }
     void Update() override { Spr01F_MagiKoopa(slot); }
 };
@@ -138,7 +138,7 @@ public:
 // Sprite ID(s): 0x20
 class Magic_20Entity final : public Entity {
 public:
-    Magic_20Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Magic_20Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_Return(slot); }
     void Update() override { Spr020_Magic(slot); }
 };
@@ -146,7 +146,7 @@ public:
 // Sprite ID(s): 0x21
 class PowerUps_StarEntry_21Entity final : public Entity {
 public:
-    PowerUps_StarEntry_21Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    PowerUps_StarEntry_21Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_MakeSpriteFacePlayerV(slot); }
     void Update() override { SprXXX_PowerUps_StarEntry(slot); }
 };
@@ -154,7 +154,7 @@ public:
 // Sprite ID(s): 0x22, 0x23
 class NetKoopas_22Entity final : public Entity {
 public:
-    NetKoopas_22Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    NetKoopas_22Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_NetKoopas_Init_VerticalNetKoopaEntry(slot); }
     void Update() override { SprXXX_NetKoopas(slot); }
 };
@@ -162,7 +162,7 @@ public:
 // Sprite ID(s): 0x24, 0x25
 class NetKoopas_24Entity final : public Entity {
 public:
-    NetKoopas_24Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    NetKoopas_24Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_NetKoopas_Init_HorizontalNetKoopaEntry(slot); }
     void Update() override { SprXXX_NetKoopas(slot); }
 };
@@ -170,7 +170,7 @@ public:
 // Sprite ID(s): 0x27
 class Thwimp_27Entity final : public Entity {
 public:
-    Thwimp_27Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Thwimp_27Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr026_Thwomp_Init_Return(slot); }
     void Update() override { Spr027_Thwimp(slot); }
 };
@@ -178,7 +178,7 @@ public:
 // Sprite ID(s): 0x28
 class NonBossBoos_BigBooEntry_28Entity final : public Entity {
 public:
-    NonBossBoos_BigBooEntry_28Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    NonBossBoos_BigBooEntry_28Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Eeries_Init_SetInitialFrameCounter(slot); }
     void Update() override { SprXXX_NonBossBoos_BigBooEntry(slot); }
 };
@@ -186,7 +186,7 @@ public:
 // Sprite ID(s): 0x29
 class KoopaKids_29Entity final : public Entity {
 public:
-    KoopaKids_29Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    KoopaKids_29Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr029_KoopaKids_Init(slot); }
     void Update() override { Spr029_KoopaKids(slot); }
 };
@@ -194,7 +194,7 @@ public:
 // Sprite ID(s): 0x2A
 class ClassicPiranhaPlant_2AEntity final : public Entity {
 public:
-    ClassicPiranhaPlant_2AEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    ClassicPiranhaPlant_2AEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_RegularPiranhaPlant_Init(slot); }
     void Update() override { Spr01A_ClassicPiranhaPlant(slot); }
 };
@@ -202,7 +202,7 @@ public:
 // Sprite ID(s): 0x2B
 class SumoLightning_2BEntity final : public Entity {
 public:
-    SumoLightning_2BEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    SumoLightning_2BEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr02B_SumoLightning(slot); }
 };
@@ -210,7 +210,7 @@ public:
 // Sprite ID(s): 0x2C
 class YoshiEgg_2CEntity final : public Entity {
 public:
-    YoshiEgg_2CEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    YoshiEgg_2CEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr02C_YoshiEgg_Init(slot); }
     void Update() override { Spr02C_YoshiEgg(slot); }
 };
@@ -218,7 +218,7 @@ public:
 // Sprite ID(s): 0x2D
 class Key_Init_2DEntity final : public Entity {
 public:
-    Key_Init_2DEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Key_Init_2DEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr080_Key_Init(slot); }
     void Update() override { SprStatus08_Return(slot); }
 };
@@ -226,7 +226,7 @@ public:
 // Sprite ID(s): 0x2E
 class Sparky_2EEntity final : public Entity {
 public:
-    Sparky_2EEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Sparky_2EEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_WallFollowers_Init_SpikeTopEntry(slot); }
     void Update() override { Spr0A5_Sparky(slot); }
 };
@@ -234,7 +234,7 @@ public:
 // Sprite ID(s): 0x2F
 class PortableSpringboard_2FEntity final : public Entity {
 public:
-    PortableSpringboard_2FEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    PortableSpringboard_2FEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr02F_PortableSpringboard(slot); }
 };
@@ -242,7 +242,7 @@ public:
 // Sprite ID(s): 0x30, 0x31, 0x32
 class BonyBeetle_30Entity final : public Entity {
 public:
-    BonyBeetle_30Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    BonyBeetle_30Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_MakeSpriteFacePlayerV(slot); }
     void Update() override { Spr031_BonyBeetle(slot); }
 };
@@ -250,7 +250,7 @@ public:
 // Sprite ID(s): 0x33
 class Podoboo_33Entity final : public Entity {
 public:
-    Podoboo_33Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Podoboo_33Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr033_Podoboo_Init(slot); }
     void Update() override { Spr033_Podoboo(slot); }
 };
@@ -258,7 +258,7 @@ public:
 // Sprite ID(s): 0x34
 class LudwigFireball_34Entity final : public Entity {
 public:
-    LudwigFireball_34Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    LudwigFireball_34Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr034_LudwigFireball(slot); }
 };
@@ -266,7 +266,7 @@ public:
 // Sprite ID(s): 0x36
 class SprStatus08_Return_36Entity final : public Entity {
 public:
-    SprStatus08_Return_36Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    SprStatus08_Return_36Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { /* no-op (NULL in legacy table) */ }
 };
@@ -274,7 +274,7 @@ public:
 // Sprite ID(s): 0x37
 class NonBossBoos_BooEntry_37Entity final : public Entity {
 public:
-    NonBossBoos_BooEntry_37Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    NonBossBoos_BooEntry_37Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Eeries_Init_SetInitialFrameCounter(slot); }
     void Update() override { SprXXX_NonBossBoos_BooEntry(slot); }
 };
@@ -282,7 +282,7 @@ public:
 // Sprite ID(s): 0x38, 0x39
 class Eeries_38Entity final : public Entity {
 public:
-    Eeries_38Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Eeries_38Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Eeries_Init(slot); }
     void Update() override { SprXXX_Eeries(slot); }
 };
@@ -290,7 +290,7 @@ public:
 // Sprite ID(s): 0x3A, 0x3B
 class Sparky_3AEntity final : public Entity {
 public:
-    Sparky_3AEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Sparky_3AEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_WallFollowers_Init_01841B(slot); }
     void Update() override { Spr0A5_Sparky(slot); }
 };
@@ -298,7 +298,7 @@ public:
 // Sprite ID(s): 0x3C
 class Sparky_3CEntity final : public Entity {
 public:
-    Sparky_3CEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Sparky_3CEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_WallFollowers_Init_WallFollowUrchinEntry(slot); }
     void Update() override { Spr0A5_Sparky(slot); }
 };
@@ -306,7 +306,7 @@ public:
 // Sprite ID(s): 0x3D
 class RipVanFish_3DEntity final : public Entity {
 public:
-    RipVanFish_3DEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    RipVanFish_3DEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_WallFollowers_Init_RipVanFishEntry(slot); }
     void Update() override { Spr03D_RipVanFish(slot); }
 };
@@ -314,7 +314,7 @@ public:
 // Sprite ID(s): 0x3F, 0x40
 class ParachuteGoomba_3FEntity final : public Entity {
 public:
-    ParachuteGoomba_3FEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    ParachuteGoomba_3FEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr03F_ParachuteGoomba(slot); }
 };
@@ -322,7 +322,7 @@ public:
 // Sprite ID(s): 0x41, 0x42, 0x43
 class Dolphins_41Entity final : public Entity {
 public:
-    Dolphins_41Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Dolphins_41Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr081_ChangingItem_Init_Return(slot); }
     void Update() override { SprXXX_Dolphins(slot); }
 };
@@ -330,7 +330,7 @@ public:
 // Sprite ID(s): 0x44
 class TorpedoTed_44Entity final : public Entity {
 public:
-    TorpedoTed_44Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    TorpedoTed_44Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr081_ChangingItem_Init_Return(slot); }
     void Update() override { Spr044_TorpedoTed(slot); }
 };
@@ -338,7 +338,7 @@ public:
 // Sprite ID(s): 0x45
 class DirectionalCoins_45Entity final : public Entity {
 public:
-    DirectionalCoins_45Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    DirectionalCoins_45Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr045_DirectionalCoins(slot); }
 };
@@ -346,7 +346,7 @@ public:
 // Sprite ID(s): 0x46
 class DigginChuck_46Entity final : public Entity {
 public:
-    DigginChuck_46Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    DigginChuck_46Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr095_ClappinChuck_Init_DigginChuckEntry(slot); }
     void Update() override { Spr046_DigginChuck(slot); }
 };
@@ -354,7 +354,7 @@ public:
 // Sprite ID(s): 0x47
 class SwimmingAndJumpingCheepCheep_47Entity final : public Entity {
 public:
-    SwimmingAndJumpingCheepCheep_47Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    SwimmingAndJumpingCheepCheep_47Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr035_Yoshi_Init_Return(slot); }
     void Update() override { Spr047_SwimmingAndJumpingCheepCheep(slot); }
 };
@@ -362,7 +362,7 @@ public:
 // Sprite ID(s): 0x48
 class DigginChuckRock_48Entity final : public Entity {
 public:
-    DigginChuckRock_48Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    DigginChuckRock_48Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr035_Yoshi_Init_Return(slot); }
     void Update() override { Spr048_DigginChuckRock(slot); }
 };
@@ -370,7 +370,7 @@ public:
 // Sprite ID(s): 0x49
 class ShiftingPipe_49Entity final : public Entity {
 public:
-    ShiftingPipe_49Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    ShiftingPipe_49Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr049_ShiftingPipe_Init(slot); }
     void Update() override { Spr049_ShiftingPipe(slot); }
 };
@@ -378,7 +378,7 @@ public:
 // Sprite ID(s): 0x4B
 class PipeLakitu_4BEntity final : public Entity {
 public:
-    PipeLakitu_4BEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    PipeLakitu_4BEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_RegularPiranhaPlant_Init_ShiftSpriteDown(slot); }
     void Update() override { Spr04B_PipeLakitu(slot); }
 };
@@ -386,7 +386,7 @@ public:
 // Sprite ID(s): 0x4C
 class ExplodingBlock_4CEntity final : public Entity {
 public:
-    ExplodingBlock_4CEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    ExplodingBlock_4CEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr04C_ExplodingBlock_Init_MainV(slot); }
     void Update() override { Spr04C_ExplodingBlock(slot); }
 };
@@ -394,7 +394,7 @@ public:
 // Sprite ID(s): 0x4D, 0x4E
 class LedgeMontyMole_4DEntity final : public Entity {
 public:
-    LedgeMontyMole_4DEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    LedgeMontyMole_4DEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr01E_Lakitu_Init_SetLakituType(slot); }
     void Update() override { Spr04E_LedgeMontyMole(slot); }
 };
@@ -402,7 +402,7 @@ public:
 // Sprite ID(s): 0x4F, 0x50
 class JumpingPiranhaPlant_4FEntity final : public Entity {
 public:
-    JumpingPiranhaPlant_4FEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    JumpingPiranhaPlant_4FEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_RegularPiranhaPlant_Init_ShiftSpriteDown(slot); }
     void Update() override { Spr04F_JumpingPiranhaPlant(slot); }
 };
@@ -410,7 +410,7 @@ public:
 // Sprite ID(s): 0x51, 0xAB, 0xBF, 0xC2, 0xC3, 0xC5
 class Generic_Init_MakeSpriteFacePlayerV_51Entity final : public Entity {
 public:
-    Generic_Init_MakeSpriteFacePlayerV_51Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Generic_Init_MakeSpriteFacePlayerV_51Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_MakeSpriteFacePlayerV(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -418,7 +418,7 @@ public:
 // Sprite ID(s): 0x52
 class MovingLedgeHole_52Entity final : public Entity {
 public:
-    MovingLedgeHole_52Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    MovingLedgeHole_52Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr052_MovingLedgeHole_Init(slot); }
     void Update() override { Spr052_MovingLedgeHole(slot); }
 };
@@ -426,7 +426,7 @@ public:
 // Sprite ID(s): 0x53
 class SprStatus08_Return_53Entity final : public Entity {
 public:
-    SprStatus08_Return_53Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    SprStatus08_Return_53Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { SprStatus08_Return(slot); }
 };
@@ -434,7 +434,7 @@ public:
 // Sprite ID(s): 0x54
 class ClimbingNetDoor_54Entity final : public Entity {
 public:
-    ClimbingNetDoor_54Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    ClimbingNetDoor_54Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr054_ClimbingNetDoor_Init(slot); }
     void Update() override { Spr054_ClimbingNetDoor(slot); }
 };
@@ -442,7 +442,7 @@ public:
 // Sprite ID(s): 0x55, 0x57
 class VerticalRockPlatform_55Entity final : public Entity {
 public:
-    VerticalRockPlatform_55Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    VerticalRockPlatform_55Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr057_VerticalCheckerboardPlatform_Init(slot); }
     void Update() override { Spr058_VerticalRockPlatform(slot); }
 };
@@ -450,7 +450,7 @@ public:
 // Sprite ID(s): 0x56, 0x58
 class VerticalRockPlatform_56Entity final : public Entity {
 public:
-    VerticalRockPlatform_56Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    VerticalRockPlatform_56Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_BuoyantPlatformsAndMine_Init_Return(slot); }
     void Update() override { Spr058_VerticalRockPlatform(slot); }
 };
@@ -458,7 +458,7 @@ public:
 // Sprite ID(s): 0x59
 class TurnBlockBridge_HorizontalAndVerticalTurnBlockBridgeEntry_59Entity final : public Entity {
 public:
-    TurnBlockBridge_HorizontalAndVerticalTurnBlockBridgeEntry_59Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    TurnBlockBridge_HorizontalAndVerticalTurnBlockBridgeEntry_59Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_BuoyantPlatformsAndMine_Init_HorizontalTurnBlockBridgeEntry(slot); }
     void Update() override { SprXXX_TurnBlockBridge_HorizontalAndVerticalTurnBlockBridgeEntry(slot); }
 };
@@ -466,7 +466,7 @@ public:
 // Sprite ID(s): 0x5A
 class TurnBlockBridge_HorizontalTurnBlockBridgeEntry_5AEntity final : public Entity {
 public:
-    TurnBlockBridge_HorizontalTurnBlockBridgeEntry_5AEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    TurnBlockBridge_HorizontalTurnBlockBridgeEntry_5AEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_BuoyantPlatformsAndMine_Init_HorizontalTurnBlockBridgeEntry(slot); }
     void Update() override { SprXXX_TurnBlockBridge_HorizontalTurnBlockBridgeEntry(slot); }
 };
@@ -474,7 +474,7 @@ public:
 // Sprite ID(s): 0x5B, 0x5D
 class BuoyantPlatformsAndMine_01B563_5BEntity final : public Entity {
 public:
-    BuoyantPlatformsAndMine_01B563_5BEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    BuoyantPlatformsAndMine_01B563_5BEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_BuoyantPlatformsAndMine_Init_InitFloatingPlat(slot); }
     void Update() override { SprXXX_BuoyantPlatformsAndMine_01B563(slot); }
 };
@@ -482,7 +482,7 @@ public:
 // Sprite ID(s): 0x5C
 class BuoyantPlatformsAndMine_01B563_5CEntity final : public Entity {
 public:
-    BuoyantPlatformsAndMine_01B563_5CEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    BuoyantPlatformsAndMine_01B563_5CEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_BuoyantPlatformsAndMine_Init_BuoyantCheckboardPlatformEntry(slot); }
     void Update() override { SprXXX_BuoyantPlatformsAndMine_01B563(slot); }
 };
@@ -490,7 +490,7 @@ public:
 // Sprite ID(s): 0x5E
 class BuoyantPlatformsAndMine_FloatingOrangePlatformEntry_5EEntity final : public Entity {
 public:
-    BuoyantPlatformsAndMine_FloatingOrangePlatformEntry_5EEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    BuoyantPlatformsAndMine_FloatingOrangePlatformEntry_5EEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_BuoyantPlatformsAndMine_Init_FloatingOrangePlatformEntry(slot); }
     void Update() override { SprXXX_BuoyantPlatformsAndMine_FloatingOrangePlatformEntry(slot); }
 };
@@ -498,7 +498,7 @@ public:
 // Sprite ID(s): 0x5F
 class BrownChainedPlatform_5FEntity final : public Entity {
 public:
-    BrownChainedPlatform_5FEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    BrownChainedPlatform_5FEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr05F_BrownChainedPlatform_Init(slot); }
     void Update() override { Spr05F_BrownChainedPlatform(slot); }
 };
@@ -506,7 +506,7 @@ public:
 // Sprite ID(s): 0x60
 class FlatPalaceSwitch_60Entity final : public Entity {
 public:
-    FlatPalaceSwitch_60Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    FlatPalaceSwitch_60Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr060_FlatPalaceSwitch_Init(slot); }
     void Update() override { Spr060_FlatPalaceSwitch(slot); }
 };
@@ -514,7 +514,7 @@ public:
 // Sprite ID(s): 0x61
 class SkullRaft_61Entity final : public Entity {
 public:
-    SkullRaft_61Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    SkullRaft_61Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr061_SkullRaft_Init(slot); }
     void Update() override { Spr061_SkullRaft(slot); }
 };
@@ -522,7 +522,7 @@ public:
 // Sprite ID(s): 0x62
 class LineGuided_LineFuzzyPlats_62Entity final : public Entity {
 public:
-    LineGuided_LineFuzzyPlats_62Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    LineGuided_LineFuzzyPlats_62Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_LineGuided_Init_BrownLineGuidePlatformEntry(slot); }
     void Update() override { SprXXX_LineGuided_LineFuzzyPlats(slot); }
 };
@@ -530,7 +530,7 @@ public:
 // Sprite ID(s): 0x63
 class LineGuided_LineFuzzyPlats_63Entity final : public Entity {
 public:
-    LineGuided_LineFuzzyPlats_63Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    LineGuided_LineFuzzyPlats_63Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_LineGuided_Init_CheckerboardLineGuidePlatformEntry(slot); }
     void Update() override { SprXXX_LineGuided_LineFuzzyPlats(slot); }
 };
@@ -538,7 +538,7 @@ public:
 // Sprite ID(s): 0x64
 class LineGuided_ChainsawEntry_64Entity final : public Entity {
 public:
-    LineGuided_ChainsawEntry_64Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    LineGuided_ChainsawEntry_64Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_LineGuided_Init_LineGuideRopeEntry(slot); }
     void Update() override { SprXXX_LineGuided_ChainsawEntry(slot); }
 };
@@ -546,7 +546,7 @@ public:
 // Sprite ID(s): 0x65, 0x66
 class LineGuided_ChainsawEntry_65Entity final : public Entity {
 public:
-    LineGuided_ChainsawEntry_65Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    LineGuided_ChainsawEntry_65Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_LineGuided_Init_ChainsawEntry(slot); }
     void Update() override { SprXXX_LineGuided_ChainsawEntry(slot); }
 };
@@ -554,7 +554,7 @@ public:
 // Sprite ID(s): 0x67
 class LineGuided_LineGuideGrinderEntry_67Entity final : public Entity {
 public:
-    LineGuided_LineGuideGrinderEntry_67Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    LineGuided_LineGuideGrinderEntry_67Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_LineGuided_Init_ChainsawEntry(slot); }
     void Update() override { SprXXX_LineGuided_LineGuideGrinderEntry(slot); }
 };
@@ -562,7 +562,7 @@ public:
 // Sprite ID(s): 0x68
 class LineGuided_LineFuzzyPlats_68Entity final : public Entity {
 public:
-    LineGuided_LineFuzzyPlats_68Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    LineGuided_LineFuzzyPlats_68Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_LineGuided_Init_ChainsawEntry(slot); }
     void Update() override { SprXXX_LineGuided_LineFuzzyPlats(slot); }
 };
@@ -570,7 +570,7 @@ public:
 // Sprite ID(s): 0x69
 class ParachutingEnemy_Return_69Entity final : public Entity {
 public:
-    ParachutingEnemy_Return_69Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    ParachutingEnemy_Return_69Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_ParachutingEnemy_Return(slot); }
     void Update() override { SprXXX_ParachutingEnemy_Return(slot); }
 };
@@ -578,7 +578,7 @@ public:
 // Sprite ID(s): 0x6A
 class CoinGameCloud_6AEntity final : public Entity {
 public:
-    CoinGameCloud_6AEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    CoinGameCloud_6AEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr06A_CoinGameCloud(slot); }
 };
@@ -586,7 +586,7 @@ public:
 // Sprite ID(s): 0x6B
 class WallSpringboard_6BEntity final : public Entity {
 public:
-    WallSpringboard_6BEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    WallSpringboard_6BEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr081_ChangingItem_Init_Return(slot); }
     void Update() override { SprXXX_WallSpringboard(slot); }
 };
@@ -594,7 +594,7 @@ public:
 // Sprite ID(s): 0x6C
 class WallSpringboard_6CEntity final : public Entity {
 public:
-    WallSpringboard_6CEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    WallSpringboard_6CEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr06C_RightWallSpringboard_Init(slot); }
     void Update() override { SprXXX_WallSpringboard(slot); }
 };
@@ -602,7 +602,7 @@ public:
 // Sprite ID(s): 0x6D
 class DinoRhino_6DEntity final : public Entity {
 public:
-    DinoRhino_6DEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    DinoRhino_6DEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr06E_DinoRhino(slot); }
 };
@@ -610,7 +610,7 @@ public:
 // Sprite ID(s): 0x6E, 0x6F
 class DinoRhino_6EEntity final : public Entity {
 public:
-    DinoRhino_6EEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    DinoRhino_6EEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr06E_DinoRhino_Init(slot); }
     void Update() override { Spr06E_DinoRhino(slot); }
 };
@@ -618,7 +618,7 @@ public:
 // Sprite ID(s): 0x70
 class Pokey_70Entity final : public Entity {
 public:
-    Pokey_70Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Pokey_70Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr070_Pokey_Init(slot); }
     void Update() override { Spr070_Pokey(slot); }
 };
@@ -626,7 +626,7 @@ public:
 // Sprite ID(s): 0x71, 0x72
 class SuperKoopas_71Entity final : public Entity {
 public:
-    SuperKoopas_71Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    SuperKoopas_71Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr071_RedCapeSuperKoopa_Init(slot); }
     void Update() override { SprXXX_SuperKoopas(slot); }
 };
@@ -634,7 +634,7 @@ public:
 // Sprite ID(s): 0x73
 class SuperKoopas_73Entity final : public Entity {
 public:
-    SuperKoopas_73Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    SuperKoopas_73Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr073_GroundSuperKoopa_Init(slot); }
     void Update() override { SprXXX_SuperKoopas(slot); }
 };
@@ -642,7 +642,7 @@ public:
 // Sprite ID(s): 0x79
 class VineHead_79Entity final : public Entity {
 public:
-    VineHead_79Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    VineHead_79Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_Return(slot); }
     void Update() override { Spr079_VineHead(slot); }
 };
@@ -650,7 +650,7 @@ public:
 // Sprite ID(s): 0x7A
 class Generic_Init_Return_7AEntity final : public Entity {
 public:
-    Generic_Init_Return_7AEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Generic_Init_Return_7AEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_Return(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -658,7 +658,7 @@ public:
 // Sprite ID(s): 0x7B
 class GoalTape_7BEntity final : public Entity {
 public:
-    GoalTape_7BEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    GoalTape_7BEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr07B_GoalTape_Init(slot); }
     void Update() override { Spr07B_GoalTape(slot); }
 };
@@ -666,7 +666,7 @@ public:
 // Sprite ID(s): 0x7D, 0x7E, 0x7F
 class Key_7DEntity final : public Entity {
 public:
-    Key_7DEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Key_7DEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr080_Key(slot); }
 };
@@ -674,7 +674,7 @@ public:
 // Sprite ID(s): 0x81
 class PowerUps_ChangingItemEntry_81Entity final : public Entity {
 public:
-    PowerUps_ChangingItemEntry_81Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    PowerUps_ChangingItemEntry_81Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr081_ChangingItem_Init(slot); }
     void Update() override { SprXXX_PowerUps_ChangingItemEntry(slot); }
 };
@@ -682,7 +682,7 @@ public:
 // Sprite ID(s): 0x82
 class BonusGame_82Entity final : public Entity {
 public:
-    BonusGame_82Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    BonusGame_82Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr082_BonusGame_Init(slot); }
     void Update() override { Spr082_BonusGame(slot); }
 };
@@ -690,7 +690,7 @@ public:
 // Sprite ID(s): 0x83, 0x84
 class LeftFlyingBlock_83Entity final : public Entity {
 public:
-    LeftFlyingBlock_83Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    LeftFlyingBlock_83Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr085_Unused(slot); }
     void Update() override { Spr083_LeftFlyingBlock(slot); }
 };
@@ -698,7 +698,7 @@ public:
 // Sprite ID(s): 0x85
 class Sprite85_85Entity final : public Entity {
 public:
-    Sprite85_85Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Sprite85_85Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr085_Unused(slot); }
 };
@@ -706,7 +706,7 @@ public:
 // Sprite ID(s): 0x86
 class Wiggler_86Entity final : public Entity {
 public:
-    Wiggler_86Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Wiggler_86Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr086_Wiggler_Init(slot); }
     void Update() override { Spr086_Wiggler(slot); }
 };
@@ -714,7 +714,7 @@ public:
 // Sprite ID(s): 0x87
 class LakituCloud_87Entity final : public Entity {
 public:
-    LakituCloud_87Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    LakituCloud_87Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr087_LakituCloud(slot); }
 };
@@ -722,7 +722,7 @@ public:
 // Sprite ID(s): 0x88
 class WingedCage_88Entity final : public Entity {
 public:
-    WingedCage_88Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    WingedCage_88Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr088_WingedCage_Init(slot); }
     void Update() override { Spr088_WingedCage(slot); }
 };
@@ -730,7 +730,7 @@ public:
 // Sprite ID(s): 0x89
 class Layer3Smasher_89Entity final : public Entity {
 public:
-    Layer3Smasher_89Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Layer3Smasher_89Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr081_ChangingItem_Init_Return(slot); }
     void Update() override { Spr089_Layer3Smasher(slot); }
 };
@@ -738,7 +738,7 @@ public:
 // Sprite ID(s): 0x8A
 class Bird_8AEntity final : public Entity {
 public:
-    Bird_8AEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Bird_8AEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr08A_Bird(slot); }
 };
@@ -746,7 +746,7 @@ public:
 // Sprite ID(s): 0x8B
 class FireplaceSmoke_8BEntity final : public Entity {
 public:
-    FireplaceSmoke_8BEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    FireplaceSmoke_8BEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr08B_FireplaceSmoke(slot); }
 };
@@ -754,7 +754,7 @@ public:
 // Sprite ID(s): 0x8C
 class SideExitAndFireplace_8CEntity final : public Entity {
 public:
-    SideExitAndFireplace_8CEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    SideExitAndFireplace_8CEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr019_DisplayMessage_Init(slot); }
     void Update() override { Spr08C_SideExitAndFireplace(slot); }
 };
@@ -762,7 +762,7 @@ public:
 // Sprite ID(s): 0x8D
 class GhostHouseDoor_8DEntity final : public Entity {
 public:
-    GhostHouseDoor_8DEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    GhostHouseDoor_8DEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr08D_GhostHouseDoor(slot); }
 };
@@ -770,7 +770,7 @@ public:
 // Sprite ID(s): 0x8E
 class WarpHole_8EEntity final : public Entity {
 public:
-    WarpHole_8EEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    WarpHole_8EEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr08E_WarpHole(slot); }
 };
@@ -778,7 +778,7 @@ public:
 // Sprite ID(s): 0x8F
 class ScalePlatform_8FEntity final : public Entity {
 public:
-    ScalePlatform_8FEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    ScalePlatform_8FEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr08F_ScalePlatform_Init(slot); }
     void Update() override { Spr08F_ScalePlatform(slot); }
 };
@@ -786,7 +786,7 @@ public:
 // Sprite ID(s): 0x90
 class GreenGasBubble_90Entity final : public Entity {
 public:
-    GreenGasBubble_90Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    GreenGasBubble_90Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_MakeSpriteFacePlayerV(slot); }
     void Update() override { Spr090_GreenGasBubble(slot); }
 };
@@ -794,7 +794,7 @@ public:
 // Sprite ID(s): 0x91, 0x96
 class DigginChuck_91Entity final : public Entity {
 public:
-    DigginChuck_91Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    DigginChuck_91Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr091_CharginChuck_Init(slot); }
     void Update() override { Spr046_DigginChuck(slot); }
 };
@@ -802,7 +802,7 @@ public:
 // Sprite ID(s): 0x92, 0x93
 class DigginChuck_92Entity final : public Entity {
 public:
-    DigginChuck_92Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    DigginChuck_92Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr095_ClappinChuck_Init_BouncinChuckEntry(slot); }
     void Update() override { Spr046_DigginChuck(slot); }
 };
@@ -810,7 +810,7 @@ public:
 // Sprite ID(s): 0x94
 class DigginChuck_94Entity final : public Entity {
 public:
-    DigginChuck_94Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    DigginChuck_94Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr095_ClappinChuck_Init_WhistlinChuckEntry(slot); }
     void Update() override { Spr046_DigginChuck(slot); }
 };
@@ -818,7 +818,7 @@ public:
 // Sprite ID(s): 0x95
 class DigginChuck_95Entity final : public Entity {
 public:
-    DigginChuck_95Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    DigginChuck_95Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr095_ClappinChuck_Init(slot); }
     void Update() override { Spr046_DigginChuck(slot); }
 };
@@ -826,7 +826,7 @@ public:
 // Sprite ID(s): 0x97
 class DigginChuck_97Entity final : public Entity {
 public:
-    DigginChuck_97Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    DigginChuck_97Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr095_ClappinChuck_Init_PuntinChuckEntry(slot); }
     void Update() override { Spr046_DigginChuck(slot); }
 };
@@ -834,7 +834,7 @@ public:
 // Sprite ID(s): 0x98
 class DigginChuck_98Entity final : public Entity {
 public:
-    DigginChuck_98Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    DigginChuck_98Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr095_ClappinChuck_Init_PitchinChuckEntry(slot); }
     void Update() override { Spr046_DigginChuck(slot); }
 };
@@ -842,7 +842,7 @@ public:
 // Sprite ID(s): 0x99
 class VolcanoLotus_99Entity final : public Entity {
 public:
-    VolcanoLotus_99Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    VolcanoLotus_99Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr035_Yoshi_Init_Return(slot); }
     void Update() override { Spr099_VolcanoLotus(slot); }
 };
@@ -850,7 +850,7 @@ public:
 // Sprite ID(s): 0x9A
 class SumoBro_9AEntity final : public Entity {
 public:
-    SumoBro_9AEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    SumoBro_9AEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr09A_SumoBro_Init(slot); }
     void Update() override { Spr09A_SumoBro(slot); }
 };
@@ -858,7 +858,7 @@ public:
 // Sprite ID(s): 0x9B
 class HammerBro_9BEntity final : public Entity {
 public:
-    HammerBro_9BEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    HammerBro_9BEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr09B_HammerBro_Init(slot); }
     void Update() override { Spr09B_HammerBro(slot); }
 };
@@ -866,7 +866,7 @@ public:
 // Sprite ID(s): 0x9C
 class HammerBroPlatform_9CEntity final : public Entity {
 public:
-    HammerBroPlatform_9CEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    HammerBroPlatform_9CEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr09C_HammerBroPlatform(slot); }
 };
@@ -874,7 +874,7 @@ public:
 // Sprite ID(s): 0x9D
 class BubbleWithSprite_9DEntity final : public Entity {
 public:
-    BubbleWithSprite_9DEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    BubbleWithSprite_9DEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr09D_BubbleWithSprite_Init(slot); }
     void Update() override { Spr09D_BubbleWithSprite(slot); }
 };
@@ -882,7 +882,7 @@ public:
 // Sprite ID(s): 0x9E
 class BallNChain_9EEntity final : public Entity {
 public:
-    BallNChain_9EEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    BallNChain_9EEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr09E_BallNChain_Init(slot); }
     void Update() override { Spr09E_BallNChain(slot); }
 };
@@ -890,7 +890,7 @@ public:
 // Sprite ID(s): 0x9F
 class BallNChain_9FEntity final : public Entity {
 public:
-    BallNChain_9FEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    BallNChain_9FEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr09F_BanzaiBill_Init(slot); }
     void Update() override { Spr09E_BallNChain(slot); }
 };
@@ -898,7 +898,7 @@ public:
 // Sprite ID(s): 0xA0
 class ActivateBowserBattle_Init_A0Entity final : public Entity {
 public:
-    ActivateBowserBattle_Init_A0Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    ActivateBowserBattle_Init_A0Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0A0_ActivateBowserBattle_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -906,7 +906,7 @@ public:
 // Sprite ID(s): 0xA3
 class BallNChain_A3Entity final : public Entity {
 public:
-    BallNChain_A3Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    BallNChain_A3Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr09E_BallNChain_Init_GreyChainedPlatformEntry(slot); }
     void Update() override { Spr09E_BallNChain(slot); }
 };
@@ -914,7 +914,7 @@ public:
 // Sprite ID(s): 0xA4
 class BuoyantPlatformsAndMine_SpikeBallEntry_A4Entity final : public Entity {
 public:
-    BuoyantPlatformsAndMine_SpikeBallEntry_A4Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    BuoyantPlatformsAndMine_SpikeBallEntry_A4Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_BuoyantPlatformsAndMine_Init_SpikeBallEntry(slot); }
     void Update() override { SprXXX_BuoyantPlatformsAndMine_SpikeBallEntry(slot); }
 };
@@ -922,7 +922,7 @@ public:
 // Sprite ID(s): 0xA5, 0xA6
 class Sparky_A5Entity final : public Entity {
 public:
-    Sparky_A5Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Sparky_A5Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_WallFollowers_Init_SparkyEntry(slot); }
     void Update() override { Spr0A5_Sparky(slot); }
 };
@@ -930,7 +930,7 @@ public:
 // Sprite ID(s): 0xA7
 class IggyBall_A7Entity final : public Entity {
 public:
-    IggyBall_A7Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    IggyBall_A7Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr0A7_IggyBall(slot); }
 };
@@ -938,7 +938,7 @@ public:
 // Sprite ID(s): 0xA9
 class Reznor_Init_A9Entity final : public Entity {
 public:
-    Reznor_Init_A9Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Reznor_Init_A9Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0A9_Reznor_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -946,7 +946,7 @@ public:
 // Sprite ID(s): 0xAA
 class Fishbone_Init_AAEntity final : public Entity {
 public:
-    Fishbone_Init_AAEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    Fishbone_Init_AAEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0AA_Fishbone_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -954,7 +954,7 @@ public:
 // Sprite ID(s): 0xAC
 class DownFirstWoodenSpike_Init_ACEntity final : public Entity {
 public:
-    DownFirstWoodenSpike_Init_ACEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    DownFirstWoodenSpike_Init_ACEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0AC_DownFirstWoodenSpike_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -962,7 +962,7 @@ public:
 // Sprite ID(s): 0xAD
 class UpDownFirstWoodenSpike_Init_ADEntity final : public Entity {
 public:
-    UpDownFirstWoodenSpike_Init_ADEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    UpDownFirstWoodenSpike_Init_ADEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0AD_UpDownFirstWoodenSpike_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -970,7 +970,7 @@ public:
 // Sprite ID(s): 0xAF
 class NonBossBoos_BooEntry_AFEntity final : public Entity {
 public:
-    NonBossBoos_BooEntry_AFEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    NonBossBoos_BooEntry_AFEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { SprXXX_NonBossBoos_BooEntry(slot); }
 };
@@ -978,7 +978,7 @@ public:
 // Sprite ID(s): 0xB0, 0xB6
 class ReflectingEnemy_Init_B0Entity final : public Entity {
 public:
-    ReflectingEnemy_Init_B0Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    ReflectingEnemy_Init_B0Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_ReflectingEnemy_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -986,7 +986,7 @@ public:
 // Sprite ID(s): 0xB1
 class CreateEatBlock_Init_B1Entity final : public Entity {
 public:
-    CreateEatBlock_Init_B1Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    CreateEatBlock_Init_B1Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0B1_CreateEatBlock_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -994,7 +994,7 @@ public:
 // Sprite ID(s): 0xB3
 class BowserStatueFire_Init_B3Entity final : public Entity {
 public:
-    BowserStatueFire_Init_B3Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    BowserStatueFire_Init_B3Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0B3_BowserStatueFire_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -1002,7 +1002,7 @@ public:
 // Sprite ID(s): 0xB4
 class NonLineGuideGrinder_B4Entity final : public Entity {
 public:
-    NonLineGuideGrinder_B4Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    NonLineGuideGrinder_B4Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprXXX_Generic_Init_MakeSpriteFacePlayerV(slot); }
     void Update() override { Spr0B4_NonLineGuideGrinder(slot); }
 };
@@ -1010,7 +1010,7 @@ public:
 // Sprite ID(s): 0xB5
 class Podoboo_B5Entity final : public Entity {
 public:
-    Podoboo_B5Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Podoboo_B5Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { SprStatus08_Return(slot); }
     void Update() override { Spr033_Podoboo(slot); }
 };
@@ -1018,7 +1018,7 @@ public:
 // Sprite ID(s): 0xBA
 class TimedPlatform_Init_BAEntity final : public Entity {
 public:
-    TimedPlatform_Init_BAEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    TimedPlatform_Init_BAEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0BA_TimedPlatform_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -1026,7 +1026,7 @@ public:
 // Sprite ID(s): 0xBC
 class BowserStatue_Init_BCEntity final : public Entity {
 public:
-    BowserStatue_Init_BCEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    BowserStatue_Init_BCEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0BC_BowserStatue_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -1034,7 +1034,7 @@ public:
 // Sprite ID(s): 0xBD
 class SlidingNakedBlueKoopa_Init_BDEntity final : public Entity {
 public:
-    SlidingNakedBlueKoopa_Init_BDEntity(uint8 k, uint8 id) : Entity(k, id) {}
+    SlidingNakedBlueKoopa_Init_BDEntity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0BD_SlidingNakedBlueKoopa_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -1042,7 +1042,7 @@ public:
 // Sprite ID(s): 0xC0
 class SinkingLavaPlatform_Init_C0Entity final : public Entity {
 public:
-    SinkingLavaPlatform_Init_C0Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    SinkingLavaPlatform_Init_C0Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0C0_SinkingLavaPlatform_Init(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -1050,7 +1050,7 @@ public:
 // Sprite ID(s): 0xC1
 class Lakitu_Init_SetLakituType_C1Entity final : public Entity {
 public:
-    Lakitu_Init_SetLakituType_C1Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    Lakitu_Init_SetLakituType_C1Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr01E_Lakitu_Init_SetLakituType(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
@@ -1058,12 +1058,12 @@ public:
 // Sprite ID(s): 0xC6
 class SinkingLavaPlatform_Init_Return_C6Entity final : public Entity {
 public:
-    SinkingLavaPlatform_Init_Return_C6Entity(uint8 k, uint8 id) : Entity(k, id) {}
+    SinkingLavaPlatform_Init_Return_C6Entity(int32 k, uint8 id) : Entity(k, id) {}
     void Init() override { Spr0C0_SinkingLavaPlatform_Init_Return(slot); }
     void Update() override { HandleExtraSprites(slot); }
 };
 
-Entity* CreateLegacyTableEntity(uint8 sprite_id, uint8 slot) {
+Entity* CreateLegacyTableEntity(uint8 sprite_id, int32 slot) {
     switch (sprite_id) {
     case 0x08: return new Generic_GreenParaKoopaEntry_08Entity(slot, sprite_id);
     case 0x09: return new Generic_GreenParaKoopaEntry_09Entity(slot, sprite_id);
