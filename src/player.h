@@ -247,6 +247,58 @@ struct Player_t {
         hdir_block_touched_ = 0;
     }
 
+    void ResetRange13DAto1410() {
+        sub_xpos_ = 0;
+        walking_frame_ = 0;
+        sub_ypos_ = 0;
+        turning_around_flag_ = 0;
+        override_walking_frames_ = 0;
+        cape_image_ = 0;
+        current_pose_ = 0;
+        slope_player_is_on1_ = 0;
+        spinjump_fireball_timer_ = 0;
+        wall_walk_status_ = 0;
+        pmeter_ = 0;
+        anim_speed_index_ = 0;
+        cape_hitbox_x_ = 0;
+        cape_hitbox_y_ = 0;
+        sliding_on_ground_ = 0;
+        slope_player_is_on2_ = 0;
+        on_ground_flag_ = 0;
+        facing_direction_on_net_door_ = 0;
+        current_layer_priority_ = 0;
+        can_jump_out_of_water_ = 0;
+        freeze_player_flag_ = 0;
+        facing_directionx2_ = 0;
+        cape_flying_phase_ = 0;
+        cape_glide_index_ = 0;
+        furthest_cape_dive_stage_ = 0;
+        spin_jump_flag_ = 0;
+    }
+
+    void ResetRange1AtoD7() {
+        ResetRange71to93();
+        xpos_ = 0;
+        ypos_ = 0;
+        current_xpos_ = 0;
+        current_ypos_ = 0;
+    }
+
+    void ResetRange13D7to1BA1() {
+        overworld_sub_ypos_ = 0;
+        ResetRange13DAto1410();
+        relative_position_needed_to_scroll_screen_ = 0;
+        carrying_something_flag1_ = 0;
+        carrying_something_flag2_ = 0;
+        anim_timer_ = 0;
+        on_tilting_platform_xpos_ = 0;
+        on_tilting_platform_ypos_ = 0;
+        disable_object_interaction_flag_ = 0;
+        riding_yoshi_flag_ = 0;
+        relative_yposition_during_screen_shake_ = 0;
+        star_kill_count_ = 0;
+    }
+
     // ----------------------------------------------------
     // OOP behavior methods (implemented in oop_facade.cpp)
     // ----------------------------------------------------

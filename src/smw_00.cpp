@@ -2197,8 +2197,10 @@ void LoadSaveBufferData() {  // 00a195
 void ClearOverworldAndCutsceneRAM() {  // 00a1a6
   for (int16 i = 189; i >= 0; --i)
     *((uint8 *)&mirror.current_layer1_xpos() + (uint16)i) = 0;
+  player.ResetRange1AtoD7();
   for (int16 j = 0x7ce; j >= 0; --j)
     *(&timers.prevent_pause() + (uint16)j) = 0;
+  player.ResetRange13D7to1BA1();
 }
 
 void GameMode0E_ShowOverworld() {  // 00a1be
@@ -2471,6 +2473,7 @@ LABEL_6:
   do
     *(&pointers.current_overworld_process() + v2--) = 0;
   while (v2);
+  player.ResetRange13DAto1410();
   extra_state.unusedram_got_invincible_star_from_goal_ref() *= 2;
   timers.display_player_kicking_pose() = 0;
   timers.display_player_pick_up_pose() = 0;
@@ -3470,6 +3473,8 @@ LABEL_11:
         if (*(&timers.level_end_fade() + v2))
           --*(&timers.level_end_fade() + v2);
       } while (--v2);
+      if (player.anim_timer())
+        --player.anim_timer();
       if ((counters.local_frames() & 3) == 0) {
         if (game_flags.active_bonus_game()) {
           if (timers.bonus_game_end() == 68)
