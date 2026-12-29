@@ -657,6 +657,147 @@ namespace {
 
     std::unordered_map<std::string, ScriptedEntityTypeDef> g_entity_types;
 
+// -------------------------------------------------------------------------
+// Animation system (Fase 1: animaciones automaticas estilo Unity)
+// -------------------------------------------------------------------------
+
+struct AnimationFrame {
+    std::string texture_id;
+    float duration = 0.0f; // 0 = usar fps del clip para calcular duracion
+};
+
+struct AnimationClip {
+    std::string name;
+    std::vector<AnimationFrame> frames;
+    float fps = 10.0f;          // frames de animacion por segundo de juego (asume ~60 FPS)
+    bool loop = true;
+    bool ping_pong = false;
+};
+
+struct AnimatorState {
+    std::string clip_name;
+    int current_frame = 0;
+    float timer = 0.0f;
+    bool playing = false;
+    bool ping_pong_forward = true;
+    float speed = 1.0f;
+    bool ended = false;
+};
+
+// Clips registrados por nombre (compartidos por todas las entidades).
+std::unordered_map<std::string, AnimationClip> g_animation_clips;
+// Estado de animacion por entidad (keyed by dynamic_id).
+std::unordered_map<int32, AnimatorState> g_entity_animators;
+
+void EmitLuaIntStringInt(const char* event_name, int a, const char* str, int b) {
+    if (!L_) return;
+    auto it = event_refs_.find(event_name);
+    if (it == event_refs_.end()) return;
+    for (int ref : it->second) {
+        lua_rawgeti(L_, LUA_REGISTRYINDEX, ref);
+        lua_pushinteger(L_, a);
+        lua_pushstring(L_, str);
+        lua_pushinteger(L_, b);
+        HandleCallError(lua_pcall(L_, 3, 0, 0), event_name);
+    }
+}
+
+void UpdateAnimator(int32 dynamic_id) {
+    auto it = g_entity_animators.find(dynamic_id);
+    if (it == g_entity_animators.end())
+        return;
+    auto& anim = it->second;
+    if (!anim.playing)
+        return;
+
+    auto clip_it = g_animation_clips.find(anim.clip_name);
+    if (clip_it == g_animation_clips.end())
+        return;
+    const auto& clip = clip_it->second;
+    if (clip.frames.empty())
+        return;
+
+    int old_frame = anim.current_frame;
+    bool just_ended = false;
+
+    // SMW corre a ~60 FPS. Cada frame de juego avanza el timer.
+    anim.timer += 1.0f * anim.speed;
+
+    while (anim.timer > 0.0f) {
+        float frame_duration;
+        if (anim.current_frame >= 0 && anim.current_frame < (int)clip.frames.size() &&
+            clip.frames[anim.current_frame].duration > 0.0f) {
+            frame_duration = clip.frames[anim.current_frame].duration;
+        } else {
+            frame_duration = 60.0f / clip.fps;
+        }
+        if (frame_duration <= 0.0f)
+            frame_duration = 1.0f;
+
+        if (anim.timer < frame_duration)
+            break;
+
+        anim.timer -= frame_duration;
+        anim.current_frame++;
+
+        if (anim.current_frame >= (int)clip.frames.size()) {
+            if (clip.loop) {
+                if (clip.ping_pong) {
+                    anim.ping_pong_forward = false;
+                    anim.current_frame = (int)clip.frames.size() - 2;
+                    if (anim.current_frame < 0)
+                        anim.current_frame = 0;
+                } else {
+                    anim.current_frame = 0;
+                }
+            } else {
+                anim.current_frame = (int)clip.frames.size() - 1;
+                anim.playing = false;
+                anim.ended = true;
+                just_ended = true;
+                break;
+            }
+        }
+    }
+
+    if (anim.current_frame != old_frame && anim.playing) {
+        EmitLuaIntStringInt("animation_frame_changed",
+                            dynamic_id, anim.clip_name.c_str(), anim.current_frame);
+    }
+
+    if (just_ended) {
+        EmitLuaIntStringInt("animation_ended",
+                            dynamic_id, anim.clip_name.c_str(), anim.current_frame);
+    }
+}
+
+void ApplyAnimationFrame(Entity* e) {
+    auto it = g_entity_animators.find(e->dynamic_id);
+    if (it == g_entity_animators.end())
+        return;
+    const auto& anim = it->second;
+    if (!anim.playing)
+        return;
+
+    auto clip_it = g_animation_clips.find(anim.clip_name);
+    if (clip_it == g_animation_clips.end())
+        return;
+    const auto& clip = clip_it->second;
+    if (clip.frames.empty())
+        return;
+
+    int idx = anim.current_frame;
+    if (clip.ping_pong && !it->second.ping_pong_forward) {
+        // ping_pong yendo hacia atras: invertir indice
+        idx = (int)clip.frames.size() - 1 - idx;
+        if (idx < 0) idx = 0;
+    }
+    if (idx < 0 || idx >= (int)clip.frames.size())
+        return;
+
+    e->texture_id = clip.frames[idx].texture_id;
+}
+
     void ReleaseTypeDefRefs(lua_State* L, ScriptedEntityTypeDef& def) {
         if (!L) return;
         auto unref = [L](int& r) {
@@ -740,6 +881,10 @@ namespace {
             draw_layer = def.draw_layer;
         }
 
+        ~ScriptedEntity() override {
+            g_entity_animators.erase(dynamic_id);
+        }
+
         void CallCallback(int ref, const char* ctx) {
             if (!L || ref == LUA_NOREF)
                 return;
@@ -754,8 +899,12 @@ namespace {
         }
 
         void Init() override { CallCallback(def.on_init_ref, "on_init"); }
-        void Update() override { CallCallback(def.on_update_ref, "on_update"); }
+        void Update() override {
+            CallCallback(def.on_update_ref, "on_update");
+            UpdateAnimator(dynamic_id);
+        }
         void Draw() override {
+            ApplyAnimationFrame(this);
             Entity::Draw();
             CallCallback(def.on_draw_ref, "on_draw");
         }
@@ -1282,6 +1431,138 @@ namespace {
     }
 
     // -------------------------------------------------------------------------
+    // smw.animations.* bindings (Fase 1: animaciones automaticas estilo Unity)
+    // -------------------------------------------------------------------------
+    int Lua_AnimationsCreateClip(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        luaL_checktype(L, 2, LUA_TTABLE);
+
+        AnimationClip clip;
+        clip.name = name;
+
+        lua_getfield(L, 2, "fps");
+        if (lua_isnumber(L, -1)) clip.fps = static_cast<float>(lua_tonumber(L, -1));
+        lua_pop(L, 1);
+
+        lua_getfield(L, 2, "loop");
+        if (lua_isboolean(L, -1)) clip.loop = lua_toboolean(L, -1);
+        lua_pop(L, 1);
+
+        lua_getfield(L, 2, "ping_pong");
+        if (lua_isboolean(L, -1)) clip.ping_pong = lua_toboolean(L, -1);
+        lua_pop(L, 1);
+
+        lua_getfield(L, 2, "frames");
+        if (lua_istable(L, -1)) {
+            size_t len = lua_rawlen(L, -1);
+            for (size_t i = 1; i <= len; ++i) {
+                lua_rawgeti(L, -1, static_cast<lua_Integer>(i));
+                if (lua_istable(L, -1)) {
+                    AnimationFrame frame;
+                    lua_getfield(L, -1, "texture");
+                    if (lua_isstring(L, -1)) frame.texture_id = lua_tostring(L, -1);
+                    lua_pop(L, 1);
+
+                    lua_getfield(L, -1, "duration");
+                    if (lua_isnumber(L, -1)) frame.duration = static_cast<float>(lua_tonumber(L, -1));
+                    lua_pop(L, 1);
+
+                    clip.frames.push_back(std::move(frame));
+                }
+                lua_pop(L, 1);
+            }
+        }
+        lua_pop(L, 1);
+
+        g_animation_clips[name] = std::move(clip);
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_AnimationsPlay(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        const char* clip_name = luaL_checkstring(L, 2);
+
+        auto it = g_animation_clips.find(clip_name);
+        if (it == g_animation_clips.end()) {
+            lua_pushnil(L);
+            lua_pushstring(L, "Animation clip not found");
+            return 2;
+        }
+
+        auto& anim = g_entity_animators[id];
+        anim.clip_name = clip_name;
+        anim.current_frame = 0;
+        anim.timer = 0.0f;
+        anim.playing = true;
+        anim.ping_pong_forward = true;
+        anim.ended = false;
+
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_AnimationsPause(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        auto it = g_entity_animators.find(id);
+        if (it != g_entity_animators.end())
+            it->second.playing = false;
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_AnimationsResume(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        auto it = g_entity_animators.find(id);
+        if (it != g_entity_animators.end())
+            it->second.playing = true;
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_AnimationsStop(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        auto it = g_entity_animators.find(id);
+        if (it != g_entity_animators.end()) {
+            it->second.playing = false;
+            it->second.current_frame = 0;
+            it->second.timer = 0.0f;
+            it->second.ended = false;
+            it->second.ping_pong_forward = true;
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_AnimationsSetSpeed(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        float speed = static_cast<float>(luaL_checknumber(L, 2));
+        auto it = g_entity_animators.find(id);
+        if (it != g_entity_animators.end())
+            it->second.speed = speed;
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_AnimationsGetState(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        auto it = g_entity_animators.find(id);
+        if (it == g_entity_animators.end()) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const auto& anim = it->second;
+        lua_newtable(L);
+        lua_pushboolean(L, anim.playing ? 1 : 0);  lua_setfield(L, -2, "playing");
+        lua_pushstring(L, anim.clip_name.c_str()); lua_setfield(L, -2, "clip");
+        lua_pushinteger(L, anim.current_frame);    lua_setfield(L, -2, "frame");
+        lua_pushnumber(L, anim.timer);             lua_setfield(L, -2, "timer");
+        lua_pushnumber(L, anim.speed);             lua_setfield(L, -2, "speed");
+        lua_pushboolean(L, anim.ended ? 1 : 0);    lua_setfield(L, -2, "ended");
+        return 1;
+    }
+
+    // -------------------------------------------------------------------------
     // smw.camera.*, smw.level.*, smw.input.*, smw.ram.* bindings
     // -------------------------------------------------------------------------
     int Lua_CameraGet(lua_State* L) {
@@ -1436,6 +1717,8 @@ void LuaScriptEngine::Shutdown() {
         }
     }
     g_entity_types.clear();
+    g_animation_clips.clear();
+    g_entity_animators.clear();
     if (L_) {
         lua_close(L_);
         L_ = nullptr;
@@ -1587,6 +1870,20 @@ void LuaScriptEngine::RegisterApi() {
     lua_newtable(L_);
     luaL_setfuncs(L_, kEntityFuncs, 0);
     lua_setfield(L_, -2, "entities");
+
+    static const luaL_Reg kAnimationFuncs[] = {
+        { "create_clip", Lua_AnimationsCreateClip },
+        { "play",        Lua_AnimationsPlay },
+        { "pause",       Lua_AnimationsPause },
+        { "resume",      Lua_AnimationsResume },
+        { "stop",        Lua_AnimationsStop },
+        { "set_speed",   Lua_AnimationsSetSpeed },
+        { "get_state",   Lua_AnimationsGetState },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kAnimationFuncs, 0);
+    lua_setfield(L_, -2, "animations");
 
     static const luaL_Reg kCameraFuncs[] = {
         { "get",   Lua_CameraGet },
