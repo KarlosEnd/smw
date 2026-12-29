@@ -476,10 +476,12 @@ inline uint32 SnesBgr555ToArgb(uint16 bgr) {
 }
 
 // Draw a genuine SMW Layer 3 (2bpp 8x8) tile directly from live PPU VRAM & CGRAM.
+// If force_rgb >= 0, index 1 draws dark shadow and indices 2/3 draw force_rgb
+// (ensures crisp white/yellow menu text matching SMW File Select).
 inline void DrawSmwTileARGB(uint8* dst, int pitch, int w, int h,
                             int tile_id, int x, int y,
                             int palette = 6, bool flip_x = false, bool flip_y = false,
-                            int scale = 1) {
+                            int scale = 1, int32 force_rgb = -1) {
     if (!dst || !g_ppu || tile_id < 0 || tile_id >= 0x100) return;
     if (scale < 1) scale = 1;
     uint16 tile_base = ((g_ppu->bgTileAdr >> 8) & 0x0F) * 0x1000;
@@ -493,7 +495,15 @@ inline void DrawSmwTileARGB(uint8* dst, int pitch, int w, int h,
             int bit = flip_x ? tx : (7 - tx);
             uint8 ci = ((bp0 >> bit) & 1) | (((bp1 >> bit) & 1) << 1);
             if (ci == 0) continue; // transparent
-            uint32 color = SnesBgr555ToArgb(g_ppu->cgram[(pal_base + ci) & 0xFF]);
+            uint32 color;
+            if (force_rgb >= 0) {
+                if (ci == 1)
+                    color = 0xFF000000u; // SMW Layer 3 dark outline/shadow
+                else
+                    color = 0xFF000000u | static_cast<uint32>(force_rgb);
+            } else {
+                color = SnesBgr555ToArgb(g_ppu->cgram[(pal_base + ci) & 0xFF]);
+            }
             int px0 = x + tx * scale;
             int py0 = y + ty * scale;
             for (int sy = 0; sy < scale; ++sy) {
@@ -512,7 +522,7 @@ inline void DrawSmwTileARGB(uint8* dst, int pitch, int w, int h,
 // Draw text using genuine SMW Layer 3 8x8 font tiles from live PPU VRAM & CGRAM.
 inline void DrawSmwTextARGB(uint8* dst, int pitch, int w, int h,
                             const char* text, int x, int y,
-                            int palette = 6, int scale = 1) {
+                            int palette = 6, int scale = 1, int32 force_rgb = -1) {
     if (!dst || !text || !g_ppu) return;
     if (scale < 1) scale = 1;
     int cx = x;
@@ -525,7 +535,7 @@ inline void DrawSmwTextARGB(uint8* dst, int pitch, int w, int h,
         }
         int tile_id = AsciiToSmwTile(*p);
         if (tile_id >= 0) {
-            DrawSmwTileARGB(dst, pitch, w, h, tile_id, cx, cy, palette, false, false, scale);
+            DrawSmwTileARGB(dst, pitch, w, h, tile_id, cx, cy, palette, false, false, scale, force_rgb);
         }
         cx += 8 * scale;
     }

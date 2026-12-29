@@ -227,8 +227,10 @@ namespace {
         int y = static_cast<int>(luaL_checkinteger(L, 3)) * scale_base;
         int palette = static_cast<int>(luaL_optinteger(L, 4, 6));
         int text_scale = std::max(1, static_cast<int>(luaL_optinteger(L, 5, 1))) * scale_base;
+        int32 force_rgb = -1;
+        if (lua_isinteger(L, 6)) force_rgb = static_cast<int32>(lua_tointeger(L, 6)) & 0xFFFFFF;
         LuaConstants::DrawSmwTextARGB(dst, eng.ScenePitch(), eng.SceneWidth(), eng.SceneHeight(),
-                                      text, x, y, palette, text_scale);
+                                      text, x, y, palette, text_scale, force_rgb);
         return 0;
     }
 
@@ -244,8 +246,10 @@ namespace {
         bool flip_x = lua_toboolean(L, 5) != 0;
         bool flip_y = lua_toboolean(L, 6) != 0;
         int tile_scale = std::max(1, static_cast<int>(luaL_optinteger(L, 7, 1))) * scale_base;
+        int32 force_rgb = -1;
+        if (lua_isinteger(L, 8)) force_rgb = static_cast<int32>(lua_tointeger(L, 8)) & 0xFFFFFF;
         LuaConstants::DrawSmwTileARGB(dst, eng.ScenePitch(), eng.SceneWidth(), eng.SceneHeight(),
-                                      tile_id, x, y, palette, flip_x, flip_y, tile_scale);
+                                      tile_id, x, y, palette, flip_x, flip_y, tile_scale, force_rgb);
         return 0;
     }
 
@@ -303,6 +307,11 @@ namespace {
         return 1;
     }
 
+    int Lua_ModsIsReloading(lua_State* L) {
+        lua_pushboolean(L, ModLoader::IsReloading() ? 1 : 0);
+        return 1;
+    }
+
     int Lua_MenuGetCursor(lua_State* L) {
         lua_pushinteger(L, misc.blinking_cursor_pos());
         return 1;
@@ -310,6 +319,16 @@ namespace {
 
     int Lua_MenuGetCursorFrame(lua_State* L) {
         lua_pushinteger(L, counters.blinking_cursor_frame());
+        return 1;
+    }
+
+    int Lua_MenuSetSubmenuActive(lua_State* L) {
+        LuaScriptEngine::Instance().SetSubmenuActive(lua_toboolean(L, 1) != 0);
+        return 0;
+    }
+
+    int Lua_MenuIsSubmenuActive(lua_State* L) {
+        lua_pushboolean(L, LuaScriptEngine::Instance().IsSubmenuActive() ? 1 : 0);
         return 1;
     }
 
@@ -1362,10 +1381,11 @@ void LuaScriptEngine::RegisterApi() {
     lua_setfield(L_, -2, "scene");
 
     static const luaL_Reg kModFuncs[] = {
-        { "list",        Lua_ModsList },
-        { "is_enabled",  Lua_ModsIsEnabled },
-        { "set_enabled", Lua_ModsSetEnabled },
-        { "reload",      Lua_ModsReload },
+        { "list",         Lua_ModsList },
+        { "is_enabled",   Lua_ModsIsEnabled },
+        { "set_enabled",  Lua_ModsSetEnabled },
+        { "reload",       Lua_ModsReload },
+        { "is_reloading", Lua_ModsIsReloading },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
@@ -1373,8 +1393,10 @@ void LuaScriptEngine::RegisterApi() {
     lua_setfield(L_, -2, "mods");
 
     static const luaL_Reg kMenuFuncs[] = {
-        { "get_cursor",       Lua_MenuGetCursor },
-        { "get_cursor_frame", Lua_MenuGetCursorFrame },
+        { "get_cursor",        Lua_MenuGetCursor },
+        { "get_cursor_frame",  Lua_MenuGetCursorFrame },
+        { "set_submenu_active", Lua_MenuSetSubmenuActive },
+        { "is_submenu_active",  Lua_MenuIsSubmenuActive },
         { nullptr, nullptr }
     };
     lua_newtable(L_);

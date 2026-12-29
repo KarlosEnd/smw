@@ -52,6 +52,8 @@ public:
 
     // Clear loaded mod list, reset script engine, and re-run LoadAll.
     static size_t ReloadAll(const std::string& mods_root = "mods");
+    // True only while ReloadAll() is executing mod scripts (false on initial boot).
+    static bool IsReloading();
 
     // Central enable/disable list persisted in <mods_root>/mods_config.json.
     static const std::string& GetModsRoot();

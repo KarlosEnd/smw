@@ -1796,6 +1796,19 @@ void GameMode08_FileSelect() {  // 009cd1
 
   FileSelectColorMath(g_lunar_magic ? palettes.background_color() : 0x7393, 0x20);
   CheckWhichControllersArePluggedIn();
+
+  // When a Lua submenu (e.g. MODS) is open inside File Select, keep the original
+  // background, music, and color math running, hide Layer 3 main-menu text,
+  // and delegate input handling to the submenu.
+  if (LuaScriptEngine::Instance().IsSubmenuActive()) {
+    mirror.main_screen_layers() &= ~0x04; // Hide BG3 (main menu text)
+    ++counters.blinking_cursor_frame();
+    LuaScriptEngine::Instance().EmitEvent("mods_menu_update");
+    return;
+  } else {
+    mirror.main_screen_layers() |= 0x04; // Restore BG3 (main menu text)
+  }
+
   if ((v0 = HandleMenuCursor_Main_ReturnsTwice(2)) == 0xff)
     return;
 

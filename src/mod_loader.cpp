@@ -18,6 +18,7 @@ namespace {
     std::vector<ModManifest> g_all_mods;
     std::set<std::string> g_enabled_ids;
     bool g_config_loaded = false;
+    bool g_is_reloading = false;
     std::string g_last_mods_root = "mods";
 
     size_t FindKeyColon(const std::string& json, const char* key) {
@@ -314,13 +315,20 @@ size_t ModLoader::LoadAll(const std::string& mods_root) {
     return g_loaded_mods.size();
 }
 
+bool ModLoader::IsReloading() {
+    return g_is_reloading;
+}
+
 size_t ModLoader::ReloadAll(const std::string& mods_root) {
     const std::string& root = mods_root.empty() ? g_last_mods_root : mods_root;
+    g_is_reloading = true;
     if (g_script_engine)
         g_script_engine->Reset();
     SdlAudioBackend::Instance().Clear();
     HybridRenderBackend::Instance().ClearTextures();
-    return LoadAll(root);
+    size_t loaded = LoadAll(root);
+    g_is_reloading = false;
+    return loaded;
 }
 
 const std::vector<ModManifest>& ModLoader::GetLoadedMods() {

@@ -71,6 +71,10 @@ public:
     bool HasEvent(const char* event_name) const;
     void EmitEvent(const char* event_name);
 
+    // Submenu extension flag for native File Select (hides BG3 text while keeping BG intact).
+    bool IsSubmenuActive() const { return submenu_active_; }
+    void SetSubmenuActive(bool active) { submenu_active_ = active; }
+
     static LuaScriptEngine& Instance();
 
 private:
@@ -102,4 +106,5 @@ private:
     int mouse_y_ = 0;
     uint32 mouse_buttons_ = 0;
     bool reload_pending_ = false;
+    bool submenu_active_ = false;
 };

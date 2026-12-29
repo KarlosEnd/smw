@@ -22,7 +22,7 @@ local sound_played = false
 local has_logo = smw.gfx.has_texture(LOGO_ID) or smw.gfx.load_png(LOGO_ID, "gfx/logo.png")
 local has_sound = smw.audio.load_sfx(SFX_CH, SFX_ID, "audio/intro.wav")
 
-if has_logo or has_sound then
+if (has_logo or has_sound) and not smw.mods.is_reloading() then
     smw.log(string.format("Intro mod activo (logo=%s, audio=%s). Pulsa cualquier boton para saltar.",
         tostring(has_logo), tostring(has_sound)))
     smw.scene.start("intro_demo")
