@@ -30,6 +30,9 @@ end
 
 -- Actualización por frame de la escena personalizada.
 smw.on("scene_update", function(inputs)
+    if smw.scene.get_name() ~= "intro_demo" then
+        return
+    end
     if not sound_played and has_sound then
         sound_played = true
         smw.audio.play_sfx(SFX_CH, SFX_ID)
@@ -48,6 +51,9 @@ end)
 
 -- Dibujado de la escena personalizada (coords lógicas 256x224; el motor escala automáticamente).
 smw.on("scene_render", function(w, h)
+    if smw.scene.get_name() ~= "intro_demo" then
+        return
+    end
     -- Fondo degradado azul oscuro
     smw.scene.gradient(8, 12, 28, 18, 28, 56)
 

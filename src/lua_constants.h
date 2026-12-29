@@ -1,6 +1,8 @@
 #pragma once
 
 #include "entity.h"
+#include "common_rtl.h"
+#include "snes/ppu.h"
 #include "types.h"
 #include <algorithm>
 #include <cctype>
@@ -438,6 +440,94 @@ inline void DrawTextARGB(uint8* dst, int pitch, int w, int h,
             }
         }
         cx += 6 * scale;
+    }
+}
+
+// Convert ASCII character to SMW Layer 3 (8x8 2bpp) font tile index.
+inline int AsciiToSmwTile(char c) {
+    if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'Z') return 0x0A + (c - 'A');
+    switch (c) {
+        case '.': return 0x24;
+        case ',': return 0x25;
+        case '*': return 0x26;
+        case '-': return 0x27;
+        case '!': return 0x28;
+        case '?': return 0x29;
+        case '>': return 0x2E; // SMW menu cursor tile
+        case ':': return 0x78;
+        case '/': return 0x27;
+        case '_': return 0x27;
+        case '(': return 0x24;
+        case ')': return 0x24;
+        case '[': return 0x24;
+        case ']': return 0x24;
+        case ' ': return -1;
+        default:  return -1;
+    }
+}
+
+inline uint32 SnesBgr555ToArgb(uint16 bgr) {
+    uint32 r = (bgr & 0x1F) * 255 / 31;
+    uint32 g = ((bgr >> 5) & 0x1F) * 255 / 31;
+    uint32 b = ((bgr >> 10) & 0x1F) * 255 / 31;
+    return 0xFF000000u | (r << 16) | (g << 8) | b;
+}
+
+// Draw a genuine SMW Layer 3 (2bpp 8x8) tile directly from live PPU VRAM & CGRAM.
+inline void DrawSmwTileARGB(uint8* dst, int pitch, int w, int h,
+                            int tile_id, int x, int y,
+                            int palette = 6, bool flip_x = false, bool flip_y = false,
+                            int scale = 1) {
+    if (!dst || !g_ppu || tile_id < 0 || tile_id >= 0x100) return;
+    if (scale < 1) scale = 1;
+    uint16 tile_base = ((g_ppu->bgTileAdr >> 8) & 0x0F) * 0x1000;
+    uint32 pal_base = static_cast<uint32>(palette & 7) * 4;
+    for (int ty = 0; ty < 8; ++ty) {
+        int src_y = flip_y ? (7 - ty) : ty;
+        uint16 row_word = g_ppu->vram[(tile_base + tile_id * 8 + src_y) & 0x7FFF];
+        uint8 bp0 = static_cast<uint8>(row_word & 0xFF);
+        uint8 bp1 = static_cast<uint8>((row_word >> 8) & 0xFF);
+        for (int tx = 0; tx < 8; ++tx) {
+            int bit = flip_x ? tx : (7 - tx);
+            uint8 ci = ((bp0 >> bit) & 1) | (((bp1 >> bit) & 1) << 1);
+            if (ci == 0) continue; // transparent
+            uint32 color = SnesBgr555ToArgb(g_ppu->cgram[(pal_base + ci) & 0xFF]);
+            int px0 = x + tx * scale;
+            int py0 = y + ty * scale;
+            for (int sy = 0; sy < scale; ++sy) {
+                int py = py0 + sy;
+                if (py < 0 || py >= h) continue;
+                uint32* row = reinterpret_cast<uint32*>(dst + py * pitch);
+                for (int sx = 0; sx < scale; ++sx) {
+                    int px = px0 + sx;
+                    if (px >= 0 && px < w) row[px] = color;
+                }
+            }
+        }
+    }
+}
+
+// Draw text using genuine SMW Layer 3 8x8 font tiles from live PPU VRAM & CGRAM.
+inline void DrawSmwTextARGB(uint8* dst, int pitch, int w, int h,
+                            const char* text, int x, int y,
+                            int palette = 6, int scale = 1) {
+    if (!dst || !text || !g_ppu) return;
+    if (scale < 1) scale = 1;
+    int cx = x;
+    int cy = y;
+    for (const char* p = text; *p; ++p) {
+        if (*p == '\n') {
+            cx = x;
+            cy += 8 * scale;
+            continue;
+        }
+        int tile_id = AsciiToSmwTile(*p);
+        if (tile_id >= 0) {
+            DrawSmwTileARGB(dst, pitch, w, h, tile_id, cx, cy, palette, false, false, scale);
+        }
+        cx += 8 * scale;
     }
 }
 

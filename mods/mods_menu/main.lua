@@ -1,19 +1,21 @@
 -- ============================================================================
 -- Mod: Menu de Mods integrado en el Menu Principal (File Select)
--- Se agrega la opcion "MODS" debajo de "ERASE DATA" y usa exactamente los
--- mismos controles del menu principal de Super Mario World:
---   ARRIBA / ABAJO / SELECT -> mover cursor
---   A / B / START           -> entrar / activar o desactivar mod
---   L / R                   -> recargar mods desde mods/mods_config.json
---   SELECT (en sub-menu)    -> volver al menu principal
+-- Usa los tiles 8x8 originales de Capa 3 de Super Mario World (VRAM + CGRAM)
+-- y exactamente los mismos controles del menu principal:
+--   ARRIBA / ABAJO -> mover cursor
+--   A / B / START  -> entrar / activar o desactivar mod
+--   L / R          -> recargar mods desde mods/mods_config.json
+--   SELECT / X / Y -> volver al menu principal
 -- ============================================================================
+
+local SCENE_NAME = "mods_menu"
+local CURSOR_TILE = 0x2E -- Flecha amarilla original del menu de SMW
 
 local menu_open = false
 local mods = {}
 local selected = 1
 local prev_inputs = 0
 local dirty = false
-local status_msg = ""
 
 local BTN = smw.buttons
 local GM = smw.game_mode
@@ -41,10 +43,8 @@ local function toggle_selected()
     dirty = true
     if new_state then
         smw.audio.play_sfx("menu_confirm")
-        status_msg = "ON: " .. m.id
     else
         smw.audio.play_sfx("menu_back")
-        status_msg = "OFF: " .. m.id
     end
 end
 
@@ -52,11 +52,9 @@ local function open_menu()
     refresh_mods()
     menu_open = true
     dirty = false
-    status_msg = "A/B/START: TOGGLE"
-    local inp = smw.input.get()
-    -- Evita que el boton que abrio el menu alterne el primer mod al instante.
+    -- Ignora los botones que ya estaban presionados al abrir el menu.
     prev_inputs = 0x0FFF
-    smw.scene.start("mods_menu")
+    smw.scene.start(SCENE_NAME)
 end
 
 local function close_menu(do_reload)
@@ -69,34 +67,31 @@ local function close_menu(do_reload)
     end
 end
 
--- Hook nativo desde GameMode08_FileSelect cuando el usuario elige la opcion 4 ("MODS")
+-- Hook nativo desde GameMode08_FileSelect cuando se selecciona la 5a opcion ("MODS")
 smw.on("mods_menu_open", function()
     open_menu()
 end)
 
--- Dibuja la opcion "MODS" integrada en el menu principal (File Select)
+-- Dibuja "MODS" y el cursor original 0x2E en File Select (col 8-10, fila 23 -> x=64/80, y=184)
 smw.on("overlay_render", function(w, h)
     if menu_open or not is_on_file_select() then
         return
     end
-    local x = 80
-    local y = 184
-    -- Sombra sutil estilo texto del menu de SMW
-    smw.scene.text("MODS", x + 1, y + 1, 20, 20, 32, 1)
-    smw.scene.text("MODS", x, y, 248, 248, 248, 1)
+    smw.scene.smw_text("MODS", 80, 184, 6, 1)
 
-    -- Si el cursor del menu principal esta en la opcion 4 ("MODS"), resaltarlo
     if smw.menu.get_cursor() == 4 then
         local frame = smw.menu.get_cursor_frame()
         if ((frame ~ 0x1F) & 0x18) ~= 0 then
-            smw.scene.text(">", 64, y, 248, 216, 48, 1)
+            smw.scene.smw_tile(CURSOR_TILE, 64, 184, 7, false, false, 1)
         end
     end
 end)
 
--- Navegacion dentro del submenu de mods (usa los mismos controles de SMW)
+-- Navegacion dentro del submenu (usa los mismos controles de SMW)
 smw.on("scene_update", function(inputs)
-    if not menu_open then return end
+    if not menu_open or smw.scene.get_name() ~= SCENE_NAME then
+        return
+    end
 
     if pressed(inputs, BTN.up) then
         if #mods > 0 then
@@ -121,60 +116,56 @@ smw.on("scene_update", function(inputs)
     prev_inputs = inputs
 end)
 
--- Renderizado del submenu de mods (256x224 coords logicas)
+-- Renderizado del submenu usando la misma estetica y fuente 8x8 de File Select
 smw.on("scene_render", function(w, h)
-    if not menu_open then return end
+    if not menu_open or smw.scene.get_name() ~= SCENE_NAME then
+        return
+    end
 
-    smw.scene.gradient(10, 14, 34, 24, 34, 68)
+    -- Mismo fondo oscuro azulado del File Select / Erase Data
+    smw.scene.clear(8, 16, 48)
 
-    -- Encabezado
-    smw.scene.rect(0, 0, w, 26, 18, 24, 52, 255)
-    smw.scene.rect(0, 26, w, 2, 255, 210, 70, 255)
-    smw.scene.text("MODS", 12, 9, 255, 230, 110, 1)
-    smw.scene.text(string.format("%d MODS", #mods), w - 52, 9, 170, 200, 255, 1)
+    -- Marco interior sutil estilo pantalla de SMW
+    smw.scene.rect(16, 20, w - 32, h - 40, 0, 0, 0, 210)
+    smw.scene.rect(16, 20, w - 32, 2, 248, 216, 56, 255)
+    smw.scene.rect(16, h - 22, w - 32, 2, 248, 216, 56, 255)
+    smw.scene.rect(16, 20, 2, h - 40, 248, 216, 56, 255)
+    smw.scene.rect(w - 18, 20, 2, h - 40, 248, 216, 56, 255)
 
-    -- Lista de mods
-    local start_y = 38
-    local row_h = 18
+    -- Titulo centrado con fuente original SMW Capa 3
+    smw.scene.smw_text("MODS", 112, 32, 6, 1)
+
+    -- Lista de mods con espaciado de 16px (igual que MARIO A / B / C / ERASE DATA)
+    local start_y = 64
+    local row_h = 16
     for i = 1, #mods do
         local m = mods[i]
         local ry = start_y + (i - 1) * row_h
-        if ry + row_h > h - 42 then break end
+        if ry > h - 64 then break end
 
-        local is_sel = (i == selected)
-        if is_sel then
-            smw.scene.rect(8, ry, w - 16, row_h - 2, 54, 78, 138, 255)
-            smw.scene.rect(8, ry, 3, row_h - 2, 255, 220, 80, 255)
-        else
-            smw.scene.rect(8, ry, w - 16, row_h - 2, 20, 28, 56, 200)
+        if i == selected then
+            local frame = smw.get_frame()
+            if ((frame ~ 0x1F) & 0x18) ~= 0 then
+                smw.scene.smw_tile(CURSOR_TILE, 28, ry, 7, false, false, 1)
+            end
         end
 
-        local badge = m.enabled and "[ON]" or "[OFF]"
-        local br, bg, bb = 110, 240, 140
-        if not m.enabled then br, bg, bb = 240, 110, 110 end
+        local label = string.upper(m.id)
+        if #label > 16 then label = string.sub(label, 1, 16) end
+        -- Reemplaza guion bajo por espacio para legibilidad en la fuente SMW
+        label = string.gsub(label, "_", " ")
+        smw.scene.smw_text(label, 44, ry, 6, 1)
 
-        local label = m.id
-        if #label > 22 then label = string.sub(label, 1, 22) end
-        smw.scene.text(label, 16, ry + 5, 240, 245, 255, 1)
-        smw.scene.text(badge, w - 46, ry + 5, br, bg, bb, 1)
+        local status = m.enabled and "ON" or "OFF"
+        local pal = m.enabled and 6 or 7
+        smw.scene.smw_text(status, w - 52, ry, pal, 1)
     end
 
     if #mods == 0 then
-        smw.scene.text("NO MODS FOUND", 78, 100, 200, 200, 220, 1)
+        smw.scene.smw_text("NO MODS", 100, 96, 6, 1)
     end
 
-    -- Detalle del mod seleccionado
-    local cur = mods[selected]
-    if cur then
-        smw.scene.rect(8, h - 42, w - 16, 14, 14, 20, 42, 230)
-        local info = string.format("V%s  PRIO:%d", cur.version or "1.0", cur.priority or 0)
-        smw.scene.text(info, 14, h - 38, 185, 205, 245, 1)
-        smw.scene.text(status_msg, w - 118, h - 38, 255, 230, 140, 1)
-    end
-
-    -- Barra de controles
-    smw.scene.rect(12, h - 24, 110, 16, 40, 100, 62, 255)
-    smw.scene.text("[R] RECARGAR", 26, h - 19, 220, 255, 225, 1)
-    smw.scene.rect(134, h - 24, 110, 16, 70, 56, 98, 255)
-    smw.scene.text("[SEL] VOLVER", 150, h - 19, 240, 230, 255, 1)
+    -- Pie con controles usando fuente original SMW
+    smw.scene.smw_text("R RELOAD", 28, h - 40, 6, 1)
+    smw.scene.smw_text("SEL BACK", w - 92, h - 40, 6, 1)
 end)

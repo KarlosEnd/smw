@@ -36,6 +36,7 @@ public:
 
     // Custom mod scene hooks called by main.cpp when IsSceneActive() is true.
     bool IsSceneActive() const { return scene_active_; }
+    const std::string& SceneName() const { return scene_name_; }
     void StartScene(const std::string& name);
     void StopScene();
     void UpdateScene(uint32 inputs);

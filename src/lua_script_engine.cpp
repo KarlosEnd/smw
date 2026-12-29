@@ -113,6 +113,11 @@ namespace {
         return 1;
     }
 
+    int Lua_SceneGetName(lua_State* L) {
+        lua_pushstring(L, LuaScriptEngine::Instance().SceneName().c_str());
+        return 1;
+    }
+
     int Lua_SceneClear(lua_State* L) {
         auto& eng = LuaScriptEngine::Instance();
         uint8* dst = eng.ScenePixels();
@@ -209,6 +214,38 @@ namespace {
         int text_scale = std::max(1, static_cast<int>(luaL_optinteger(L, 7, 1))) * scale_base;
         LuaConstants::DrawTextARGB(dst, eng.ScenePitch(), eng.SceneWidth(), eng.SceneHeight(),
                                    text, x, y, r, g, b, text_scale);
+        return 0;
+    }
+
+    int Lua_SceneSmwText(lua_State* L) {
+        auto& eng = LuaScriptEngine::Instance();
+        uint8* dst = eng.ScenePixels();
+        if (!dst) return 0;
+        const char* text = luaL_checkstring(L, 1);
+        int scale_base = std::max(1, eng.SceneScale());
+        int x = static_cast<int>(luaL_checkinteger(L, 2)) * scale_base;
+        int y = static_cast<int>(luaL_checkinteger(L, 3)) * scale_base;
+        int palette = static_cast<int>(luaL_optinteger(L, 4, 6));
+        int text_scale = std::max(1, static_cast<int>(luaL_optinteger(L, 5, 1))) * scale_base;
+        LuaConstants::DrawSmwTextARGB(dst, eng.ScenePitch(), eng.SceneWidth(), eng.SceneHeight(),
+                                      text, x, y, palette, text_scale);
+        return 0;
+    }
+
+    int Lua_SceneSmwTile(lua_State* L) {
+        auto& eng = LuaScriptEngine::Instance();
+        uint8* dst = eng.ScenePixels();
+        if (!dst) return 0;
+        int tile_id = static_cast<int>(luaL_checkinteger(L, 1));
+        int scale_base = std::max(1, eng.SceneScale());
+        int x = static_cast<int>(luaL_checkinteger(L, 2)) * scale_base;
+        int y = static_cast<int>(luaL_checkinteger(L, 3)) * scale_base;
+        int palette = static_cast<int>(luaL_optinteger(L, 4, 7));
+        bool flip_x = lua_toboolean(L, 5) != 0;
+        bool flip_y = lua_toboolean(L, 6) != 0;
+        int tile_scale = std::max(1, static_cast<int>(luaL_optinteger(L, 7, 1))) * scale_base;
+        LuaConstants::DrawSmwTileARGB(dst, eng.ScenePitch(), eng.SceneWidth(), eng.SceneHeight(),
+                                      tile_id, x, y, palette, flip_x, flip_y, tile_scale);
         return 0;
     }
 
@@ -1294,11 +1331,14 @@ void LuaScriptEngine::RegisterApi() {
         { "start",      Lua_SceneStart },
         { "stop",       Lua_SceneStop },
         { "is_active",  Lua_SceneIsActive },
+        { "get_name",   Lua_SceneGetName },
         { "clear",      Lua_SceneClear },
         { "gradient",   Lua_SceneGradient },
         { "draw_image", Lua_SceneDrawImage },
         { "rect",       Lua_SceneRect },
         { "text",       Lua_SceneText },
+        { "smw_text",   Lua_SceneSmwText },
+        { "smw_tile",   Lua_SceneSmwTile },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
