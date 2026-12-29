@@ -1,0 +1,8 @@
+{
+  "id": "mods_menu",
+  "name": "Title Screen Mods Menu",
+  "version": "1.0.0",
+  "author": "SMW PC Port",
+  "priority": 100,
+  "script": "main.lua"
+}

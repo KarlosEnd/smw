@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <sstream>
 
 namespace fs = std::filesystem;
@@ -14,6 +15,10 @@ namespace fs = std::filesystem;
 namespace {
     IScriptEngine* g_script_engine = nullptr;
     std::vector<ModManifest> g_loaded_mods;
+    std::vector<ModManifest> g_all_mods;
+    std::set<std::string> g_enabled_ids;
+    bool g_config_loaded = false;
+    std::string g_last_mods_root = "mods";
 
     size_t FindKeyColon(const std::string& json, const char* key) {
         std::string needle = std::string("\"") + key + "\"";
@@ -57,18 +62,36 @@ namespace {
         return true;
     }
 
-    bool ExtractBool(const std::string& json, const char* key, bool& out) {
+    bool ExtractStringArray(const std::string& json, const char* key, std::set<std::string>& out) {
         size_t pos = FindKeyColon(json, key);
-        if (pos == std::string::npos) return false;
-        if (json.compare(pos, 4, "true") == 0) {
-            out = true;
-            return true;
+        if (pos == std::string::npos || pos >= json.size() || json[pos] != '[')
+            return false;
+        out.clear();
+        ++pos;
+        while (pos < json.size()) {
+            while (pos < json.size() &&
+                   (json[pos] == ' ' || json[pos] == '\t' || json[pos] == '\r' || json[pos] == '\n' || json[pos] == ',')) {
+                ++pos;
+            }
+            if (pos >= json.size() || json[pos] == ']')
+                break;
+            if (json[pos] != '"')
+                break;
+            ++pos;
+            std::string item;
+            while (pos < json.size() && json[pos] != '"') {
+                if (json[pos] == '\\' && pos + 1 < json.size()) {
+                    ++pos;
+                }
+                item.push_back(json[pos++]);
+            }
+            if (pos < json.size() && json[pos] == '"') {
+                ++pos;
+                if (!item.empty())
+                    out.insert(std::move(item));
+            }
         }
-        if (json.compare(pos, 5, "false") == 0) {
-            out = false;
-            return true;
-        }
-        return false;
+        return true;
     }
 
     std::string ReadTextFile(const fs::path& path) {
@@ -77,6 +100,23 @@ namespace {
         std::ostringstream oss;
         oss << f.rdbuf();
         return oss.str();
+    }
+
+    bool LoadConfigInternal(const std::string& mods_root) {
+        g_last_mods_root = mods_root;
+        fs::path cfg_path = fs::path(mods_root) / "mods_config.json";
+        std::error_code ec;
+        if (!fs::exists(cfg_path, ec) || !fs::is_regular_file(cfg_path, ec)) {
+            g_config_loaded = false;
+            return false;
+        }
+        std::string json = ReadTextFile(cfg_path);
+        if (!ExtractStringArray(json, "enabled", g_enabled_ids)) {
+            g_config_loaded = false;
+            return false;
+        }
+        g_config_loaded = true;
+        return true;
     }
 }
 
@@ -97,7 +137,8 @@ bool ModLoader::ParseManifestJson(const std::string& json, ModManifest& out) {
     ExtractString(json, "author", out.author);
     ExtractString(json, "script", out.script);
     ExtractInt(json, "priority", out.priority);
-    ExtractBool(json, "enabled", out.enabled);
+    // Note: "enabled" is intentionally NOT read from mod.json anymore;
+    // it lives centrally in mods/mods_config.json.
     return true;
 }
 
@@ -106,27 +147,19 @@ bool ModLoader::DirectoryExists(const std::string& path) {
     return fs::exists(path, ec) && fs::is_directory(path, ec);
 }
 
-size_t ModLoader::LoadAll(const std::string& mods_root) {
-    g_loaded_mods.clear();
-
+std::vector<ModManifest> ModLoader::DiscoverAll(const std::string& mods_root) {
+    std::vector<ModManifest> discovered;
     std::error_code ec;
     if (!fs::exists(mods_root, ec) || !fs::is_directory(mods_root, ec))
-        return 0;
+        return discovered;
 
-    // Load loose top-level overrides (mods/audio/, mods/gfx/, mods/sprites/) first with lowest priority.
-    size_t loose_audio = SdlAudioBackend::Instance().LoadOverridesFromAudioDir((fs::path(mods_root) / "audio").string());
-    size_t loose_gfx = HybridRenderBackend::Instance().LoadTexturesFromGfxDir((fs::path(mods_root) / "gfx").string());
-    loose_gfx += HybridRenderBackend::Instance().LoadTexturesFromSpritesDir((fs::path(mods_root) / "sprites").string());
-    if (loose_audio > 0 || loose_gfx > 0) {
-        printf("[ModLoader] Loaded loose overrides (%zu audio, %zu gfx)\n", loose_audio, loose_gfx);
-    }
+    bool has_cfg = LoadConfigInternal(mods_root);
 
-    std::vector<ModManifest> discovered;
     for (const auto& entry : fs::directory_iterator(mods_root, ec)) {
         if (!entry.is_directory(ec))
             continue;
         std::string folder = entry.path().filename().string();
-        if (folder == "audio" || folder == "gfx")
+        if (folder == "audio" || folder == "gfx" || folder == "sprites")
             continue;
 
         ModManifest manifest;
@@ -156,10 +189,84 @@ size_t ModLoader::LoadAll(const std::string& mods_root) {
                          return a.id < b.id;
                      });
 
+    if (!has_cfg) {
+        // First run without mods_config.json: enable all discovered mods and persist.
+        g_enabled_ids.clear();
+        for (const auto& m : discovered)
+            g_enabled_ids.insert(m.id);
+        g_config_loaded = true;
+        SaveConfig(mods_root);
+    }
+
+    for (auto& m : discovered) {
+        m.enabled = (g_enabled_ids.find(m.id) != g_enabled_ids.end());
+    }
+
+    return discovered;
+}
+
+bool ModLoader::SaveConfig(const std::string& mods_root) {
+    fs::path cfg_path = fs::path(mods_root) / "mods_config.json";
+    std::ofstream f(cfg_path, std::ios::trunc);
+    if (!f) {
+        printf("[ModLoader] Error: failed to write '%s'\n", cfg_path.string().c_str());
+        return false;
+    }
+    f << "{\n  \"enabled\": [";
+    bool first = true;
+    for (const auto& id : g_enabled_ids) {
+        if (!first) f << ",";
+        f << "\n    \"" << id << "\"";
+        first = false;
+    }
+    if (!first) f << "\n  ";
+    f << "]\n}\n";
+    return true;
+}
+
+bool ModLoader::IsModEnabled(const std::string& id) {
+    if (!g_config_loaded)
+        LoadConfigInternal(g_last_mods_root);
+    return g_enabled_ids.find(id) != g_enabled_ids.end();
+}
+
+bool ModLoader::SetModEnabled(const std::string& id, bool enabled, const std::string& mods_root) {
+    if (!g_config_loaded)
+        LoadConfigInternal(mods_root);
+    if (enabled)
+        g_enabled_ids.insert(id);
+    else
+        g_enabled_ids.erase(id);
+    for (auto& m : g_all_mods) {
+        if (m.id == id)
+            m.enabled = enabled;
+    }
+    return SaveConfig(mods_root);
+}
+
+size_t ModLoader::LoadAll(const std::string& mods_root) {
+    g_loaded_mods.clear();
+    g_all_mods.clear();
+
+    std::error_code ec;
+    if (!fs::exists(mods_root, ec) || !fs::is_directory(mods_root, ec))
+        return 0;
+
+    // Load loose top-level overrides (mods/audio/, mods/gfx/, mods/sprites/) first with lowest priority.
+    size_t loose_audio = SdlAudioBackend::Instance().LoadOverridesFromAudioDir((fs::path(mods_root) / "audio").string());
+    size_t loose_gfx = HybridRenderBackend::Instance().LoadTexturesFromGfxDir((fs::path(mods_root) / "gfx").string());
+    loose_gfx += HybridRenderBackend::Instance().LoadTexturesFromSpritesDir((fs::path(mods_root) / "sprites").string());
+    if (loose_audio > 0 || loose_gfx > 0) {
+        printf("[ModLoader] Loaded loose overrides (%zu audio, %zu gfx)\n", loose_audio, loose_gfx);
+    }
+
+    g_all_mods = DiscoverAll(mods_root);
+
     int next_layer = HybridRenderBackend::Instance().CurrentLayerIndex();
     if (next_layer <= 0) next_layer = 1;
 
-    for (auto& m : discovered) {
+    for (auto& m : g_all_mods) {
+        m.loaded = false;
         if (!m.enabled) {
             printf("[ModLoader] Skipping disabled mod '%s'\n", m.id.c_str());
             continue;
@@ -190,9 +297,10 @@ size_t ModLoader::LoadAll(const std::string& mods_root) {
             }
         }
 
+        m.loaded = true;
         printf("[ModLoader] Loaded mod '%s' v%s (priority=%d, %zu audio, %zu gfx)\n",
                m.name.c_str(), m.version.c_str(), m.priority, wavs, pngs);
-        g_loaded_mods.push_back(std::move(m));
+        g_loaded_mods.push_back(m);
     }
 
     return g_loaded_mods.size();
@@ -208,6 +316,10 @@ size_t ModLoader::ReloadAll(const std::string& mods_root) {
 
 const std::vector<ModManifest>& ModLoader::GetLoadedMods() {
     return g_loaded_mods;
+}
+
+const std::vector<ModManifest>& ModLoader::GetAllMods() {
+    return g_all_mods;
 }
 
 bool ModLoader::IsModLoaded(const std::string& id) {

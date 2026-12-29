@@ -5,6 +5,7 @@
 #include "types.h"
 
 // Metadata loaded from "mods/<mod_folder>/mod.json".
+// Enabled/disabled state is stored centrally in "mods/mods_config.json".
 struct ModManifest {
     std::string id;
     std::string name;
@@ -14,11 +15,11 @@ struct ModManifest {
     std::string script; // Optional entry script relative to directory (e.g. "main.lua")
     int priority = 0;   // Higher priority loads later and overrides lower priority assets
     bool enabled = true;
+    bool loaded = false;
     bool has_manifest = false;
 };
 
-// Pluggable scripting VM interface (ready for Lua / sol2 integration once
-// Lua headers/libraries are added to third_party/).
+// Pluggable scripting VM interface (implemented by LuaScriptEngine).
 class IScriptEngine {
 public:
     virtual ~IScriptEngine() = default;
@@ -31,8 +32,7 @@ public:
 //   - Audio overrides: mods/<mod>/audio/*.wav  (via SdlAudioBackend)
 //   - PNG overrides:   mods/<mod>/gfx/*.png    (via HybridRenderBackend)
 //   - Scripts:         manifest.script         (via registered IScriptEngine)
-// Folders without mod.json are still discovered with default settings so
-// asset-only mods work out of the box.
+//   - Enabled list:    mods/mods_config.json   ({ "enabled": ["id1", ...] })
 class ModLoader {
 public:
     static void SetScriptEngine(IScriptEngine* engine);
@@ -44,12 +44,21 @@ public:
     // Returns true if the given path exists and is a directory.
     static bool DirectoryExists(const std::string& path);
 
+    // Discover all mods (enabled & disabled) using mods/mods_config.json.
+    static std::vector<ModManifest> DiscoverAll(const std::string& mods_root = "mods");
+
     // Discover and load all enabled mods under mods_root.
     static size_t LoadAll(const std::string& mods_root = "mods");
 
     // Clear loaded mod list, reset script engine, and re-run LoadAll.
     static size_t ReloadAll(const std::string& mods_root = "mods");
 
+    // Central enable/disable list persisted in mods/mods_config.json.
+    static bool IsModEnabled(const std::string& id);
+    static bool SetModEnabled(const std::string& id, bool enabled, const std::string& mods_root = "mods");
+    static bool SaveConfig(const std::string& mods_root = "mods");
+
     static const std::vector<ModManifest>& GetLoadedMods();
+    static const std::vector<ModManifest>& GetAllMods();
     static bool IsModLoaded(const std::string& id);
 };

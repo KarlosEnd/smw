@@ -40,6 +40,7 @@ public:
     void StopScene();
     void UpdateScene(uint32 inputs);
     void RenderScene(uint8* dst_pixels, int dst_pitch, int dst_w, int dst_h, int render_scale);
+    void RenderOverlay(uint8* dst_pixels, int dst_pitch, int dst_w, int dst_h, int render_scale);
 
     // Current scene render target (valid only during "scene_render" callbacks).
     uint8* ScenePixels() const { return scene_pixels_; }
@@ -60,6 +61,10 @@ public:
     int MouseX() const { return mouse_x_; }
     int MouseY() const { return mouse_y_; }
     uint32 MouseButtons() const { return mouse_buttons_; }
+
+    // Safe deferred mod reload (triggered by smw.mods.reload()).
+    void RequestReload() { reload_pending_ = true; }
+    void ProcessPendingReload();
 
     static LuaScriptEngine& Instance();
 
@@ -91,4 +96,5 @@ private:
     int mouse_x_ = 0;
     int mouse_y_ = 0;
     uint32 mouse_buttons_ = 0;
+    bool reload_pending_ = false;
 };

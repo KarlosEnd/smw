@@ -9,11 +9,16 @@
 #include "sprite.h"
 #include "timers.h"
 #include "variables.h"
+#include <unordered_map>
 
 namespace {
 std::vector<Entity *> g_dynamic_entities;
 std::vector<uint8> g_slot_persistent;
 std::vector<EntityManager::SlotHooks> g_slot_hooks;
+std::unordered_map<uint8, EntityManager::SlotHooks> g_type_hooks;
+EntityManager::SlotHooks g_global_hooks;
+std::unordered_map<std::string, EntityManager::BehaviorOverride> g_type_behavior_overrides;
+EntityManager::BehaviorOverride g_global_behavior_override;
 int32 g_next_dynamic_id = 1000;
 bool g_hooks_installed = false;
 bool g_updating = false;
@@ -101,7 +106,7 @@ void EntityManager::UpdateDynamic() {
     if (e->pending_destroy)
       continue;
 
-    const uint32 bh = e->behaviors;
+    const uint32 bh = GetEffectiveBehaviors(e);
     if (e->use_physics) {
       if (e->use_gravity || (bh & kBehavior_Gravity)) {
         e->vy += e->gravity;
@@ -190,20 +195,21 @@ void EntityManager::UpdateDynamic() {
       }
     }
 
-        // Player collision + reusable SMW behaviors (star kill, stomp, hurt)
-        Hitbox ehb = e->GetHitbox();
-        if (ehb.Intersects(player_hb)) {
-            if ((bh & kBehavior_StarKillable) && timers.star_power() != 0) {
-                AudioManager::PlaySfx1(0x13);
-                e->Destroy();
-            } else if ((bh & kBehavior_Stompable) &&
-                       static_cast<int8>(player.yspeed()) > 0 &&
-                       (player_hb.y + player_hb.h) <= (ehb.y + 10)) {
-                AudioManager::PlaySfx1(0x13);
-                player.yspeed() = static_cast<uint8>(static_cast<int8>(-0x3C)); // Classic bounce
-                if (!e->OnStomp()) {
-                    e->Destroy();
-                }
+    // Player collision + reusable SMW behaviors (star kill, stomp, hurt)
+    Hitbox ehb = e->GetHitbox();
+    if (ehb.Intersects(player_hb)) {
+      if ((bh & kBehavior_StarKillable) && timers.star_power() != 0) {
+        AudioManager::PlaySfx1(0x13);
+        e->Destroy();
+      } else if ((bh & kBehavior_Stompable) &&
+                 static_cast<int8>(player.yspeed()) > 0 &&
+                 (player_hb.y + player_hb.h) <= (ehb.y + 10)) {
+        AudioManager::PlaySfx1(0x13);
+        player.yspeed() =
+            static_cast<uint8>(static_cast<int8>(-0x3C)); // Classic bounce
+        if (!e->OnStomp()) {
+          e->Destroy();
+        }
       } else if ((bh & kBehavior_HurtsPlayer) && timers.player_hurt() == 0) {
         player.Hurt();
         e->OnPlayerCollide();
@@ -358,12 +364,36 @@ void EntityManager::SetSlotHooks(int32 slot, const SlotHooks &hooks) {
 }
 
 bool EntityManager::RunSlotUpdateHook(int32 slot) {
-  if (slot < 0 || static_cast<size_t>(slot) >= g_slot_hooks.size() ||
-      !g_slot_hooks[slot].active)
+  if (slot < 0)
     return false;
-  if (g_slot_hooks[slot].on_update)
-    g_slot_hooks[slot].on_update(slot);
-  return g_slot_hooks[slot].disable_ai;
+  bool skip = false;
+  // 1. Per-instance hook
+  if (static_cast<size_t>(slot) < g_slot_hooks.size() &&
+      g_slot_hooks[slot].active) {
+    if (g_slot_hooks[slot].on_update)
+      g_slot_hooks[slot].on_update(slot);
+    if (g_slot_hooks[slot].disable_ai)
+      skip = true;
+  }
+  // 2. Per-type hook (by vanilla sprite_id)
+  if (!g_type_hooks.empty() && static_cast<size_t>(slot) < SpritePool::Count()) {
+    uint8 sid = Sprite(slot).spriteid();
+    auto it = g_type_hooks.find(sid);
+    if (it != g_type_hooks.end() && it->second.active) {
+      if (it->second.on_update)
+        it->second.on_update(slot);
+      if (it->second.disable_ai)
+        skip = true;
+    }
+  }
+  // 3. Global hook
+  if (g_global_hooks.active) {
+    if (g_global_hooks.on_update)
+      g_global_hooks.on_update(slot);
+    if (g_global_hooks.disable_ai)
+      skip = true;
+  }
+  return skip;
 }
 
 void EntityManager::ClearSlotHooks(int32 slot) {
@@ -379,4 +409,81 @@ void EntityManager::ClearSlotHooks(int32 slot) {
 void EntityManager::ClearAllSlotHooks() {
   for (SlotHooks &h : g_slot_hooks)
     h = {};
+}
+
+void EntityManager::SetTypeHooks(uint8 sprite_id, const SlotHooks &hooks) {
+  g_type_hooks[sprite_id] = hooks;
+  g_type_hooks[sprite_id].active = true;
+}
+
+void EntityManager::ClearTypeHooks(uint8 sprite_id) {
+  g_type_hooks.erase(sprite_id);
+}
+
+void EntityManager::ClearAllTypeHooks() {
+  g_type_hooks.clear();
+}
+
+void EntityManager::SetGlobalHooks(const SlotHooks &hooks) {
+  g_global_hooks = hooks;
+  g_global_hooks.active = true;
+}
+
+void EntityManager::ClearGlobalHooks() {
+  g_global_hooks = {};
+}
+
+void EntityManager::SetTypeBehaviorOverride(const std::string &type_name,
+                                            const BehaviorOverride &ov) {
+  g_type_behavior_overrides[type_name] = ov;
+}
+
+EntityManager::BehaviorOverride
+EntityManager::GetTypeBehaviorOverride(const std::string &type_name) {
+  auto it = g_type_behavior_overrides.find(type_name);
+  if (it != g_type_behavior_overrides.end())
+    return it->second;
+  return {};
+}
+
+void EntityManager::ClearTypeBehaviorOverride(const std::string &type_name) {
+  g_type_behavior_overrides.erase(type_name);
+}
+
+void EntityManager::ClearAllTypeBehaviorOverrides() {
+  g_type_behavior_overrides.clear();
+}
+
+void EntityManager::SetGlobalBehaviorOverride(uint32 flag, int state) {
+  if (state == 1) {
+    g_global_behavior_override.force_on |= flag;
+    g_global_behavior_override.force_off &= ~flag;
+  } else if (state == 0) {
+    g_global_behavior_override.force_off |= flag;
+    g_global_behavior_override.force_on &= ~flag;
+  } else {
+    g_global_behavior_override.force_on &= ~flag;
+    g_global_behavior_override.force_off &= ~flag;
+  }
+}
+
+EntityManager::BehaviorOverride EntityManager::GetGlobalBehaviorOverride() {
+  return g_global_behavior_override;
+}
+
+void EntityManager::ClearGlobalBehaviorOverride() {
+  g_global_behavior_override = {};
+}
+
+uint32 EntityManager::GetEffectiveBehaviors(const Entity *e) {
+  if (!e)
+    return 0;
+  uint32 bh = e->behaviors;
+  auto it = g_type_behavior_overrides.find(e->type_name);
+  if (it != g_type_behavior_overrides.end()) {
+    bh = (bh | it->second.force_on) & ~it->second.force_off;
+  }
+  bh = (bh | g_global_behavior_override.force_on) &
+       ~g_global_behavior_override.force_off;
+  return bh;
 }

@@ -1,4 +1,5 @@
 #include "lua_script_engine.h"
+#include "lua_constants.h"
 #include "audio_manager.h"
 #include "entity.h"
 #include "entity_manager.h"
@@ -175,6 +176,80 @@ namespace {
         return 0;
     }
 
+    int Lua_SceneRect(lua_State* L) {
+        auto& eng = LuaScriptEngine::Instance();
+        uint8* dst = eng.ScenePixels();
+        if (!dst) return 0;
+        int scale = std::max(1, eng.SceneScale());
+        int x = static_cast<int>(luaL_checkinteger(L, 1)) * scale;
+        int y = static_cast<int>(luaL_checkinteger(L, 2)) * scale;
+        int w = static_cast<int>(luaL_checkinteger(L, 3)) * scale;
+        int h = static_cast<int>(luaL_checkinteger(L, 4)) * scale;
+        uint8 r = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 5, 0), 0, 255));
+        uint8 g = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 6, 0), 0, 255));
+        uint8 b = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 7, 0), 0, 255));
+        uint8 a = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 8, 255), 0, 255));
+        LuaConstants::DrawRectARGB(dst, eng.ScenePitch(), eng.SceneWidth(), eng.SceneHeight(),
+                                   x, y, w, h, r, g, b, a);
+        return 0;
+    }
+
+    int Lua_SceneText(lua_State* L) {
+        auto& eng = LuaScriptEngine::Instance();
+        uint8* dst = eng.ScenePixels();
+        if (!dst) return 0;
+        const char* text = luaL_checkstring(L, 1);
+        int scale_base = std::max(1, eng.SceneScale());
+        int x = static_cast<int>(luaL_checkinteger(L, 2)) * scale_base;
+        int y = static_cast<int>(luaL_checkinteger(L, 3)) * scale_base;
+        uint8 r = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 4, 255), 0, 255));
+        uint8 g = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 5, 255), 0, 255));
+        uint8 b = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 6, 255), 0, 255));
+        int text_scale = std::max(1, static_cast<int>(luaL_optinteger(L, 7, 1))) * scale_base;
+        LuaConstants::DrawTextARGB(dst, eng.ScenePitch(), eng.SceneWidth(), eng.SceneHeight(),
+                                   text, x, y, r, g, b, text_scale);
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.mods.* bindings (list/toggle/reload centralized mods_config.json)
+    // -------------------------------------------------------------------------
+    int Lua_ModsList(lua_State* L) {
+        auto all = ModLoader::DiscoverAll("mods");
+        lua_createtable(L, static_cast<int>(all.size()), 0);
+        for (size_t i = 0; i < all.size(); ++i) {
+            lua_createtable(L, 0, 8);
+            lua_pushstring(L, all[i].id.c_str());          lua_setfield(L, -2, "id");
+            lua_pushstring(L, all[i].name.c_str());        lua_setfield(L, -2, "name");
+            lua_pushstring(L, all[i].version.c_str());     lua_setfield(L, -2, "version");
+            lua_pushstring(L, all[i].author.c_str());      lua_setfield(L, -2, "author");
+            lua_pushinteger(L, all[i].priority);           lua_setfield(L, -2, "priority");
+            lua_pushboolean(L, all[i].enabled ? 1 : 0);    lua_setfield(L, -2, "enabled");
+            lua_pushboolean(L, ModLoader::IsModLoaded(all[i].id) ? 1 : 0); lua_setfield(L, -2, "loaded");
+            lua_pushboolean(L, all[i].has_manifest ? 1 : 0); lua_setfield(L, -2, "has_manifest");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        return 1;
+    }
+
+    int Lua_ModsIsEnabled(lua_State* L) {
+        lua_pushboolean(L, ModLoader::IsModEnabled(luaL_checkstring(L, 1)) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_ModsSetEnabled(lua_State* L) {
+        const char* id = luaL_checkstring(L, 1);
+        bool en = lua_toboolean(L, 2) != 0;
+        lua_pushboolean(L, ModLoader::SetModEnabled(id, en, "mods") ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_ModsReload(lua_State* L) {
+        LuaScriptEngine::Instance().RequestReload();
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
     // -------------------------------------------------------------------------
     // smw.audio.* bindings
     // -------------------------------------------------------------------------
@@ -196,8 +271,23 @@ namespace {
     }
 
     int Lua_AudioPlaySfx(lua_State* L) {
-        int ch = static_cast<int>(luaL_checkinteger(L, 1));
-        uint8 id = static_cast<uint8>(luaL_checkinteger(L, 2));
+        int ch = 0;
+        uint8 id = 0;
+        if (lua_isstring(L, 1)) {
+            uint8 fch = 0, fid = 0;
+            if (!LuaConstants::FindSfx(lua_tostring(L, 1), fch, fid)) {
+                printf("[Lua WARNING] Unknown SFX name '%s'\n", lua_tostring(L, 1));
+                return 0;
+            }
+            ch = fch;
+            id = fid;
+        } else if (lua_istable(L, 1)) {
+            lua_getfield(L, 1, "ch"); ch = static_cast<int>(lua_tointeger(L, -1)); lua_pop(L, 1);
+            lua_getfield(L, 1, "id"); id = static_cast<uint8>(lua_tointeger(L, -1)); lua_pop(L, 1);
+        } else {
+            ch = static_cast<int>(luaL_checkinteger(L, 1));
+            id = static_cast<uint8>(luaL_checkinteger(L, 2));
+        }
         if (ch == 1) AudioManager::PlaySfx1(id);
         else if (ch == 2) AudioManager::PlaySfx2(id);
         else if (ch == 3) AudioManager::PlaySfx3(id);
@@ -205,7 +295,16 @@ namespace {
     }
 
     int Lua_AudioPlayMusic(lua_State* L) {
-        AudioManager::PlayMusic(static_cast<uint8>(luaL_checkinteger(L, 1)));
+        uint8 id = 0;
+        if (lua_isstring(L, 1)) {
+            if (!LuaConstants::FindMusic(lua_tostring(L, 1), id)) {
+                printf("[Lua WARNING] Unknown music name '%s'\n", lua_tostring(L, 1));
+                return 0;
+            }
+        } else {
+            id = static_cast<uint8>(luaL_checkinteger(L, 1));
+        }
+        AudioManager::PlayMusic(id);
         return 0;
     }
 
@@ -657,8 +756,195 @@ namespace {
         return 0;
     }
 
+    uint32 ResolveBehaviorMaskArg(lua_State* L, int idx) {
+        if (lua_isinteger(L, idx))
+            return static_cast<uint32>(lua_tointeger(L, idx));
+        if (lua_isstring(L, idx))
+            return LuaConstants::FindBehavior(lua_tostring(L, idx));
+        if (lua_istable(L, idx)) {
+            uint32 mask = 0;
+            size_t len = lua_rawlen(L, idx);
+            for (size_t i = 1; i <= len; ++i) {
+                lua_rawgeti(L, idx, static_cast<lua_Integer>(i));
+                if (lua_isstring(L, -1))
+                    mask |= LuaConstants::FindBehavior(lua_tostring(L, -1));
+                else if (lua_isinteger(L, -1))
+                    mask |= static_cast<uint32>(lua_tointeger(L, -1));
+                lua_pop(L, 1);
+            }
+            return mask;
+        }
+        return 0;
+    }
+
+    uint8 ResolveSpriteIdArg(lua_State* L, int idx) {
+        if (lua_isstring(L, idx)) {
+            uint8 id = 0;
+            if (LuaConstants::FindSprite(lua_tostring(L, idx), id))
+                return id;
+            printf("[Lua WARNING] Unknown sprite name '%s'\n", lua_tostring(L, idx));
+            return 0;
+        }
+        return static_cast<uint8>(luaL_checkinteger(L, idx));
+    }
+
+    int Lua_EntitiesAddBehavior(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        uint32 mask = ResolveBehaviorMaskArg(L, 2);
+        Entity* e = EntityManager::FindById(id);
+        if (!e) { lua_pushboolean(L, 0); return 1; }
+        e->behaviors |= mask;
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_EntitiesRemoveBehavior(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        uint32 mask = ResolveBehaviorMaskArg(L, 2);
+        Entity* e = EntityManager::FindById(id);
+        if (!e) { lua_pushboolean(L, 0); return 1; }
+        e->behaviors &= ~mask;
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_EntitiesSetBehaviors(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        uint32 mask = ResolveBehaviorMaskArg(L, 2);
+        Entity* e = EntityManager::FindById(id);
+        if (!e) { lua_pushboolean(L, 0); return 1; }
+        e->behaviors = mask;
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_EntitiesGetBehaviors(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        Entity* e = EntityManager::FindById(id);
+        if (!e) { lua_pushnil(L); return 1; }
+        lua_pushinteger(L, static_cast<lua_Integer>(e->behaviors));
+        return 1;
+    }
+
+    int Lua_EntitiesGetEffectiveBehaviors(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        Entity* e = EntityManager::FindById(id);
+        if (!e) { lua_pushnil(L); return 1; }
+        lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::GetEffectiveBehaviors(e)));
+        return 1;
+    }
+
+    int Lua_EntitiesHasBehavior(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        uint32 mask = ResolveBehaviorMaskArg(L, 2);
+        Entity* e = EntityManager::FindById(id);
+        if (!e) { lua_pushboolean(L, 0); return 1; }
+        lua_pushboolean(L, (EntityManager::GetEffectiveBehaviors(e) & mask) == mask ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_EntitiesSetTypeBehaviorOverride(lua_State* L) {
+        const char* type_name = luaL_checkstring(L, 1);
+        uint32 mask = ResolveBehaviorMaskArg(L, 2);
+        auto ov = EntityManager::GetTypeBehaviorOverride(type_name);
+        if (lua_isnil(L, 3)) {
+            ov.force_on &= ~mask;
+            ov.force_off &= ~mask;
+        } else if (lua_toboolean(L, 3)) {
+            ov.force_on |= mask;
+            ov.force_off &= ~mask;
+        } else {
+            ov.force_off |= mask;
+            ov.force_on &= ~mask;
+        }
+        EntityManager::SetTypeBehaviorOverride(type_name, ov);
+        return 0;
+    }
+
+    int Lua_EntitiesClearTypeBehaviorOverride(lua_State* L) {
+        if (lua_isstring(L, 1))
+            EntityManager::ClearTypeBehaviorOverride(lua_tostring(L, 1));
+        else
+            EntityManager::ClearAllTypeBehaviorOverrides();
+        return 0;
+    }
+
+    int Lua_EntitiesSetGlobalBehaviorOverride(lua_State* L) {
+        uint32 mask = ResolveBehaviorMaskArg(L, 1);
+        int state = -1;
+        if (!lua_isnil(L, 2))
+            state = lua_toboolean(L, 2) ? 1 : 0;
+        EntityManager::SetGlobalBehaviorOverride(mask, state);
+        return 0;
+    }
+
+    int Lua_EntitiesClearGlobalBehaviorOverride(lua_State* /*L*/) {
+        EntityManager::ClearGlobalBehaviorOverride();
+        return 0;
+    }
+
+    int Lua_EntitiesSetTypeHooks(lua_State* L) {
+        uint8 sid = ResolveSpriteIdArg(L, 1);
+        luaL_checktype(L, 2, LUA_TTABLE);
+        EntityManager::SlotHooks hooks;
+        lua_getfield(L, 2, "disable_ai");
+        if (lua_isboolean(L, -1)) hooks.disable_ai = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        int upd_ref = CaptureOptFunc(L, 2, "on_update");
+        if (upd_ref != LUA_NOREF) {
+            hooks.on_update = [L, upd_ref](int32 s) {
+                lua_rawgeti(L, LUA_REGISTRYINDEX, upd_ref);
+                lua_pushinteger(L, s);
+                PushLegacyEntityTable(L, s);
+                if (lua_pcall(L, 2, 0, 0) != LUA_OK) {
+                    const char* err = lua_tostring(L, -1);
+                    printf("[Lua ERROR] type.on_update (%d): %s\n", static_cast<int>(s), err ? err : "?");
+                    lua_pop(L, 1);
+                }
+            };
+        }
+        EntityManager::SetTypeHooks(sid, hooks);
+        return 0;
+    }
+
+    int Lua_EntitiesClearTypeHooks(lua_State* L) {
+        if (lua_isnoneornil(L, 1))
+            EntityManager::ClearAllTypeHooks();
+        else
+            EntityManager::ClearTypeHooks(ResolveSpriteIdArg(L, 1));
+        return 0;
+    }
+
+    int Lua_EntitiesSetGlobalHooks(lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        EntityManager::SlotHooks hooks;
+        lua_getfield(L, 1, "disable_ai");
+        if (lua_isboolean(L, -1)) hooks.disable_ai = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        int upd_ref = CaptureOptFunc(L, 1, "on_update");
+        if (upd_ref != LUA_NOREF) {
+            hooks.on_update = [L, upd_ref](int32 s) {
+                lua_rawgeti(L, LUA_REGISTRYINDEX, upd_ref);
+                lua_pushinteger(L, s);
+                PushLegacyEntityTable(L, s);
+                if (lua_pcall(L, 2, 0, 0) != LUA_OK) {
+                    const char* err = lua_tostring(L, -1);
+                    printf("[Lua ERROR] global.on_update (%d): %s\n", static_cast<int>(s), err ? err : "?");
+                    lua_pop(L, 1);
+                }
+            };
+        }
+        EntityManager::SetGlobalHooks(hooks);
+        return 0;
+    }
+
+    int Lua_EntitiesClearGlobalHooks(lua_State* /*L*/) {
+        EntityManager::ClearGlobalHooks();
+        return 0;
+    }
+
     int Lua_EntitiesSpawnVanilla(lua_State* L) {
-        uint8 sprite_id = static_cast<uint8>(luaL_checkinteger(L, 1));
+        uint8 sprite_id = ResolveSpriteIdArg(L, 1);
         uint16 px = static_cast<uint16>(luaL_optinteger(L, 2, player.xpos()));
         uint16 py = static_cast<uint16>(luaL_optinteger(L, 3, player.ypos()));
 
@@ -1000,11 +1286,24 @@ void LuaScriptEngine::RegisterApi() {
         { "clear",      Lua_SceneClear },
         { "gradient",   Lua_SceneGradient },
         { "draw_image", Lua_SceneDrawImage },
+        { "rect",       Lua_SceneRect },
+        { "text",       Lua_SceneText },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
     luaL_setfuncs(L_, kSceneFuncs, 0);
     lua_setfield(L_, -2, "scene");
+
+    static const luaL_Reg kModFuncs[] = {
+        { "list",        Lua_ModsList },
+        { "is_enabled",  Lua_ModsIsEnabled },
+        { "set_enabled", Lua_ModsSetEnabled },
+        { "reload",      Lua_ModsReload },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kModFuncs, 0);
+    lua_setfield(L_, -2, "mods");
 
     static const luaL_Reg kAudioFuncs[] = {
         { "load_sfx",   Lua_AudioLoadSfx },
@@ -1050,21 +1349,35 @@ void LuaScriptEngine::RegisterApi() {
     lua_setfield(L_, -2, "save");
 
     static const luaL_Reg kEntityFuncs[] = {
-        { "register",      Lua_EntitiesRegister },
-        { "spawn",         Lua_EntitiesSpawn },
-        { "spawn_vanilla", Lua_EntitiesSpawnVanilla },
-        { "destroy",       Lua_EntitiesDestroy },
-        { "clear_dynamic", Lua_EntitiesClearDynamic },
-        { "get",           Lua_EntitiesGet },
-        { "set",           Lua_EntitiesSet },
-        { "get_prop",      Lua_EntitiesGetProp },
-        { "set_prop",      Lua_EntitiesSetProp },
-        { "set_hooks",     Lua_EntitiesSetHooks },
-        { "clear_hooks",   Lua_EntitiesClearHooks },
-        { "list",          Lua_EntitiesList },
-        { "dynamic_count", Lua_EntitiesDynamicCount },
-        { "legacy_count",  Lua_EntitiesLegacyCount },
-        { "total_count",   Lua_EntitiesTotalCount },
+        { "register",                Lua_EntitiesRegister },
+        { "spawn",                   Lua_EntitiesSpawn },
+        { "spawn_vanilla",           Lua_EntitiesSpawnVanilla },
+        { "destroy",                 Lua_EntitiesDestroy },
+        { "clear_dynamic",           Lua_EntitiesClearDynamic },
+        { "get",                     Lua_EntitiesGet },
+        { "set",                     Lua_EntitiesSet },
+        { "get_prop",                Lua_EntitiesGetProp },
+        { "set_prop",                Lua_EntitiesSetProp },
+        { "set_hooks",               Lua_EntitiesSetHooks },
+        { "clear_hooks",             Lua_EntitiesClearHooks },
+        { "set_type_hooks",          Lua_EntitiesSetTypeHooks },
+        { "clear_type_hooks",        Lua_EntitiesClearTypeHooks },
+        { "set_global_hooks",        Lua_EntitiesSetGlobalHooks },
+        { "clear_global_hooks",      Lua_EntitiesClearGlobalHooks },
+        { "add_behavior",            Lua_EntitiesAddBehavior },
+        { "remove_behavior",         Lua_EntitiesRemoveBehavior },
+        { "set_behaviors",           Lua_EntitiesSetBehaviors },
+        { "get_behaviors",           Lua_EntitiesGetBehaviors },
+        { "get_effective_behaviors", Lua_EntitiesGetEffectiveBehaviors },
+        { "has_behavior",            Lua_EntitiesHasBehavior },
+        { "set_type_behavior",       Lua_EntitiesSetTypeBehaviorOverride },
+        { "clear_type_behavior",     Lua_EntitiesClearTypeBehaviorOverride },
+        { "set_global_behavior",     Lua_EntitiesSetGlobalBehaviorOverride },
+        { "clear_global_behavior",   Lua_EntitiesClearGlobalBehaviorOverride },
+        { "list",                    Lua_EntitiesList },
+        { "dynamic_count",           Lua_EntitiesDynamicCount },
+        { "legacy_count",            Lua_EntitiesLegacyCount },
+        { "total_count",             Lua_EntitiesTotalCount },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
@@ -1112,6 +1425,58 @@ void LuaScriptEngine::RegisterApi() {
     lua_newtable(L_);
     luaL_setfuncs(L_, kRamFuncs, 0);
     lua_setfield(L_, -2, "ram");
+
+    // Readable constant tables (avoid magic numbers like 0x05 in Lua scripts)
+    lua_newtable(L_);
+    for (const auto& s : LuaConstants::kSfxList) {
+        lua_newtable(L_);
+        lua_pushinteger(L_, s.ch); lua_setfield(L_, -2, "ch");
+        lua_pushinteger(L_, s.id); lua_setfield(L_, -2, "id");
+        lua_setfield(L_, -2, s.name);
+    }
+    lua_setfield(L_, -2, "sfx");
+
+    lua_newtable(L_);
+    for (const auto& m : LuaConstants::kMusicList) {
+        lua_pushinteger(L_, m.id);
+        lua_setfield(L_, -2, m.name);
+    }
+    lua_setfield(L_, -2, "music");
+
+    lua_newtable(L_);
+    for (const auto& sp : LuaConstants::kSpriteList) {
+        lua_pushinteger(L_, sp.id);
+        lua_setfield(L_, -2, sp.name);
+    }
+    lua_setfield(L_, -2, "sprites");
+
+    lua_newtable(L_);
+    for (const auto& b : LuaConstants::kBehaviorList) {
+        lua_pushinteger(L_, static_cast<lua_Integer>(b.mask));
+        lua_setfield(L_, -2, b.name);
+    }
+    lua_setfield(L_, -2, "behaviors");
+
+    lua_newtable(L_);
+    for (const auto& p : LuaConstants::kPowerupList) {
+        lua_pushinteger(L_, p.id);
+        lua_setfield(L_, -2, p.name);
+    }
+    lua_setfield(L_, -2, "powerups");
+
+    lua_newtable(L_);
+    for (const auto& gm : LuaConstants::kGameModeList) {
+        lua_pushinteger(L_, gm.id);
+        lua_setfield(L_, -2, gm.name);
+    }
+    lua_setfield(L_, -2, "game_mode");
+
+    lua_newtable(L_);
+    for (const auto& btn : LuaConstants::kButtonList) {
+        lua_pushinteger(L_, btn.id);
+        lua_setfield(L_, -2, btn.name);
+    }
+    lua_setfield(L_, -2, "buttons");
 
     lua_setglobal(L_, "smw");
 }
@@ -1163,6 +1528,13 @@ void LuaScriptEngine::ClearEventRefs() {
         }
     }
     event_refs_.clear();
+}
+
+void LuaScriptEngine::ProcessPendingReload() {
+    if (!reload_pending_)
+        return;
+    reload_pending_ = false;
+    ModLoader::ReloadAll("mods");
 }
 
 void LuaScriptEngine::Reset() {
@@ -1262,6 +1634,30 @@ void LuaScriptEngine::RenderScene(uint8* dst_pixels, int dst_pitch,
     int logical_w = std::max(1, dst_w / scene_scale_);
     int logical_h = std::max(1, dst_h / scene_scale_);
     EmitLuaTwoInts("scene_render", logical_w, logical_h);
+
+    scene_pixels_ = nullptr;
+    scene_pitch_ = 0;
+    scene_w_ = 0;
+    scene_h_ = 0;
+    scene_scale_ = 1;
+}
+
+void LuaScriptEngine::RenderOverlay(uint8* dst_pixels, int dst_pitch,
+                                    int dst_w, int dst_h, int render_scale) {
+    if (!L_ || !dst_pixels)
+        return;
+    auto it = event_refs_.find("overlay_render");
+    if (it == event_refs_.end() || it->second.empty())
+        return;
+    scene_pixels_ = dst_pixels;
+    scene_pitch_ = dst_pitch;
+    scene_w_ = dst_w;
+    scene_h_ = dst_h;
+    scene_scale_ = std::max(1, render_scale);
+
+    int logical_w = std::max(1, dst_w / scene_scale_);
+    int logical_h = std::max(1, dst_h / scene_scale_);
+    EmitLuaTwoInts("overlay_render", logical_w, logical_h);
 
     scene_pixels_ = nullptr;
     scene_pitch_ = 0;

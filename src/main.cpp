@@ -203,6 +203,10 @@ void RtlDrawPpuFrame(uint8 *pixel_buffer, size_t pitch, uint32 render_flags) {
                                g_snes_width * render_scale,
                                g_snes_height * render_scale,
                                render_scale);
+  LuaScriptEngine::Instance().RenderOverlay(pixel_buffer, (int)pitch,
+                                            g_snes_width * render_scale,
+                                            g_snes_height * render_scale,
+                                            render_scale);
 }
 
 static void DrawPpuFrameWithPerf(void) {
@@ -676,6 +680,7 @@ error_reading:;
       g_gamepad[1].axis_buttons = 0;
     uint32 inputs = g_input_state | g_gamepad[0].axis_buttons | g_gamepad[1].axis_buttons << 12;
     uint8 is_replay = 0;
+    LuaScriptEngine::Instance().ProcessPendingReload();
     if (LuaScriptEngine::Instance().IsSceneActive()) {
       LuaScriptEngine::Instance().UpdateScene(inputs);
     }

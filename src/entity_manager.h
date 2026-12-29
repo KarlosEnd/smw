@@ -63,4 +63,28 @@ public:
     static bool RunSlotUpdateHook(int32 slot); // Returns true to skip vanilla AI
     static void ClearSlotHooks(int32 slot);
     static void ClearAllSlotHooks();
+
+    // Per-type & global hooks for legacy vanilla sprite slots.
+    static void SetTypeHooks(uint8 sprite_id, const SlotHooks& hooks);
+    static void ClearTypeHooks(uint8 sprite_id);
+    static void ClearAllTypeHooks();
+    static void SetGlobalHooks(const SlotHooks& hooks);
+    static void ClearGlobalHooks();
+
+    // Behavior overrides (per-type and global) for dynamic entities.
+    // Resolution order: base -> type (force_on/off) -> global (force_on/off).
+    struct BehaviorOverride {
+        uint32 force_on = 0;
+        uint32 force_off = 0;
+    };
+    static void SetTypeBehaviorOverride(const std::string& type_name, const BehaviorOverride& ov);
+    static BehaviorOverride GetTypeBehaviorOverride(const std::string& type_name);
+    static void ClearTypeBehaviorOverride(const std::string& type_name);
+    static void ClearAllTypeBehaviorOverrides();
+
+    static void SetGlobalBehaviorOverride(uint32 flag, int state); // 1=force on, 0=force off, -1=clear
+    static BehaviorOverride GetGlobalBehaviorOverride();
+    static void ClearGlobalBehaviorOverride();
+
+    static uint32 GetEffectiveBehaviors(const Entity* e);
 };
