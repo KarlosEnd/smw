@@ -588,6 +588,7 @@ void InitializeFirst8KBOfRAM() {  // 008a4e
   stripe_uploader.index() = 0;
   *(uint16 *)&palettes.dynamic_palette_upload_index() = 0;
   stripe_uploader.data()[0] = -1;
+  player.Reset();
 }
 
 void SetStandardPPUSettings() {  // 008a79
@@ -689,12 +690,9 @@ void UpdateStatusBarCounters() {  // 008e1a
       break;
     misc.status_bar_tilemap()[v2++ + 28] = -4;
   }
-  for (uint8 k = 3; (k & 0x80) == 0; k -= 3) {
-    uint16 r0w = *(&player.mario_score_hi() + k);
-    if (__PAIR32__(r0w, *(uint16 *)(&player.mario_score_lo() + k)) >= 0xF423F) {
-      *(&player.mario_score_hi() + k) = 15;
-      *(&player.mario_score_mid() + k) = 66;
-      *(&player.mario_score_lo() + k) = 63;
+  for (int ch = 0; ch <= 1; ++ch) {
+    if (player.get_score(ch) >= 0xF423F) {
+      player.set_score(ch, 0xF423F);
     }
   }
   UpdateStatusBarCounters_Loop2(0x14, 0, player.mario_score_hi(), PAIR16(player.mario_score_mid(), player.mario_score_lo()));
@@ -726,9 +724,9 @@ void UpdateStatusBarCounters() {  // 008e1a
     second = -4;
   misc.status_bar_tilemap()[29] = second;
   misc.status_bar_tilemap()[30] = v7.first;
-  if (*(&player.mario_bonus_stars() + player.current_character()) >= 0x64) {
+  if (player.bonus_stars(player.current_character()) >= 0x64) {
     game_flags.active_bonus_game() = -1;
-    *(&player.mario_bonus_stars() + player.current_character()) -= 100;
+    player.bonus_stars(player.current_character()) -= 100;
   }
   PairU16 v9 = HexToDec(player.current_coin_count());
   uint8 v10; v10 = v9.second;
@@ -738,7 +736,7 @@ void UpdateStatusBarCounters() {  // 008e1a
   misc.status_bar_tilemap()[26] = v10;
 //  r0 = 0;
 //  r1 = 0;
-  uint16 r2w = *(&player.mario_bonus_stars() + player.current_character());
+  uint16 r2w = player.bonus_stars(player.current_character());
   UpdateStatusBarCounters_009051(9, 0x10, r2w);
   uint8 ii;
   for (ii = 0; ii != 1; ++ii) {
@@ -1943,12 +1941,12 @@ void GameMode0A_PlayerSelect_Entry2() {  // 009e17
   *(uint16 *)players.coins() = 0;
   *(uint16 *)players.power_up() = 0;
   *(uint16 *)players.has_yoshi() = 0;
-  *(uint16 *)&player.current_item_box() = 0;
-  *(uint16 *)&player.mario_bonus_stars() = 0;
-  *(uint16 *)&player.mario_score_lo() = 0;
-  *(uint16 *)&player.luigi_score_lo() = 0;
-  player.mario_score_hi() = 0;
-  player.luigi_score_hi() = 0;
+  player.current_item_box() = 0;
+  g_ram[0xDC3] = 0;
+  player.mario_bonus_stars() = 0;
+  player.luigi_bonus_stars() = 0;
+  player.set_score(0, 0);
+  player.set_score(1, 0);
   misc.exit_level_action() = 0;
   player.current_character() = 0;
   GameMode0A_PlayerSelect_009E62();
@@ -1966,8 +1964,8 @@ void HandleMenuCursor_009E82(uint8 j) {  // 009e82
   uint8 r0w = v1;
   uint8 v2; v2 = stripe_uploader.index();
   int v3; v3 = j >> 1;
-  *(uint16 *)&player.collision_var8a() = kHandleMenuCursor_DATA_009E6A[v3];
-  uint16 r2w = *(uint16 *)&player.collision_var8a();
+  player.set_collision_var8a_8b(kHandleMenuCursor_DATA_009E6A[v3]);
+  uint16 r2w = player.collision_var8a_8b();
   uint16 v4; v4 = kHandleMenuCursor_DATA_009E74[v3];
   do {
     WORD(stripe_uploader.data()[v2]) = swap16(v4);
@@ -2443,7 +2441,6 @@ void InitializeLevelTileAnimations() {  // 00a5f9
 }
 
 void InitializeLevelRAM() {  // 00a635
-  player.disable_object_interaction_flag() = 0;
   int8 v0; v0 = 0;
   if (extra_state.spr45_directional_coins_despawn_timer_ref() | timers.silver_pswitch() | timers.blue_pswitch())
     goto LABEL_4;
@@ -2469,6 +2466,7 @@ LABEL_6:
   do
     g_ram[0x70 + v1--] = 0;
   while (v1);
+  player.ResetRange71to93();
   uint8 v2; v2 = 55;
   do
     *(&pointers.current_overworld_process() + v2--) = 0;
@@ -4625,7 +4623,7 @@ void HandlePlayerPhysics_00D742(uint8 k, uint8 j) {  // 00d742
       if (!player.in_air_flag())
         v3 = kHandlePlayerPhysics_DATA_00D43D[v2];
     }
-    *(uint16 *)&player.sub_xspeed() = *(uint16 *)&player.sub_xspeed() + v3;
+    player.add_xspeed_fixed(v3);
   }
 }
 
@@ -4646,10 +4644,10 @@ void HandlePlayerPhysics_00D772(uint8 k, uint8 j) {  // 00d772
   if (player.in_air_flag() | timers.end_level() || (v2 = kHandlePlayerPhysics_DATA_00D309[j >> 1], *(int16 *)&game_flags.underwater_level() >= 0)) {
     v2 = kHandlePlayerPhysics_DATA_00D2CD[j >> 1];
   }
-  *(uint16 *)&player.sub_xspeed() += v2;
+  player.add_xspeed_fixed(v2);
   int v3; v3 = k >> 1;
-  if (((kHandlePlayerPhysics_DATA_00D2CD[j >> 1] ^ (*(uint16 *)&player.sub_xspeed() - kHandlePlayerPhysics_DATA_00D5C9[v3])) & 0x8000) == 0)
-    *(uint16 *)&player.sub_xspeed() = kHandlePlayerPhysics_DATA_00D5C9[v3];
+  if (((kHandlePlayerPhysics_DATA_00D2CD[j >> 1] ^ (player.xspeed_fixed() - kHandlePlayerPhysics_DATA_00D5C9[v3])) & 0x8000) == 0)
+    player.set_xspeed_fixed(kHandlePlayerPhysics_DATA_00D5C9[v3]);
 }
 
 void HandlePlayerPhysics_InAir() {  // 00d7e4
@@ -4937,7 +4935,7 @@ void HandlePlayerPhysics_Climbing() {  // 00db17
     uint16 v4; v4 = kHandlePlayerPhysics_DATA_00DAF1[k];
     if (!(t & 0x80))
       v4 = -v4;
-    *(uint16 *)&player.sub_xspeed() += v4;
+    player.add_xspeed_fixed(v4);
     uint8 v5; v5 = player.facing_direction_on_net_door() | (j >> 1) & 0xE;
     uint8 v6; v6 = kHandlePlayerPhysics_DATA_00DABD[v5];
     if ((sprites.player_xspeed_on_swinging_net_door() & 0x80) == 0)

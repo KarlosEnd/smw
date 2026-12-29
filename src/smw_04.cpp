@@ -564,7 +564,7 @@ void DrawOverworldPlayer() {  // 04862e
 
 void DrawOverworldPlayer_DrawHalo(uint16 k, uint16 r4, PointU8 pt) {  // 048789
   uint16 v1; v1 = swap16(r4);
-  if (*(int16 *)(&player.current_character() + (v1 >> 1)) < 0) {
+  if ((int8)players.lives()[v1 >> 1] < 0) {
     OamEnt *oam; oam = get_OamEnt(oam_state.buf(), k);
     oam[45].xpos = pt.x;
     oam[46].xpos = pt.x + 8;
@@ -618,7 +618,7 @@ uint8 DrawOverworldPlayer_DrawCurrentPlayer(uint8 k_in, uint8 j, PointU8 pt, uin
     uint16 r0w = 16 * overworld.players_animation()[v3 >> 1];
     uint16 v4; v4 = r0w + (counters.global_frames() & 0x18);
     v5 = swap16(r4w);
-    if (*(int16 *)(&player.current_character() + (v5 >> 1)) >= 0) {
+    if ((int8)players.lives()[v5 >> 1] >= 0) {
       if (!k && *(uint16 *)&pointers.current_overworld_process() == 11)
         v4 = kOwStarWarpAnimationOffset[(uint8)(counters.global_frames() & 0xC) >> 2];
     } else {
@@ -1041,7 +1041,7 @@ void OwProcess04_PlayerIsMoving() {  // 04945d
         v8 = r10w;
       if ((int16)(j ? r2w : r0w) < 0)
         v8 = -v8;
-      *(uint16 *)((int8 *)&player.overworld_xspeed() + j) = v8;
+      player.overworld_speed_at(j) = v8;
       r8 = -r8;
     }
     uint16 v9; v9 = 0;
@@ -1213,7 +1213,7 @@ LABEL_69:
   }
   int16 v34; v34 = player.current_characterx4() + 2;
   for (uint16 m = 2; (m & 0x8000) == 0; m -= 2) {
-    int16 v36; v36 = *(uint16 *)((int8 *)&player.overworld_xspeed() + m) + *(&game_flags.disable_layer3_scroll() + m);
+    int16 v36; v36 = player.overworld_speed_at(m) + *(&game_flags.disable_layer3_scroll() + m);
     *(uint16 *)(&game_flags.disable_layer3_scroll() + m) = v36;
     int16 v37; v37 = v36 & 0xFF00;
     if (v37 < 0)

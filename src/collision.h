@@ -19,6 +19,15 @@ struct Hitbox {
                y + h > other.y;
     }
 
+    // Modern inclusive AABB overlap test matching SMW's edge-touch semantics
+    // without SNES 8-bit/16-bit distance wraparound limits.
+    bool OverlapsInclusive(const Hitbox& other) const {
+        return x <= other.x + other.w &&
+               x + w >= other.x &&
+               y <= other.y + other.h &&
+               y + h >= other.y;
+    }
+
     // Extract the 'B' hitbox (r0/r8, r1/r9, r2, r3) from a legacy CollInfo.
     static Hitbox FromCollInfoB(const CollInfo& ci) {
         return Hitbox{
@@ -39,7 +48,7 @@ struct Hitbox {
         };
     }
 
-    // Exact legacy SMW clipping/overlap helpers (delegate to original bank 03 math).
+    // Exact legacy SMW clipping helpers (delegate to original bank 03 math).
     static void GetMarioClipping(CollInfo* ci) {
         StandardSpriteToSpriteCollisionChecks_GetMarioClipping(ci);
     }
@@ -52,7 +61,13 @@ struct Hitbox {
         StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(k, ci);
     }
 
+    // Modern Hitbox-based contact check (inclusive edge-touch, no 127px cap).
+    static bool CheckContact(const CollInfo* ci) {
+        return FromCollInfoB(*ci).OverlapsInclusive(FromCollInfoA(*ci));
+    }
+
+    // Legacy compatibility wrapper.
     static bool CheckContactLegacy(CollInfo* ci) {
-        return StandardSpriteToSpriteCollisionChecks_CheckContact(ci) != 0;
+        return CheckContact(ci);
     }
 };

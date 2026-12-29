@@ -1800,7 +1800,8 @@ void Layer1SpecialScrolling0A_Unused() {  // 05c32e
     pt->x += v4;
     *(uint16 *)((int8 *)&camera.layer1_row_column_to_update_left_up() + v3) = -8;
     *(uint16 *)((int8 *)&camera.layer1_row_column_to_update_right_down() + v3) = 23;
-    *(uint16 *)((int8 *)&player.xpos() + 1) = 0;
+    player.xpos() &= 0x00FF;
+    player.ypos() &= 0xFF00;
   }
   uint8 v12; v12 = scroll_sprites.current_state()[scroll_sprites.layer_index() >> 2];
   uint8 v6; v6 = 2;
@@ -2182,7 +2183,7 @@ void ShowCourseClearText() {  // 05cc66
   int16 v4;
 
   int8 v0; v0 = 0;
-  uint8 v1; v1 = *(&player.mario_bonus_stars() + player.current_character());
+  uint8 v1; v1 = player.bonus_stars(player.current_character());
   while (v1 >= 0xA) {
     v1 -= (v1 < 0xA) + 10;
     ++v0;
@@ -2307,13 +2308,11 @@ void GiveTimeBonusAndBonusStars() {  // 05ceca
     counters.level_end_score_tally() -= *(uint16 *)&kGiveTimeBonusAndBonusStars_DATA_05CEC2[v1];
     R2_W = counters.level_end_score_tally();
     uint16 v2; v2 = *(uint16 *)&kGiveTimeBonusAndBonusStars_DATA_05CEC6[v1];
-    uint32 t; t = (*(uint16 *)(&player.mario_score_hi() + v0) << 16 | *(uint16 *)(&player.mario_score_lo() + v0)) + v2;
-    *(uint16 *)(&player.mario_score_lo() + v0) = t;
-    *(uint16 *)(&player.mario_score_hi() + v0) = t >> 16;
+    player.add_score(player.current_character(), v2);
   }
   if (counters.bonus_stars_earned()) {
     if ((counters.global_frames() & 3) == 0) {
-      ++*(&player.mario_bonus_stars() + player.current_character());
+      ++player.bonus_stars(player.current_character());
       if ((--counters.bonus_stars_earned() & 0xF) == 15)
         counters.bonus_stars_earned() -= 6;
     }

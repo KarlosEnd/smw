@@ -505,7 +505,7 @@ void Spr0C5_BigBooBoss_0381E4(int32 k) {  // 0381e4
     if (Sprite(j).current_status() == 9 || Sprite(j).current_status() == 10) {
       Hitbox::GetSpriteClippingB(j, &ci);
       Hitbox::GetSpriteClippingA(k, &ci);
-      if (Hitbox::CheckContactLegacy(&ci))
+      if (Hitbox::CheckContact(&ci))
         break;
     }
     if ((--j & 0x80) != 0)
@@ -1146,7 +1146,7 @@ void Spr0B8_CarrotTopLiftUpperLeft(int32 k) {  // 038c2f
     UpdateNormalSpritePosition_X(k);
     Spr0B7_CarrotTopLiftUpperRight_038CE4(k, &ci);
     Hitbox::GetSpriteClippingA(k, &ci);
-    if (Hitbox::CheckContactLegacy(&ci) && (player.yspeed() & 0x80) == 0) {
+    if (Hitbox::CheckContact(&ci) && (player.yspeed() & 0x80) == 0) {
       uint8 v2; v2 = player.xpos() - Sprite(k).table151c() + 28;
       if (Sprite(k).spriteid() == 0xB8)
         v2 = player.xpos() - Sprite(k).table151c() + 84;
@@ -1425,7 +1425,7 @@ void Spr0AE_FishinBoo_0390F3(int32 k) {  // 0390f3
   ci.r7 = 4;
   SetHiLo(&ci.r11, &ci.r5, GetSprYPos(k) + 71);
   Hitbox::GetMarioClipping(&ci);
-  if (Hitbox::CheckContactLegacy(&ci))
+  if (Hitbox::CheckContact(&ci))
     DamagePlayer_Hurt();
 }
 
@@ -2092,7 +2092,7 @@ void Spr06F_DinoTorch2(int32 k) {  // 039c47
         CollInfo ci;
         Spr06F_DinoTorch_DinoFlameClipping(k, &ci);
         Hitbox::GetMarioClipping(&ci);
-        if (Hitbox::CheckContactLegacy(&ci)) {
+        if (Hitbox::CheckContact(&ci)) {
           if (!timers.star_power())
             DamagePlayer_Hurt();
         }
@@ -2995,7 +2995,7 @@ uint8 Spr07C_PrincessPeach_03ADCC(uint8 k) {  // 03adcc
   CollInfo ci;
   Hitbox::GetSpriteClippingA(k, &ci);
   Hitbox::GetMarioClipping(&ci);
-  return Hitbox::CheckContactLegacy(&ci);
+  return Hitbox::CheckContact(&ci);
 }
 
 void Spr07C_PrincessPeach_WalkTowardsBro(int32 k) {  // 03addd
@@ -3199,10 +3199,10 @@ void Spr0A0_ActivateBowserBattle_03B0F3(int32 k, int32 j) {  // 03b0f3
   Hitbox::GetSpriteClippingB(j, &ci);
   Sprite(k).property_bits1662() = 36;
   Hitbox::GetSpriteClippingA(k, &ci);
-  if (!(Hitbox::CheckContactLegacy(&ci))) {
+  if (!(Hitbox::CheckContact(&ci))) {
     ++Sprite(k).property_bits1662();
     Hitbox::GetSpriteClippingA(k, &ci);
-    if (!(Hitbox::CheckContactLegacy(&ci)) || bowserbattle.var14b5())
+    if (!(Hitbox::CheckContact(&ci)) || bowserbattle.var14b5())
       return;
     bowserbattle.var14b5() = 76;
     bowserbattle.var14b3() = 0;
@@ -3460,18 +3460,7 @@ void StandardSpriteToSpriteCollisionChecks_GetSpriteClippingB(int32 k, CollInfo 
 
 
 uint8 StandardSpriteToSpriteCollisionChecks_CheckContact(CollInfo *ci) {  // 03b72b
-  for (uint8 i = 1; (i & 0x80) == 0; --i) {
-    uint8 r0; r0 = *(&ci->r0 + i);
-    uint8 v4; v4 = r0 - *(&ci->r4 + i);
-    uint8 r12; r12 = *(&ci->r8 + i) - (r0 < *(&ci->r4 + i)) - *(&ci->r10 + i);
-    uint16 t; t = r12 + ((v4 + 0x80) >> 8);
-    if ((uint8)t)
-      return false;
-    uint8 r15; r15 = *(&ci->r6 + i) + *(&ci->r4 + i) - *(&ci->r0 + i);
-    if ((uint8)(*(&ci->r6 + i) + *(&ci->r2 + i)) < r15)
-      return false;
-  }
-  return true;
+  return Hitbox::CheckContact(ci) ? 1 : 0;
 }
 
 void Spr0A1_BowserBowlingBall_MakeBallBounce(int32 k) {  // 03b7f8
