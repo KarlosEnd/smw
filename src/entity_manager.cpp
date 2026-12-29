@@ -272,6 +272,27 @@ void EntityManager::UpdateDynamic() {
       }
     }
 
+    // Collision against ALL active legacy sprite slots (custom <-> vanilla).
+    // Lets a custom shell hit a vanilla Goomba, a custom enemy get hit by a
+    // vanilla shell, etc. The entity decides what to do via OnEntityCollide.
+    if (!e->pending_destroy) {
+      for (size_t sk = 0; sk < SpritePool::Count(); ++sk) {
+        if (g_sprite_slots[sk].current_status == 0)
+          continue;
+        if (e->slot == static_cast<int32>(sk))
+          continue; // same slot, skip
+        Sprite sh(static_cast<int32>(sk));
+        CollInfo sci{};
+        Hitbox::GetSpriteClippingA(static_cast<int32>(sk), &sci);
+        Hitbox shb = Hitbox::FromCollInfoA(sci);
+        if (ehb.Intersects(shb)) {
+          e->OnEntityCollide(static_cast<int32>(sk), sh.spriteid(), false);
+          if (e->pending_destroy)
+            break;
+        }
+      }
+    }
+
     if (!e->pending_destroy) {
       e->Draw();
     }

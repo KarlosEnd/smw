@@ -1,0 +1,8 @@
+{
+  "id": "collision_demo",
+  "name": "Collision Demo (custom <-> vanilla)",
+  "version": "1.0.0",
+  "author": "SMW Modding",
+  "priority": 30,
+  "script": "main.lua"
+}

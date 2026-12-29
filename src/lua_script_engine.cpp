@@ -626,6 +626,7 @@ namespace {
         int on_stomp_ref = LUA_NOREF;
         int on_fireball_hit_ref = LUA_NOREF;
         int on_shell_hit_ref = LUA_NOREF;
+        int on_entity_collide_ref = LUA_NOREF;
         float width = 16.0f;
         float height = 16.0f;
         bool use_physics = true;
@@ -814,6 +815,7 @@ void ApplyAnimationFrame(Entity* e) {
         unref(def.on_stomp_ref);
         unref(def.on_fireball_hit_ref);
         unref(def.on_shell_hit_ref);
+        unref(def.on_entity_collide_ref);
     }
 
     int CaptureOptFunc(lua_State* L, int idx, const char* key) {
@@ -925,9 +927,29 @@ void ApplyAnimationFrame(Entity* e) {
             lua_pop(L, 1);
             return suppress;
         }
+
+        void CallEntityCollideCallback(int ref, int32 other_slot, uint8 other_sprite_id, bool other_is_dynamic) {
+            if (!L || ref == LUA_NOREF)
+                return;
+            lua_rawgeti(L, LUA_REGISTRYINDEX, ref);
+            lua_pushinteger(L, dynamic_id);
+            PushDynamicEntityTable(L, this);
+            lua_pushinteger(L, other_slot);
+            lua_pushinteger(L, static_cast<int>(other_sprite_id));
+            lua_pushboolean(L, other_is_dynamic ? 1 : 0);
+            if (lua_pcall(L, 5, 0, 0) != LUA_OK) {
+                const char* err = lua_tostring(L, -1);
+                printf("[Lua ERROR] entity.on_entity_collide (%s): %s\n", type_name.c_str(), err ? err : "?");
+                lua_pop(L, 1);
+            }
+        }
+
         bool OnStomp() override { return CallBoolCallback(def.on_stomp_ref, "on_stomp"); }
         bool OnFireballHit() override { return CallBoolCallback(def.on_fireball_hit_ref, "on_fireball_hit"); }
         bool OnShellHit() override { return CallBoolCallback(def.on_shell_hit_ref, "on_shell_hit"); }
+        void OnEntityCollide(int32 other_slot, uint8 other_sprite_id, bool other_is_dynamic) override {
+            CallEntityCollideCallback(def.on_entity_collide_ref, other_slot, other_sprite_id, other_is_dynamic);
+        }
         void OnClear() override { CallCallback(def.on_clear_ref, "on_clear"); }
     };
 
@@ -950,6 +972,7 @@ void ApplyAnimationFrame(Entity* e) {
         def.on_stomp_ref = CaptureOptFunc(L, 2, "on_stomp");
         def.on_fireball_hit_ref = CaptureOptFunc(L, 2, "on_fireball_hit");
         def.on_shell_hit_ref = CaptureOptFunc(L, 2, "on_shell_hit");
+        def.on_entity_collide_ref = CaptureOptFunc(L, 2, "on_entity_collide");
 
         lua_getfield(L, 2, "behaviors");
         if (lua_istable(L, -1)) {

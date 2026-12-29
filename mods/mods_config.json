@@ -2,6 +2,7 @@
   "enabled": [
     "mods_menu",
     "vanilla_koopa_spawner",
-    "animation_demo"
+    "animation_demo",
+    "collision_demo"
   ]
 }

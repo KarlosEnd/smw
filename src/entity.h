@@ -128,8 +128,12 @@ public:
     RenderManager::SubmitSpriteOverlay(cmd);
   }
 
-  // Called when a dynamic entity's hitbox overlaps the player's hitbox.
-  virtual void OnPlayerCollide() {}
+  // Called when a dynamic entity's hitbox overlaps another entity
+  // (legacy sprite slot or another dynamic entity).
+  // other_slot: sprite slot index if legacy, or 0xFF if dynamic.
+  // other_sprite_id: sprite id of the other entity.
+  // other_is_dynamic: true if the other is a dynamic Entity, false if legacy slot.
+  virtual void OnEntityCollide(int32 other_slot, uint8 other_sprite_id, bool other_is_dynamic) {}
 
   // Called when Mario stomps a kBehavior_Stompable dynamic entity.
   // Return true to suppress default destroy behavior.
