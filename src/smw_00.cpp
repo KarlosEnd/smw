@@ -36,6 +36,7 @@
 #include "oam_buffer.h"
 #include "pc_sprite_renderer.h"
 #include "lua_script_engine.h"
+#include "menu_engine.h"
 
 typedef void TileGenFunc(GenTileArgs *gta);
 
@@ -1797,24 +1798,22 @@ void GameMode08_FileSelect() {  // 009cd1
   FileSelectColorMath(g_lunar_magic ? palettes.background_color() : 0x7393, 0x20);
   CheckWhichControllersArePluggedIn();
 
-  // When a Lua submenu (e.g. MODS) is open inside File Select, keep the original
-  // background, title logo, music, and color math running (TS=0x13), hide ONLY
-  // Layer 3 main-menu text (TM=0), and delegate input handling to the submenu.
-  if (LuaScriptEngine::Instance().IsSubmenuActive()) {
-    RtlPpuWrite(TM, 0); // Hide BG3 (main menu text: MARIO A/B/C/ERASE DATA)
-    ++counters.blinking_cursor_frame();
-    LuaScriptEngine::Instance().EmitEvent("mods_menu_update");
+  // When a native MenuEngine submenu (e.g. MODS) is open inside File Select,
+  // update and render it directly in Layer 3 VRAM so the title logo, frame,
+  // background, font, palettes, and cursor stay 100% original.
+  if (MenuEngine::Instance().IsSubmenuOpen()) {
+    MenuEngine::Instance().UpdateSubmenu();
     return;
-  } else {
-    RtlPpuWrite(TM, 4); // Restore BG3 (main menu text)
   }
+
+  MenuEngine::Instance().DrawExtraOptionsToVram();
 
   if ((v0 = HandleMenuCursor_Main_ReturnsTwice(2)) == 0xff)
     return;
 
-  if (v0 == 4) {
-    misc.blinking_cursor_pos() = 4;
-    LuaScriptEngine::Instance().EmitEvent("mods_menu_open");
+  if (v0 >= 4) {
+    misc.blinking_cursor_pos() = v0;
+    MenuEngine::Instance().TriggerExtraOption(static_cast<size_t>(v0 - 4));
     return;
   }
 
@@ -1986,8 +1985,8 @@ void HandleMenuCursor_009E82(uint8 j) {  // 009e82
   uint8 v2; v2 = stripe_uploader.index();
   int v3; v3 = j >> 1;
   uint16 num_opts = kHandleMenuCursor_DATA_009E6A[v3];
-  if (j == 2 && LuaScriptEngine::Instance().HasEvent("mods_menu_open"))
-    num_opts = 5;
+  if (j == 2)
+    num_opts = static_cast<uint16>(num_opts + MenuEngine::Instance().ExtraOptionCount());
   player.set_collision_var8a_8b(num_opts);
   uint16 r2w = player.collision_var8a_8b();
   uint16 v4; v4 = kHandleMenuCursor_DATA_009E74[v3];

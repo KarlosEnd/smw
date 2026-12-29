@@ -224,6 +224,7 @@ if not exist "$(OutDir)resourcepacks\mods" mkdir "$(OutDir)resourcepacks\mods"</
     <ClCompile Include="level_collision.cpp" />
     <ClCompile Include="entity_sprites.cpp" />
     <ClCompile Include="event_system.cpp" />
+    <ClCompile Include="menu_engine.cpp" />
     <ClCompile Include="mod_loader.cpp" />
     <ClCompile Include="palette_manager.cpp" />
     <ClCompile Include="resource_pack_manager.cpp" />
@@ -330,6 +331,7 @@ if not exist "$(OutDir)resourcepacks\mods" mkdir "$(OutDir)resourcepacks\mods"</
     <ClInclude Include="minor_ext_sprite.h" />
     <ClInclude Include="mirror.h" />
     <ClInclude Include="misc_state.h" />
+    <ClInclude Include="menu_engine.h" />
     <ClInclude Include="mod_loader.h" />
     <ClInclude Include="oam_buffer.h" />
     <ClInclude Include="palette_manager.h" />

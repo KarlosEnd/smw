@@ -1,5 +1,6 @@
 #include "lua_script_engine.h"
 #include "lua_constants.h"
+#include "menu_engine.h"
 #include "audio_manager.h"
 #include "counters.h"
 #include "entity.h"
@@ -328,8 +329,109 @@ namespace {
     }
 
     int Lua_MenuIsSubmenuActive(lua_State* L) {
-        lua_pushboolean(L, LuaScriptEngine::Instance().IsSubmenuActive() ? 1 : 0);
+        lua_pushboolean(L, MenuEngine::Instance().IsSubmenuOpen() ? 1 : 0);
         return 1;
+    }
+
+    int Lua_MenuRegisterOption(lua_State* L) {
+        const char* id = luaL_checkstring(L, 1);
+        const char* label = luaL_checkstring(L, 2);
+        luaL_checktype(L, 3, LUA_TFUNCTION);
+        lua_pushvalue(L, 3);
+        int cb_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+        MenuEngine::Instance().RegisterOption(id, label, [L, cb_ref]() {
+            lua_rawgeti(L, LUA_REGISTRYINDEX, cb_ref);
+            if (lua_pcall(L, 0, 0, 0) != LUA_OK) {
+                const char* err = lua_tostring(L, -1);
+                printf("[Lua ERROR] menu.option: %s\n", err ? err : "?");
+                lua_pop(L, 1);
+            }
+        });
+        return 0;
+    }
+
+    int Lua_MenuOpenSubmenu(lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        int save_ref = LUA_NOREF;
+        if (lua_isfunction(L, 2)) {
+            lua_pushvalue(L, 2);
+            save_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+        }
+        int cancel_ref = LUA_NOREF;
+        if (lua_isfunction(L, 3)) {
+            lua_pushvalue(L, 3);
+            cancel_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+        }
+
+        std::vector<MenuEngine::SubmenuItem> items;
+        size_t len = lua_rawlen(L, 1);
+        items.reserve(len);
+        for (size_t i = 1; i <= len; ++i) {
+            lua_rawgeti(L, 1, static_cast<lua_Integer>(i));
+            if (lua_istable(L, -1)) {
+                MenuEngine::SubmenuItem it;
+                lua_getfield(L, -1, "id");
+                if (lua_type(L, -1) == LUA_TSTRING) it.id = lua_tostring(L, -1);
+                lua_pop(L, 1);
+                lua_getfield(L, -1, "label");
+                if (lua_type(L, -1) == LUA_TSTRING) it.label = lua_tostring(L, -1);
+                else it.label = it.id;
+                lua_pop(L, 1);
+                lua_getfield(L, -1, "value");
+                if (lua_isboolean(L, -1)) {
+                    it.is_toggle = true;
+                    it.value = lua_toboolean(L, -1) != 0;
+                } else {
+                    it.is_toggle = false;
+                }
+                lua_pop(L, 1);
+                items.push_back(std::move(it));
+            }
+            lua_pop(L, 1);
+        }
+
+        MenuEngine::Instance().OpenSubmenu(
+            std::move(items),
+            [L, save_ref, cancel_ref](const std::vector<MenuEngine::SubmenuItem>& saved) {
+                if (save_ref != LUA_NOREF) {
+                    lua_rawgeti(L, LUA_REGISTRYINDEX, save_ref);
+                    lua_createtable(L, static_cast<int>(saved.size()), 0);
+                    for (size_t i = 0; i < saved.size(); ++i) {
+                        lua_createtable(L, 0, 3);
+                        lua_pushstring(L, saved[i].id.c_str());    lua_setfield(L, -2, "id");
+                        lua_pushstring(L, saved[i].label.c_str()); lua_setfield(L, -2, "label");
+                        lua_pushboolean(L, saved[i].value ? 1 : 0); lua_setfield(L, -2, "value");
+                        lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+                    }
+                    if (lua_pcall(L, 1, 0, 0) != LUA_OK) {
+                        const char* err = lua_tostring(L, -1);
+                        printf("[Lua ERROR] menu.on_save: %s\n", err ? err : "?");
+                        lua_pop(L, 1);
+                    }
+                    luaL_unref(L, LUA_REGISTRYINDEX, save_ref);
+                }
+                if (cancel_ref != LUA_NOREF)
+                    luaL_unref(L, LUA_REGISTRYINDEX, cancel_ref);
+            },
+            [L, save_ref, cancel_ref]() {
+                if (cancel_ref != LUA_NOREF) {
+                    lua_rawgeti(L, LUA_REGISTRYINDEX, cancel_ref);
+                    if (lua_pcall(L, 0, 0, 0) != LUA_OK) {
+                        const char* err = lua_tostring(L, -1);
+                        printf("[Lua ERROR] menu.on_cancel: %s\n", err ? err : "?");
+                        lua_pop(L, 1);
+                    }
+                    luaL_unref(L, LUA_REGISTRYINDEX, cancel_ref);
+                }
+                if (save_ref != LUA_NOREF)
+                    luaL_unref(L, LUA_REGISTRYINDEX, save_ref);
+            });
+        return 0;
+    }
+
+    int Lua_MenuCloseSubmenu(lua_State* /*L*/) {
+        MenuEngine::Instance().CloseSubmenu();
+        return 0;
     }
 
     // -------------------------------------------------------------------------
@@ -1326,6 +1428,7 @@ void LuaScriptEngine::Initialize() {
 }
 
 void LuaScriptEngine::Shutdown() {
+    MenuEngine::Instance().Reset();
     ClearEventRefs();
     if (L_) {
         for (auto& kv : g_entity_types) {
@@ -1393,10 +1496,13 @@ void LuaScriptEngine::RegisterApi() {
     lua_setfield(L_, -2, "mods");
 
     static const luaL_Reg kMenuFuncs[] = {
-        { "get_cursor",        Lua_MenuGetCursor },
-        { "get_cursor_frame",  Lua_MenuGetCursorFrame },
+        { "get_cursor",         Lua_MenuGetCursor },
+        { "get_cursor_frame",   Lua_MenuGetCursorFrame },
         { "set_submenu_active", Lua_MenuSetSubmenuActive },
         { "is_submenu_active",  Lua_MenuIsSubmenuActive },
+        { "register_option",    Lua_MenuRegisterOption },
+        { "open_submenu",       Lua_MenuOpenSubmenu },
+        { "close_submenu",      Lua_MenuCloseSubmenu },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
