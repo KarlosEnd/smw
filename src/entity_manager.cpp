@@ -4,6 +4,7 @@
 #include "entity.h"
 #include "event_system.h"
 #include "ext_sprite.h"
+#include "game_flags.h"
 #include "level_collision.h"
 #include "player.h"
 #include "sprite.h"
@@ -87,6 +88,17 @@ std::vector<Entity *> EntityManager::FindByType(const std::string &type_name) {
 void EntityManager::UpdateDynamic() {
   if (g_dynamic_entities.empty())
     return;
+
+  // Freeze custom Lua entities when the game is paused or sprites are locked,
+  // while continuing to draw them so they stay visible on screen.
+  if (game_flags.pause() != 0 || game_flags.sprites_locked() != 0) {
+    for (Entity *e : g_dynamic_entities) {
+      if (e && !e->pending_destroy) {
+        e->Draw();
+      }
+    }
+    return;
+  }
 
   // Build player hitbox once for overlap callbacks.
   CollInfo pci{};
@@ -265,21 +277,21 @@ void EntityManager::UpdateDynamic() {
   }
   g_updating = false;
 
-for (size_t i = 0; i < g_dynamic_entities.size();) {
-  Entity *e = g_dynamic_entities[i];
-  if (!e || e->pending_destroy) {
-    if (e) {
-      uint8 id = e->sprite_id;
-      e->OnClear();
-      EventSystem::EmitSpriteClear(0xFF, id);
-      delete e;
+  for (size_t i = 0; i < g_dynamic_entities.size();) {
+    Entity *e = g_dynamic_entities[i];
+    if (!e || e->pending_destroy) {
+      if (e) {
+        uint8 id = e->sprite_id;
+        e->OnClear();
+        EventSystem::EmitSpriteClear(0xFF, id);
+        delete e;
+      }
+      g_dynamic_entities.erase(g_dynamic_entities.begin() +
+                               static_cast<std::ptrdiff_t>(i));
+    } else {
+      ++i;
     }
-    g_dynamic_entities.erase(g_dynamic_entities.begin() +
-                             static_cast<std::ptrdiff_t>(i));
-  } else {
-    ++i;
   }
-}
 }
 
 void EntityManager::ClearDynamic() {
