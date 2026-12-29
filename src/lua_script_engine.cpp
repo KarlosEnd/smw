@@ -690,6 +690,9 @@ std::unordered_map<std::string, AnimationClip> g_animation_clips;
 // Estado de animacion por entidad (keyed by dynamic_id).
 std::unordered_map<int32, AnimatorState> g_entity_animators;
 
+// Forward declaration (definido como metodo estatico de LuaScriptEngine despues)
+void EmitLuaIntStringInt(const char* event_name, int a, const char* str, int b);
+
 void UpdateAnimator(int32 dynamic_id) {
     auto it = g_entity_animators.find(dynamic_id);
     if (it == g_entity_animators.end())
@@ -2232,7 +2235,7 @@ void LuaScriptEngine::EmitLuaTwoInts(const char* event_name, int a, int b) {
     }
 }
 
-void LuaScriptEngine::EmitLuaIntStringInt(const char* event_name, int a, const char* str, int b) {
+void EmitLuaIntStringInt(const char* event_name, int a, const char* str, int b) {
     auto& eng = LuaScriptEngine::Instance();
     if (!eng.L_) return;
     auto it = eng.event_refs_.find(event_name);
