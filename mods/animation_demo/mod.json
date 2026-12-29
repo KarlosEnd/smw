@@ -1,0 +1,8 @@
+{
+  "id": "animation_demo",
+  "name": "Animation Demo",
+  "version": "1.0.0",
+  "author": "SMW Modding",
+  "priority": 20,
+  "script": "main.lua"
+}
