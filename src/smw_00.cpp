@@ -1798,15 +1798,15 @@ void GameMode08_FileSelect() {  // 009cd1
   CheckWhichControllersArePluggedIn();
 
   // When a Lua submenu (e.g. MODS) is open inside File Select, keep the original
-  // background, music, and color math running, hide Layer 3 main-menu text,
-  // and delegate input handling to the submenu.
+  // background, title logo, music, and color math running (TS=0x13), hide ONLY
+  // Layer 3 main-menu text (TM=0), and delegate input handling to the submenu.
   if (LuaScriptEngine::Instance().IsSubmenuActive()) {
-    mirror.main_screen_layers() &= ~0x04; // Hide BG3 (main menu text)
+    RtlPpuWrite(TM, 0); // Hide BG3 (main menu text: MARIO A/B/C/ERASE DATA)
     ++counters.blinking_cursor_frame();
     LuaScriptEngine::Instance().EmitEvent("mods_menu_update");
     return;
   } else {
-    mirror.main_screen_layers() |= 0x04; // Restore BG3 (main menu text)
+    RtlPpuWrite(TM, 4); // Restore BG3 (main menu text)
   }
 
   if ((v0 = HandleMenuCursor_Main_ReturnsTwice(2)) == 0xff)

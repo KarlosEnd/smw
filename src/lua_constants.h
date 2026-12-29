@@ -476,8 +476,8 @@ inline uint32 SnesBgr555ToArgb(uint16 bgr) {
 }
 
 // Draw a genuine SMW Layer 3 (2bpp 8x8) tile directly from live PPU VRAM & CGRAM.
-// If force_rgb >= 0, index 1 draws dark shadow and indices 2/3 draw force_rgb
-// (ensures crisp white/yellow menu text matching SMW File Select).
+// If force_rgb >= 0, draws a bold black outline around the glyph (matching SMW's
+// File Select text weight) and fills indices 2/3 with force_rgb.
 inline void DrawSmwTileARGB(uint8* dst, int pitch, int w, int h,
                             int tile_id, int x, int y,
                             int palette = 6, bool flip_x = false, bool flip_y = false,
@@ -486,6 +486,43 @@ inline void DrawSmwTileARGB(uint8* dst, int pitch, int w, int h,
     if (scale < 1) scale = 1;
     uint16 tile_base = ((g_ppu->bgTileAdr >> 8) & 0x0F) * 0x1000;
     uint32 pal_base = static_cast<uint32>(palette & 7) * 4;
+
+    auto put_scaled = [&](int gx, int gy, uint32 color) {
+        int px0 = x + gx * scale;
+        int py0 = y + gy * scale;
+        for (int sy = 0; sy < scale; ++sy) {
+            int py = py0 + sy;
+            if (py < 0 || py >= h) continue;
+            uint32* row = reinterpret_cast<uint32*>(dst + py * pitch);
+            for (int sx = 0; sx < scale; ++sx) {
+                int px = px0 + sx;
+                if (px >= 0 && px < w) row[px] = color;
+            }
+        }
+    };
+
+    if (force_rgb >= 0) {
+        // First pass: bold 8-neighbor black outline around every non-transparent pixel.
+        for (int ty = 0; ty < 8; ++ty) {
+            int src_y = flip_y ? (7 - ty) : ty;
+            uint16 row_word = g_ppu->vram[(tile_base + tile_id * 8 + src_y) & 0x7FFF];
+            uint8 bp0 = static_cast<uint8>(row_word & 0xFF);
+            uint8 bp1 = static_cast<uint8>((row_word >> 8) & 0xFF);
+            for (int tx = 0; tx < 8; ++tx) {
+                int bit = flip_x ? tx : (7 - tx);
+                uint8 ci = ((bp0 >> bit) & 1) | (((bp1 >> bit) & 1) << 1);
+                if (ci == 0) continue;
+                for (int oy = -1; oy <= 1; ++oy) {
+                    for (int ox = -1; ox <= 1; ++ox) {
+                        if (ox == 0 && oy == 0) continue;
+                        put_scaled(tx + ox, ty + oy, 0xFF000000u);
+                    }
+                }
+            }
+        }
+    }
+
+    // Second pass: glyph fill (or exact CGRAM palette when force_rgb < 0).
     for (int ty = 0; ty < 8; ++ty) {
         int src_y = flip_y ? (7 - ty) : ty;
         uint16 row_word = g_ppu->vram[(tile_base + tile_id * 8 + src_y) & 0x7FFF];
@@ -494,27 +531,14 @@ inline void DrawSmwTileARGB(uint8* dst, int pitch, int w, int h,
         for (int tx = 0; tx < 8; ++tx) {
             int bit = flip_x ? tx : (7 - tx);
             uint8 ci = ((bp0 >> bit) & 1) | (((bp1 >> bit) & 1) << 1);
-            if (ci == 0) continue; // transparent
+            if (ci == 0) continue;
             uint32 color;
             if (force_rgb >= 0) {
-                if (ci == 1)
-                    color = 0xFF000000u; // SMW Layer 3 dark outline/shadow
-                else
-                    color = 0xFF000000u | static_cast<uint32>(force_rgb);
+                color = (ci == 1) ? 0xFF000000u : (0xFF000000u | static_cast<uint32>(force_rgb));
             } else {
                 color = SnesBgr555ToArgb(g_ppu->cgram[(pal_base + ci) & 0xFF]);
             }
-            int px0 = x + tx * scale;
-            int py0 = y + ty * scale;
-            for (int sy = 0; sy < scale; ++sy) {
-                int py = py0 + sy;
-                if (py < 0 || py >= h) continue;
-                uint32* row = reinterpret_cast<uint32*>(dst + py * pitch);
-                for (int sx = 0; sx < scale; ++sx) {
-                    int px = px0 + sx;
-                    if (px >= 0 && px < w) row[px] = color;
-                }
-            }
+            put_scaled(tx, ty, color);
         }
     }
 }
