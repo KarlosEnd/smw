@@ -275,16 +275,24 @@ void EntityManager::UpdateDynamic() {
     // Collision against ALL active legacy sprite slots (custom <-> vanilla).
     // Lets a custom shell hit a vanilla Goomba, a custom enemy get hit by a
     // vanilla shell, etc. The entity decides what to do via OnEntityCollide.
+    //
+    // NOTE: GetSpriteClippingA returns screen-space hitboxes (camera-adjusted).
+    // Dynamic entities use world-space hitboxes. Convert legacy hitbox to world
+    // space before comparing.
     if (!e->pending_destroy) {
+      int32 cam_x = mirror.current_layer1_xpos();
+      int32 cam_y = mirror.current_layer1_ypos();
       for (size_t sk = 0; sk < SpritePool::Count(); ++sk) {
         if (g_sprite_slots[sk].current_status == 0)
           continue;
-        if (e->slot == static_cast<int32>(sk))
+        if (e->slot >= 0 && e->slot == static_cast<int32>(sk))
           continue; // same slot, skip
         Sprite sh(static_cast<int32>(sk));
         CollInfo sci{};
         Hitbox::GetSpriteClippingA(static_cast<int32>(sk), &sci);
         Hitbox shb = Hitbox::FromCollInfoA(sci);
+        shb.x += cam_x;
+        shb.y += cam_y;
         if (ehb.Intersects(shb)) {
           e->OnEntityCollide(static_cast<int32>(sk), sh.spriteid(), false);
           if (e->pending_destroy)

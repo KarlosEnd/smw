@@ -89,6 +89,12 @@ private:
     bool HandleCallError(int status, const char* context);
 
     lua_State* L_ = nullptr;
+
+public:
+    // Animation system helpers (static, access via Instance()).
+    // Public so ScriptedEntity can call them from Update()/Draw().
+    static void EmitLuaIntStringInt(const char* event_name, int a, const char* str, int b);
+    static void UpdateAnimator(int32 dynamic_id);
     bool events_subscribed_ = false;
     std::unordered_map<std::string, std::vector<int>> event_refs_;
     std::string current_mod_dir_;
