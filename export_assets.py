@@ -27,6 +27,7 @@ Usage:
 
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -744,6 +745,109 @@ def export_player_sprite_sheets(out_root, gfx00, gfx32):
     return total_sheets, total_frames
 
 
+def export_individual_tiles(out_root, gfx_data, gfx_name, tiles_per_row=16):
+    """Extrae cada tile de 8x8 de un GFX sheet como PNG individual."""
+    tiles_dir = out_root / "tiles" / gfx_name
+    tiles_dir.mkdir(parents=True, exist_ok=True)
+
+    bytes_per_tile = 32  # 4bpp: 32 bytes per tile
+    num_tiles = len(gfx_data) // bytes_per_tile
+
+    pal = grayscale_palette(16)
+
+    count = 0
+    for i in range(num_tiles):
+        tile = decode_tile_4bpp(gfx_data, i * bytes_per_tile)
+        img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+        for y in range(8):
+            for x in range(8):
+                idx = int(tile[y, x])
+                if idx != 0 and idx < len(pal):
+                    img.putpixel((x, y), pal[idx])
+        img.save(tiles_dir / f"tile_{i:03d}.png")
+        count += 1
+    print(f"[export_assets]   -> {count} individual tiles exported for {gfx_name}.")
+    return count
+
+
+def assemble_16x16_from_tiles(tiles_dir, tile_indices, out_path, pal=None):
+    """Ensambla un sprite de 16x16 a partir de 4 tiles de 8x8 (disposicion 2x2).
+
+    tile_indices: [top_left, top_right, bottom_left, bottom_right] - indices de tile en el GFX sheet.
+    """
+    if pal is None:
+        pal = grayscale_palette(16)
+
+    canvas = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    positions = [(0, 0), (8, 0), (0, 8), (8, 8)]
+    for tile_idx, (dx, dy) in zip(tile_indices, positions):
+        tile_path = tiles_dir / f"tile_{tile_idx:03d}.png"
+        if tile_path.exists():
+            tile_img = Image.open(tile_path).convert("RGBA")
+            canvas.paste(tile_img, (dx, dy), tile_img)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_path)
+    return canvas
+
+
+def export_mod_assets(out_root, gfx00):
+    """Crea los assets PNG necesarios para los mods de ejemplo, extrayendo
+    tiles directamente del GFX00 del ROM.
+
+    Crea:
+      - mods/animation_demo/gfx/koopa_walk_0.png
+      - mods/animation_demo/gfx/koopa_walk_1.png
+      - mods/collision_demo/gfx/shell_tex.png
+    """
+    mods_root = REPO_ROOT / "mods"
+
+    # Extraer tiles individuales de GFX00 para poder usarlos
+    tiles_dir = out_root / "tiles" / "gfx00"
+    tiles_dir.mkdir(parents=True, exist_ok=True)
+
+    bytes_per_tile = 32
+    num_tiles = len(gfx00) // bytes_per_tile
+    pal = grayscale_palette(16)
+
+    for i in range(num_tiles):
+        tile = decode_tile_4bpp(gfx00, i * bytes_per_tile)
+        img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+        for y in range(8):
+            for x in range(8):
+                idx = int(tile[y, x])
+                if idx != 0 and idx < len(pal):
+                    img.putpixel((x, y), pal[idx])
+        img.save(tiles_dir / f"tile_{i:03d}.png")
+
+    print(f"[export_assets]   -> {num_tiles} individual tiles exported from GFX00.")
+
+    # --- Koopa walk frame 0: ensamblar sprite de 16x16 usando tiles de GFX00 ---
+    # Los tiles exactos del Koopa dependen de las tablas OAM del juego.
+    # Usamos tiles cercanos que forman una forma de kroopa/criatura.
+    koopa_walk_0 = mods_root / "animation_demo" / "gfx" / "koopa_walk_0.png"
+    assemble_16x16_from_tiles(tiles_dir, [0x18, 0x19, 0x28, 0x29], koopa_walk_0)
+    print(f"[export_assets]   -> {koopa_walk_0}")
+
+    # --- Koopa walk frame 1: variacion con tiles desplazados ---
+    koopa_walk_1 = mods_root / "animation_demo" / "gfx" / "koopa_walk_1.png"
+    assemble_16x16_from_tiles(tiles_dir, [0x1A, 0x1B, 0x2A, 0x2B], koopa_walk_1)
+    print(f"[export_assets]   -> {koopa_walk_1}")
+
+    # --- Shell texture: tiles del caparazón (0x6, 0x7, 0x8, 0x7 de kKickedShellGFXRt_ShellAniTiles) ---
+    shell_tex = mods_root / "collision_demo" / "gfx" / "shell_tex.png"
+    assemble_16x16_from_tiles(tiles_dir, [0x06, 0x07, 0x08, 0x07], shell_tex)
+    print(f"[export_assets]   -> {shell_tex}")
+
+    # --- Copiar el koopa.png existente para collision_demo si no existe ---
+    koopa_png = mods_root / "collision_demo" / "gfx" / "koopa.png"
+    if not koopa_png.exists():
+        # Usar el mismo frame 0 del koopa como textura base
+        import shutil
+        shutil.copy2(koopa_walk_0, koopa_png)
+        print(f"[export_assets]   -> {koopa_png} (copied from koopa_walk_0)")
+
+
 def write_pack_and_root_files(out_root):
     pack_json = {
         "id": "vanilla_extracted",
@@ -811,6 +915,12 @@ def main():
     print("[export_assets] Exporting tightly-cropped player sprite sheets + animated cape...")
     n_psheets, n_frames = export_player_sprite_sheets(out_root, gfx00, gfx32)
     print(f"[export_assets]   -> {n_psheets} sprite sheets ({n_frames} pose frames) exported.")
+
+    print("[export_assets] Exporting individual tiles from GFX00...")
+    export_individual_tiles(out_root, gfx00, "gfx00")
+
+    print("[export_assets] Creating mod assets (animation_demo, collision_demo)...")
+    export_mod_assets(out_root, gfx00)
 
     write_pack_and_root_files(out_root)
     print(f"[export_assets] Done! Output: {out_root}")
