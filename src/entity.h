@@ -128,6 +128,9 @@ public:
     RenderManager::SubmitSpriteOverlay(cmd);
   }
 
+  // Called when a dynamic entity's hitbox overlaps the player's hitbox.
+  virtual void OnPlayerCollide() {}
+
   // Called when a dynamic entity's hitbox overlaps another entity
   // (legacy sprite slot or another dynamic entity).
   // other_slot: sprite slot index if legacy, or 0xFF if dynamic.

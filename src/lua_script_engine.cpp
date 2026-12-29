@@ -690,7 +690,7 @@ std::unordered_map<std::string, AnimationClip> g_animation_clips;
 // Estado de animacion por entidad (keyed by dynamic_id).
 std::unordered_map<int32, AnimatorState> g_entity_animators;
 
-void LuaScriptEngine::UpdateAnimator(int32 dynamic_id) {
+void UpdateAnimator(int32 dynamic_id) {
     auto it = g_entity_animators.find(dynamic_id);
     if (it == g_entity_animators.end())
         return;
@@ -890,7 +890,7 @@ void ApplyAnimationFrame(Entity* e) {
         void Init() override { CallCallback(def.on_init_ref, "on_init"); }
         void Update() override {
             CallCallback(def.on_update_ref, "on_update");
-            LuaScriptEngine::Instance().UpdateAnimator(dynamic_id);
+            UpdateAnimator(dynamic_id);
         }
         void Draw() override {
             ApplyAnimationFrame(this);
@@ -2233,14 +2233,15 @@ void LuaScriptEngine::EmitLuaTwoInts(const char* event_name, int a, int b) {
 }
 
 void LuaScriptEngine::EmitLuaIntStringInt(const char* event_name, int a, const char* str, int b) {
-    if (!L_) return;
-    auto it = event_refs_.find(event_name);
-    if (it == event_refs_.end()) return;
+    auto& eng = LuaScriptEngine::Instance();
+    if (!eng.L_) return;
+    auto it = eng.event_refs_.find(event_name);
+    if (it == eng.event_refs_.end()) return;
     for (int ref : it->second) {
-        lua_rawgeti(L_, LUA_REGISTRYINDEX, ref);
-        lua_pushinteger(L_, a);
-        lua_pushstring(L_, str);
-        lua_pushinteger(L_, b);
-        HandleCallError(lua_pcall(L_, 3, 0, 0), event_name);
+        lua_rawgeti(eng.L_, LUA_REGISTRYINDEX, ref);
+        lua_pushinteger(eng.L_, a);
+        lua_pushstring(eng.L_, str);
+        lua_pushinteger(eng.L_, b);
+        eng.HandleCallError(lua_pcall(eng.L_, 3, 0, 0), event_name);
     }
 }
