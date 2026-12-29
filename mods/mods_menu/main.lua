@@ -1,14 +1,11 @@
 -- ============================================================================
--- Mod: Menu de Mods en la Pantalla de Titulo
--- Permite listar todos los mods de la carpeta mods/, activarlos y desactivarlos
--- guardando los cambios en el JSON central del modloader (mods/mods_config.json).
--- Controles en la pantalla de titulo:
---   [SELECT] o clic en "[MODS]" -> abrir el menu
--- Controles dentro del menu:
---   ARRIBA / ABAJO  -> seleccionar mod
---   A / B / START   -> activar / desactivar mod (o clic en la fila)
---   L / R           -> guardar y recargar mods ahora
---   SELECT          -> cerrar menu
+-- Mod: Menu de Mods integrado en el Menu Principal (File Select)
+-- Se agrega la opcion "MODS" debajo de "ERASE DATA" y usa exactamente los
+-- mismos controles del menu principal de Super Mario World:
+--   ARRIBA / ABAJO / SELECT -> mover cursor
+--   A / B / START           -> entrar / activar o desactivar mod
+--   L / R                   -> recargar mods desde mods/mods_config.json
+--   SELECT (en sub-menu)    -> volver al menu principal
 -- ============================================================================
 
 local menu_open = false
@@ -21,9 +18,8 @@ local status_msg = ""
 local BTN = smw.buttons
 local GM = smw.game_mode
 
-local function is_on_title()
-    local m = smw.get_game_mode()
-    return m == GM.title_screen or m == GM.title_demo
+local function is_on_file_select()
+    return smw.get_game_mode() == GM.file_select
 end
 
 local function refresh_mods()
@@ -56,8 +52,10 @@ local function open_menu()
     refresh_mods()
     menu_open = true
     dirty = false
-    status_msg = "SELECT: CERRAR   R: RECARGAR"
-    smw.audio.play_sfx("pause")
+    status_msg = "A/B/START: TOGGLE"
+    local inp = smw.input.get()
+    -- Evita que el boton que abrio el menu alterne el primer mod al instante.
+    prev_inputs = 0x0FFF
     smw.scene.start("mods_menu")
 end
 
@@ -71,63 +69,32 @@ local function close_menu(do_reload)
     end
 end
 
--- Overlay en la pantalla de titulo (boton visual "[SELECT] MODS")
+-- Hook nativo desde GameMode08_FileSelect cuando el usuario elige la opcion 4 ("MODS")
+smw.on("mods_menu_open", function()
+    open_menu()
+end)
+
+-- Dibuja la opcion "MODS" integrada en el menu principal (File Select)
 smw.on("overlay_render", function(w, h)
-    if menu_open or not is_on_title() then
+    if menu_open or not is_on_file_select() then
         return
     end
-    local bx, by, bw, bh = w - 98, h - 22, 92, 16
-    smw.scene.rect(bx, by, bw, bh, 12, 18, 36, 210)
-    smw.scene.rect(bx, by, bw, 1, 255, 220, 80, 255)
-    smw.scene.rect(bx, by + bh - 1, bw, 1, 255, 220, 80, 255)
-    smw.scene.text("[SELECT] MODS", bx + 7, by + 5, 255, 240, 140, 1)
-end)
+    local x = 80
+    local y = 184
+    -- Sombra sutil estilo texto del menu de SMW
+    smw.scene.text("MODS", x + 1, y + 1, 20, 20, 32, 1)
+    smw.scene.text("MODS", x, y, 248, 248, 248, 1)
 
--- Abrir el menu con SELECT desde la pantalla de titulo
-smw.on("frame_update", function()
-    if menu_open then return end
-    if is_on_title() then
-        local inp = smw.input.get()
-        if (inp.press1 & BTN.select) ~= 0 then
-            prev_inputs = inp.hold1
-            open_menu()
+    -- Si el cursor del menu principal esta en la opcion 4 ("MODS"), resaltarlo
+    if smw.menu.get_cursor() == 4 then
+        local frame = smw.menu.get_cursor_frame()
+        if ((frame ~ 0x1F) & 0x18) ~= 0 then
+            smw.scene.text(">", 64, y, 248, 216, 48, 1)
         end
     end
 end)
 
--- Soporte de clic con el mouse (tanto para abrir como para alternar mods)
-smw.on("mouse_down", function(x, y, button)
-    if button ~= 1 then return end
-    if not menu_open then
-        if is_on_title() and x >= 158 and x <= 250 and y >= 202 and y <= 218 then
-            open_menu()
-        end
-        return
-    end
-
-    -- Clic en filas de mods
-    local start_y = 38
-    local row_h = 18
-    for i = 1, #mods do
-        local ry = start_y + (i - 1) * row_h
-        if y >= ry and y < ry + row_h and x >= 10 and x <= 246 then
-            selected = i
-            toggle_selected()
-            return
-        end
-    end
-
-    -- Clic en barra inferior (RECARGAR / CERRAR)
-    if y >= 198 and y <= 218 then
-        if x >= 12 and x <= 122 then
-            close_menu(true)
-        elseif x >= 134 and x <= 244 then
-            close_menu(dirty)
-        end
-    end
-end)
-
--- Logica de navegacion dentro de la escena del menu
+-- Navegacion dentro del submenu de mods (usa los mismos controles de SMW)
 smw.on("scene_update", function(inputs)
     if not menu_open then return end
 
@@ -147,14 +114,14 @@ smw.on("scene_update", function(inputs)
         toggle_selected()
     elseif pressed(inputs, BTN.r) or pressed(inputs, BTN.l) then
         close_menu(true)
-    elseif pressed(inputs, BTN.select) then
-        close_menu(false)
+    elseif pressed(inputs, BTN.select) or pressed(inputs, BTN.y) or pressed(inputs, BTN.x) then
+        close_menu(dirty)
     end
 
     prev_inputs = inputs
 end)
 
--- Renderizado del menu de mods (256x224 coords logicas)
+-- Renderizado del submenu de mods (256x224 coords logicas)
 smw.on("scene_render", function(w, h)
     if not menu_open then return end
 
@@ -163,7 +130,7 @@ smw.on("scene_render", function(w, h)
     -- Encabezado
     smw.scene.rect(0, 0, w, 26, 18, 24, 52, 255)
     smw.scene.rect(0, 26, w, 2, 255, 210, 70, 255)
-    smw.scene.text("MOD MANAGER", 12, 9, 255, 230, 110, 1)
+    smw.scene.text("MODS", 12, 9, 255, 230, 110, 1)
     smw.scene.text(string.format("%d MODS", #mods), w - 52, 9, 170, 200, 255, 1)
 
     -- Lista de mods
@@ -172,7 +139,7 @@ smw.on("scene_render", function(w, h)
     for i = 1, #mods do
         local m = mods[i]
         local ry = start_y + (i - 1) * row_h
-        if ry + row_h > h - 38 then break end
+        if ry + row_h > h - 42 then break end
 
         local is_sel = (i == selected)
         if is_sel then
@@ -202,10 +169,10 @@ smw.on("scene_render", function(w, h)
         smw.scene.rect(8, h - 42, w - 16, 14, 14, 20, 42, 230)
         local info = string.format("V%s  PRIO:%d", cur.version or "1.0", cur.priority or 0)
         smw.scene.text(info, 14, h - 38, 185, 205, 245, 1)
-        smw.scene.text(status_msg, w - 120, h - 38, 255, 230, 140, 1)
+        smw.scene.text(status_msg, w - 118, h - 38, 255, 230, 140, 1)
     end
 
-    -- Botones inferiores
+    -- Barra de controles
     smw.scene.rect(12, h - 24, 110, 16, 40, 100, 62, 255)
     smw.scene.text("[R] RECARGAR", 26, h - 19, 220, 255, 225, 1)
     smw.scene.rect(134, h - 24, 110, 16, 70, 56, 98, 255)

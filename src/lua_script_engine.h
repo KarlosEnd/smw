@@ -66,6 +66,10 @@ public:
     void RequestReload() { reload_pending_ = true; }
     void ProcessPendingReload();
 
+    // Named event helpers for C++ menu hooks (e.g. FileSelect "MODS" option).
+    bool HasEvent(const char* event_name) const;
+    void EmitEvent(const char* event_name);
+
     static LuaScriptEngine& Instance();
 
 private:

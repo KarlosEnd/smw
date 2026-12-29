@@ -35,6 +35,7 @@
 #include "extra_state.h"
 #include "oam_buffer.h"
 #include "pc_sprite_renderer.h"
+#include "lua_script_engine.h"
 
 typedef void TileGenFunc(GenTileArgs *gta);
 
@@ -1798,6 +1799,12 @@ void GameMode08_FileSelect() {  // 009cd1
   if ((v0 = HandleMenuCursor_Main_ReturnsTwice(2)) == 0xff)
     return;
 
+  if (v0 == 4) {
+    misc.blinking_cursor_pos() = 4;
+    LuaScriptEngine::Instance().EmitEvent("mods_menu_open");
+    return;
+  }
+
   ++*(uint16 *)&misc.game_mode();
   if (v0 == 3) {
     misc.which_file_to_erase() = 0;
@@ -1958,13 +1965,17 @@ void GameMode0A_PlayerSelect_009E62() {  // 009e62
 }
 
 void HandleMenuCursor_009E82(uint8 j) {  // 009e82
-  uint8 v1; v1 = kHandleMenuCursor_DATA_009E7E[misc.blinking_cursor_pos()];
+  uint8 pos = misc.blinking_cursor_pos();
+  uint8 v1; v1 = (pos < 4) ? kHandleMenuCursor_DATA_009E7E[pos] : (uint8)(1u << pos);
   if (((counters.blinking_cursor_frame() ^ 0x1F) & 0x18) == 0)
     v1 = 0;
   uint8 r0w = v1;
   uint8 v2; v2 = stripe_uploader.index();
   int v3; v3 = j >> 1;
-  player.set_collision_var8a_8b(kHandleMenuCursor_DATA_009E6A[v3]);
+  uint16 num_opts = kHandleMenuCursor_DATA_009E6A[v3];
+  if (j == 2 && LuaScriptEngine::Instance().HasEvent("mods_menu_open"))
+    num_opts = 5;
+  player.set_collision_var8a_8b(num_opts);
   uint16 r2w = player.collision_var8a_8b();
   uint16 v4; v4 = kHandleMenuCursor_DATA_009E74[v3];
   do {

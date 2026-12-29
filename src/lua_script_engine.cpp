@@ -1,6 +1,7 @@
 #include "lua_script_engine.h"
 #include "lua_constants.h"
 #include "audio_manager.h"
+#include "counters.h"
 #include "entity.h"
 #include "entity_manager.h"
 #include "event_system.h"
@@ -247,6 +248,16 @@ namespace {
     int Lua_ModsReload(lua_State* L) {
         LuaScriptEngine::Instance().RequestReload();
         lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_MenuGetCursor(lua_State* L) {
+        lua_pushinteger(L, misc.blinking_cursor_pos());
+        return 1;
+    }
+
+    int Lua_MenuGetCursorFrame(lua_State* L) {
+        lua_pushinteger(L, counters.blinking_cursor_frame());
         return 1;
     }
 
@@ -1305,6 +1316,15 @@ void LuaScriptEngine::RegisterApi() {
     luaL_setfuncs(L_, kModFuncs, 0);
     lua_setfield(L_, -2, "mods");
 
+    static const luaL_Reg kMenuFuncs[] = {
+        { "get_cursor",       Lua_MenuGetCursor },
+        { "get_cursor_frame", Lua_MenuGetCursorFrame },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kMenuFuncs, 0);
+    lua_setfield(L_, -2, "menu");
+
     static const luaL_Reg kAudioFuncs[] = {
         { "load_sfx",   Lua_AudioLoadSfx },
         { "load_music", Lua_AudioLoadMusic },
@@ -1535,6 +1555,17 @@ void LuaScriptEngine::ProcessPendingReload() {
         return;
     reload_pending_ = false;
     ModLoader::ReloadAll("mods");
+}
+
+bool LuaScriptEngine::HasEvent(const char* event_name) const {
+    if (!L_ || !event_name)
+        return false;
+    auto it = event_refs_.find(event_name);
+    return it != event_refs_.end() && !it->second.empty();
+}
+
+void LuaScriptEngine::EmitEvent(const char* event_name) {
+    EmitLuaVoid(event_name);
 }
 
 void LuaScriptEngine::Reset() {

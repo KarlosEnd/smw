@@ -239,19 +239,22 @@ static const NamedU8 kGameModeList[] = {
     { "credits",           0x25 },
 };
 
+// Matches main.cpp g_input_state / scene_update(inputs) 12-bit layout:
+//   kKbdRemap = { 4(UP), 5(DOWN), 6(LEFT), 7(RIGHT), 2(SEL), 3(START),
+//                 8(A), 0(B), 9(X), 1(Y), 10(L), 11(R) }
 static const NamedU16 kButtonList[] = {
-    { "b",      0x8000 },
-    { "y",      0x4000 },
-    { "select", 0x2000 },
-    { "start",  0x1000 },
-    { "up",     0x0800 },
-    { "down",   0x0400 },
-    { "left",   0x0200 },
-    { "right",  0x0100 },
-    { "a",      0x0080 },
-    { "x",      0x0040 },
-    { "l",      0x0020 },
-    { "r",      0x0010 },
+    { "b",      0x0001 },
+    { "y",      0x0002 },
+    { "select", 0x0004 },
+    { "start",  0x0008 },
+    { "up",     0x0010 },
+    { "down",   0x0020 },
+    { "left",   0x0040 },
+    { "right",  0x0080 },
+    { "a",      0x0100 },
+    { "x",      0x0200 },
+    { "l",      0x0400 },
+    { "r",      0x0800 },
 };
 
 inline bool FindSfx(const char* name, uint8& ch, uint8& id) {
