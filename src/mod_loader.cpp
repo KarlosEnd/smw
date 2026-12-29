@@ -205,8 +205,13 @@ std::vector<ModManifest> ModLoader::DiscoverAll(const std::string& mods_root) {
     return discovered;
 }
 
+const std::string& ModLoader::GetModsRoot() {
+    return g_last_mods_root;
+}
+
 bool ModLoader::SaveConfig(const std::string& mods_root) {
-    fs::path cfg_path = fs::path(mods_root) / "mods_config.json";
+    const std::string& root = mods_root.empty() ? g_last_mods_root : mods_root;
+    fs::path cfg_path = fs::path(root) / "mods_config.json";
     std::ofstream f(cfg_path, std::ios::trunc);
     if (!f) {
         printf("[ModLoader] Error: failed to write '%s'\n", cfg_path.string().c_str());
@@ -231,8 +236,9 @@ bool ModLoader::IsModEnabled(const std::string& id) {
 }
 
 bool ModLoader::SetModEnabled(const std::string& id, bool enabled, const std::string& mods_root) {
+    const std::string& root = mods_root.empty() ? g_last_mods_root : mods_root;
     if (!g_config_loaded)
-        LoadConfigInternal(mods_root);
+        LoadConfigInternal(root);
     if (enabled)
         g_enabled_ids.insert(id);
     else
@@ -241,26 +247,28 @@ bool ModLoader::SetModEnabled(const std::string& id, bool enabled, const std::st
         if (m.id == id)
             m.enabled = enabled;
     }
-    return SaveConfig(mods_root);
+    return SaveConfig(root);
 }
 
 size_t ModLoader::LoadAll(const std::string& mods_root) {
+    const std::string& root = mods_root.empty() ? g_last_mods_root : mods_root;
+    g_last_mods_root = root;
     g_loaded_mods.clear();
     g_all_mods.clear();
 
     std::error_code ec;
-    if (!fs::exists(mods_root, ec) || !fs::is_directory(mods_root, ec))
+    if (!fs::exists(root, ec) || !fs::is_directory(root, ec))
         return 0;
 
     // Load loose top-level overrides (mods/audio/, mods/gfx/, mods/sprites/) first with lowest priority.
-    size_t loose_audio = SdlAudioBackend::Instance().LoadOverridesFromAudioDir((fs::path(mods_root) / "audio").string());
-    size_t loose_gfx = HybridRenderBackend::Instance().LoadTexturesFromGfxDir((fs::path(mods_root) / "gfx").string());
-    loose_gfx += HybridRenderBackend::Instance().LoadTexturesFromSpritesDir((fs::path(mods_root) / "sprites").string());
+    size_t loose_audio = SdlAudioBackend::Instance().LoadOverridesFromAudioDir((fs::path(root) / "audio").string());
+    size_t loose_gfx = HybridRenderBackend::Instance().LoadTexturesFromGfxDir((fs::path(root) / "gfx").string());
+    loose_gfx += HybridRenderBackend::Instance().LoadTexturesFromSpritesDir((fs::path(root) / "sprites").string());
     if (loose_audio > 0 || loose_gfx > 0) {
         printf("[ModLoader] Loaded loose overrides (%zu audio, %zu gfx)\n", loose_audio, loose_gfx);
     }
 
-    g_all_mods = DiscoverAll(mods_root);
+    g_all_mods = DiscoverAll(root);
 
     int next_layer = HybridRenderBackend::Instance().CurrentLayerIndex();
     if (next_layer <= 0) next_layer = 1;
@@ -307,11 +315,12 @@ size_t ModLoader::LoadAll(const std::string& mods_root) {
 }
 
 size_t ModLoader::ReloadAll(const std::string& mods_root) {
+    const std::string& root = mods_root.empty() ? g_last_mods_root : mods_root;
     if (g_script_engine)
         g_script_engine->Reset();
     SdlAudioBackend::Instance().Clear();
     HybridRenderBackend::Instance().ClearTextures();
-    return LoadAll(mods_root);
+    return LoadAll(root);
 }
 
 const std::vector<ModManifest>& ModLoader::GetLoadedMods() {

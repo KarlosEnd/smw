@@ -249,11 +249,26 @@ namespace {
         return 0;
     }
 
+    int Lua_SceneClearBg(lua_State* /*L*/) {
+        auto& eng = LuaScriptEngine::Instance();
+        uint8* dst = eng.ScenePixels();
+        if (!dst || !g_ppu) return 0;
+        uint32 color = LuaConstants::SnesBgr555ToArgb(g_ppu->cgram[0]);
+        int w = eng.SceneWidth();
+        int h = eng.SceneHeight();
+        int pitch = eng.ScenePitch();
+        for (int y = 0; y < h; ++y) {
+            uint32* row = reinterpret_cast<uint32*>(dst + y * pitch);
+            std::fill_n(row, w, color);
+        }
+        return 0;
+    }
+
     // -------------------------------------------------------------------------
     // smw.mods.* bindings (list/toggle/reload centralized mods_config.json)
     // -------------------------------------------------------------------------
     int Lua_ModsList(lua_State* L) {
-        auto all = ModLoader::DiscoverAll("mods");
+        auto all = ModLoader::DiscoverAll(ModLoader::GetModsRoot());
         lua_createtable(L, static_cast<int>(all.size()), 0);
         for (size_t i = 0; i < all.size(); ++i) {
             lua_createtable(L, 0, 8);
@@ -278,7 +293,7 @@ namespace {
     int Lua_ModsSetEnabled(lua_State* L) {
         const char* id = luaL_checkstring(L, 1);
         bool en = lua_toboolean(L, 2) != 0;
-        lua_pushboolean(L, ModLoader::SetModEnabled(id, en, "mods") ? 1 : 0);
+        lua_pushboolean(L, ModLoader::SetModEnabled(id, en, ModLoader::GetModsRoot()) ? 1 : 0);
         return 1;
     }
 
@@ -321,7 +336,7 @@ namespace {
     int Lua_AudioPlaySfx(lua_State* L) {
         int ch = 0;
         uint8 id = 0;
-        if (lua_isstring(L, 1)) {
+        if (lua_type(L, 1) == LUA_TSTRING) {
             uint8 fch = 0, fid = 0;
             if (!LuaConstants::FindSfx(lua_tostring(L, 1), fch, fid)) {
                 printf("[Lua WARNING] Unknown SFX name '%s'\n", lua_tostring(L, 1));
@@ -344,7 +359,7 @@ namespace {
 
     int Lua_AudioPlayMusic(lua_State* L) {
         uint8 id = 0;
-        if (lua_isstring(L, 1)) {
+        if (lua_type(L, 1) == LUA_TSTRING) {
             if (!LuaConstants::FindMusic(lua_tostring(L, 1), id)) {
                 printf("[Lua WARNING] Unknown music name '%s'\n", lua_tostring(L, 1));
                 return 0;
@@ -807,14 +822,14 @@ namespace {
     uint32 ResolveBehaviorMaskArg(lua_State* L, int idx) {
         if (lua_isinteger(L, idx))
             return static_cast<uint32>(lua_tointeger(L, idx));
-        if (lua_isstring(L, idx))
+        if (lua_type(L, idx) == LUA_TSTRING)
             return LuaConstants::FindBehavior(lua_tostring(L, idx));
         if (lua_istable(L, idx)) {
             uint32 mask = 0;
             size_t len = lua_rawlen(L, idx);
             for (size_t i = 1; i <= len; ++i) {
                 lua_rawgeti(L, idx, static_cast<lua_Integer>(i));
-                if (lua_isstring(L, -1))
+                if (lua_type(L, -1) == LUA_TSTRING)
                     mask |= LuaConstants::FindBehavior(lua_tostring(L, -1));
                 else if (lua_isinteger(L, -1))
                     mask |= static_cast<uint32>(lua_tointeger(L, -1));
@@ -826,7 +841,7 @@ namespace {
     }
 
     uint8 ResolveSpriteIdArg(lua_State* L, int idx) {
-        if (lua_isstring(L, idx)) {
+        if (lua_type(L, idx) == LUA_TSTRING) {
             uint8 id = 0;
             if (LuaConstants::FindSprite(lua_tostring(L, idx), id))
                 return id;
@@ -1333,6 +1348,7 @@ void LuaScriptEngine::RegisterApi() {
         { "is_active",  Lua_SceneIsActive },
         { "get_name",   Lua_SceneGetName },
         { "clear",      Lua_SceneClear },
+        { "clear_bg",   Lua_SceneClearBg },
         { "gradient",   Lua_SceneGradient },
         { "draw_image", Lua_SceneDrawImage },
         { "rect",       Lua_SceneRect },
@@ -1594,7 +1610,7 @@ void LuaScriptEngine::ProcessPendingReload() {
     if (!reload_pending_)
         return;
     reload_pending_ = false;
-    ModLoader::ReloadAll("mods");
+    ModLoader::ReloadAll(ModLoader::GetModsRoot());
 }
 
 bool LuaScriptEngine::HasEvent(const char* event_name) const {

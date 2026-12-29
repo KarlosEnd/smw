@@ -53,10 +53,11 @@ public:
     // Clear loaded mod list, reset script engine, and re-run LoadAll.
     static size_t ReloadAll(const std::string& mods_root = "mods");
 
-    // Central enable/disable list persisted in mods/mods_config.json.
+    // Central enable/disable list persisted in <mods_root>/mods_config.json.
+    static const std::string& GetModsRoot();
     static bool IsModEnabled(const std::string& id);
-    static bool SetModEnabled(const std::string& id, bool enabled, const std::string& mods_root = "mods");
-    static bool SaveConfig(const std::string& mods_root = "mods");
+    static bool SetModEnabled(const std::string& id, bool enabled, const std::string& mods_root = "");
+    static bool SaveConfig(const std::string& mods_root = "");
 
     static const std::vector<ModManifest>& GetLoadedMods();
     static const std::vector<ModManifest>& GetAllMods();
