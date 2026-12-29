@@ -18,7 +18,8 @@ std::vector<uint8> g_slot_persistent;
 std::vector<EntityManager::SlotHooks> g_slot_hooks;
 std::unordered_map<uint8, EntityManager::SlotHooks> g_type_hooks;
 EntityManager::SlotHooks g_global_hooks;
-std::unordered_map<std::string, EntityManager::BehaviorOverride> g_type_behavior_overrides;
+std::unordered_map<std::string, EntityManager::BehaviorOverride>
+    g_type_behavior_overrides;
 EntityManager::BehaviorOverride g_global_behavior_override;
 int32 g_next_dynamic_id = 1000;
 bool g_hooks_installed = false;
@@ -388,7 +389,8 @@ bool EntityManager::RunSlotUpdateHook(int32 slot) {
       skip = true;
   }
   // 2. Per-type hook (by vanilla sprite_id)
-  if (!g_type_hooks.empty() && static_cast<size_t>(slot) < SpritePool::Count()) {
+  if (!g_type_hooks.empty() &&
+      static_cast<size_t>(slot) < SpritePool::Count()) {
     uint8 sid = Sprite(slot).spriteid();
     auto it = g_type_hooks.find(sid);
     if (it != g_type_hooks.end() && it->second.active) {
@@ -432,18 +434,14 @@ void EntityManager::ClearTypeHooks(uint8 sprite_id) {
   g_type_hooks.erase(sprite_id);
 }
 
-void EntityManager::ClearAllTypeHooks() {
-  g_type_hooks.clear();
-}
+void EntityManager::ClearAllTypeHooks() { g_type_hooks.clear(); }
 
 void EntityManager::SetGlobalHooks(const SlotHooks &hooks) {
   g_global_hooks = hooks;
   g_global_hooks.active = true;
 }
 
-void EntityManager::ClearGlobalHooks() {
-  g_global_hooks = {};
-}
+void EntityManager::ClearGlobalHooks() { g_global_hooks = {}; }
 
 void EntityManager::SetTypeBehaviorOverride(const std::string &type_name,
                                             const BehaviorOverride &ov) {

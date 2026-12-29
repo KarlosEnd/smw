@@ -1074,7 +1074,7 @@ void Spr049_ShiftingPipe_GrowingPipeGfx(int32 k, uint8 j);
 void Spr04B_PipeLakitu(int32 k);
 void Spr04B_PipeLakitu_Draw(int32 k);
 void Spr04C_ExplodingBlock(int32 k);
-void Spr052_MovingLedgeHole_02E5F7(int32 k);
+void Spr052_MovingLedgeHole_02E5F7(uint8 k);
 void Spr052_MovingLedgeHole_Draw(int32 k);
 void Spr052_MovingLedgeHole(int32 k);
 void Spr060_FlatPalaceSwitch_Sub(int32 k);

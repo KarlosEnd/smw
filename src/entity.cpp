@@ -14,7 +14,6 @@ int32 g_spr_current_slotid_i32 = 0;
 int32 g_spr_second_tracked_sprite_index_i32 = 0;
 int32 g_spr_yoshi_slot_index_i32 = 0;
 int32 g_spr_lakitu_cloud_slot_index_i32 = 0;
-int32 g_player_disable_object_interaction_flag_i32 = 0;
 
 // One entity pointer per sprite slot.
 std::vector<Entity*> active_entities;

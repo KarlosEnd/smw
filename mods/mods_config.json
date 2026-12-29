@@ -1,7 +1,6 @@
 {
   "enabled": [
-    "intro_demo",
-    "koopa_spawner",
-    "mods_menu"
+    "mods_menu",
+    "vanilla_koopa_spawner"
   ]
 }

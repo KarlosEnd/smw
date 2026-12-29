@@ -36,7 +36,7 @@ struct SpriteSlot {
     uint8 slope_surface_its_on = 0;
     uint8 table15c4 = 0;
     uint8 table15d0 = 0;
-    int32 no_level_collision_flag = 0;
+    uint8 no_level_collision_flag = 0;
     uint8 oamindex = 0;
     uint8 table15f6 = 0;
     uint8 table1602 = 0;
@@ -118,7 +118,7 @@ struct Sprite {
     uint8& slope_surface_its_on() { return g_sprite_slots[index].slope_surface_its_on; }
     uint8& table15c4() { return g_sprite_slots[index].table15c4; }
     uint8& table15d0() { return g_sprite_slots[index].table15d0; }
-    int32& no_level_collision_flag() { return g_sprite_slots[index].no_level_collision_flag; }
+    uint8& no_level_collision_flag() { return g_sprite_slots[index].no_level_collision_flag; }
     uint8& oamindex() { return g_sprite_slots[index].oamindex; }
     uint8& table15f6() { return g_sprite_slots[index].table15f6; }
     uint8& table1602() { return g_sprite_slots[index].table1602; }
