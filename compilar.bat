@@ -3,7 +3,7 @@ setlocal EnableDelayedExpansion
 cd /d "c:\smw\smw pc port\smw"
 
 set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
-set "EXE_PATH=x64\Release\smw.exe"
+set "EXE_PATH=C:\smw\smw pc port\smw\build\bin-x64-Release\smw.exe"
 set "VC_LOADED=0"
 
 :build_loop
@@ -14,7 +14,7 @@ if "%VC_LOADED%"=="0" (
         set "VC_LOADED=1"
     ) else (
         echo No se encontro vcvars64.bat
-        goto prompt_after_fail
+        goto menu
     )
 )
 
@@ -37,38 +37,28 @@ if %ERRORLEVEL% neq 0 (
         echo Log completo copiado al portapapeles.
     )
     echo Log completo en: build_output.log
-    goto prompt_after_fail
+) else (
+    echo.
+    echo Compilado OK.
 )
 
+:menu
 echo.
-echo Compilado OK.
-
-:prompt_run
 set "RESP="
-set /p "RESP=Abrir el programa? (s/n, o 'exit' para salir): "
+set /p "RESP=[c] compilar, [e] ejecutar, [s] salir: "
+if /i "%RESP%"=="c" goto build_loop
+if /i "%RESP%"=="e" goto run_exe
+if /i "%RESP%"=="s" goto end_script
 if /i "%RESP%"=="exit" goto end_script
-if /i "%RESP%"=="s" goto run_exe
-if /i "%RESP%"=="y" goto run_exe
-if /i "%RESP%"=="n" goto prompt_after_fail
-goto prompt_run
+goto menu
 
 :run_exe
 if exist "%EXE_PATH%" (
     start "" "%EXE_PATH%"
 ) else (
-    echo No se encontro "%EXE_PATH%". Ajusta EXE_PATH en el .bat.
+    echo No se encontro "%EXE_PATH%".
 )
-goto prompt_after_fail
-
-:prompt_after_fail
-echo.
-set "RESP="
-set /p "RESP=Volver a compilar? (y/n, o 'exit' para salir): "
-if /i "%RESP%"=="exit" goto end_script
-if /i "%RESP%"=="y" goto build_loop
-if /i "%RESP%"=="s" goto build_loop
-if /i "%RESP%"=="n" goto prompt_after_fail
-goto prompt_after_fail
+goto menu
 
 :end_script
 endlocal

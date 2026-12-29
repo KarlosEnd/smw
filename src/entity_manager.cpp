@@ -217,16 +217,19 @@ void EntityManager::UpdateDynamic() {
       } else if ((bh & kBehavior_Stompable) &&
                  static_cast<int8>(player.yspeed()) > 0 &&
                  (player_hb.y + player_hb.h) <= (ehb.y + 10)) {
+        // Mario landed on top -> classic stomp bounce
         AudioManager::PlaySfx1(0x13);
         player.yspeed() =
-            static_cast<uint8>(static_cast<int8>(-0x3C)); // Classic bounce
+            static_cast<uint8>(static_cast<int8>(-0x3C));
         if (!e->OnStomp()) {
           e->Destroy();
         }
       } else if ((bh & kBehavior_HurtsPlayer) && timers.player_hurt() == 0) {
+        // Side/bottom contact -> player takes damage
         player.Hurt();
         e->OnPlayerCollide();
       } else {
+        // No reusable behavior matched; still notify the entity
         e->OnPlayerCollide();
       }
     }
@@ -276,12 +279,9 @@ void EntityManager::UpdateDynamic() {
     // Lets a custom shell hit a vanilla Goomba, a custom enemy get hit by a
     // vanilla shell, etc. The entity decides what to do via OnEntityCollide.
     //
-    // NOTE: GetSpriteClippingA returns screen-space hitboxes (camera-adjusted).
-    // Dynamic entities use world-space hitboxes. Convert legacy hitbox to world
-    // space before comparing.
+    // NOTE: Sprite hitboxes from GetSpriteClippingA are in world coordinates
+    // (same space as dynamic entity hitboxes), no camera conversion needed.
     if (!e->pending_destroy) {
-      int32 cam_x = mirror.current_layer1_xpos();
-      int32 cam_y = mirror.current_layer1_ypos();
       for (size_t sk = 0; sk < SpritePool::Count(); ++sk) {
         if (g_sprite_slots[sk].current_status == 0)
           continue;
@@ -291,10 +291,26 @@ void EntityManager::UpdateDynamic() {
         CollInfo sci{};
         Hitbox::GetSpriteClippingA(static_cast<int32>(sk), &sci);
         Hitbox shb = Hitbox::FromCollInfoA(sci);
-        shb.x += cam_x;
-        shb.y += cam_y;
         if (ehb.Intersects(shb)) {
           e->OnEntityCollide(static_cast<int32>(sk), sh.spriteid(), false);
+          if (e->pending_destroy)
+            break;
+        }
+      }
+    }
+
+    // Collision against other dynamic entities (custom <-> custom).
+    // Lets two custom entities interact (e.g. a shell hitting another enemy).
+    if (!e->pending_destroy) {
+      for (size_t i = 0; i < g_dynamic_entities.size(); ++i) {
+        Entity *other = g_dynamic_entities[i];
+        if (!other || other == e || other->pending_destroy)
+          continue;
+        Hitbox ohb = other->GetHitbox();
+        if (ehb.Intersects(ohb)) {
+          e->OnEntityCollide(other->dynamic_id, other->sprite_id, true);
+          // Also notify the other entity so it can react too
+          other->OnEntityCollide(e->dynamic_id, e->sprite_id, true);
           if (e->pending_destroy)
             break;
         }
