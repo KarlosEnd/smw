@@ -7,6 +7,8 @@
 
 extern uint8 g_ram[0x20000];
 
+extern int32 g_player_disable_object_interaction_flag_i32;
+
 struct Player_t {
     uint8& current_power_up() { return (*(uint8*)(g_ram+0x19)); }
     uint8& current_state() { return (*(uint8*)(g_ram+0x71)); }
@@ -85,7 +87,7 @@ struct Player_t {
     uint8& anim_timer() { return (*(uint8*)(g_ram+0x1496)); }
     uint16& on_tilting_platform_xpos() { return (*(uint16*)(g_ram+0x1436)); }
     uint16& on_tilting_platform_ypos() { return (*(uint16*)(g_ram+0x1438)); }
-    uint8& disable_object_interaction_flag() { return (*(uint8*)(g_ram+0x185C)); }
+    int32& disable_object_interaction_flag() { return g_player_disable_object_interaction_flag_i32; }
     uint8& riding_yoshi_flag() { return (*(uint8*)(g_ram+0x187A)); }
     uint8& relative_yposition_during_screen_shake() { return (*(uint8*)(g_ram+0x188B)); }
     uint8& star_kill_count() { return (*(uint8*)(g_ram+0x18D2)); }

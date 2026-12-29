@@ -2443,6 +2443,7 @@ void InitializeLevelTileAnimations() {  // 00a5f9
 }
 
 void InitializeLevelRAM() {  // 00a635
+  player.disable_object_interaction_flag() = 0;
   int8 v0; v0 = 0;
   if (extra_state.spr45_directional_coins_despawn_timer_ref() | timers.silver_pswitch() | timers.blue_pswitch())
     goto LABEL_4;
