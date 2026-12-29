@@ -27,14 +27,14 @@ smw.entities.register("shell_custom", {
         "solid_terrain",
         "turn_on_wall",
         "stompable",
-        "hurts_player",   // daña al player si lo toca por el lado mientras se mueve
+        "hurts_player",   -- daña al player si lo toca por el lado mientras se mueve
     },
 
     on_init = function(id, ent)
         local dir = (id % 2 == 0) and 1 or -1
         smw.entities.set(id, "vx", dir * 2.5)
         smw.entities.set(id, "vy", 0)
-        smw.entities.set_prop(id, "state", "moving")  // moving | stunned
+        smw.entities.set_prop(id, "state", "moving")  -- moving | stunned
         smw.log(string.format("[collision_demo] Shell #%d spawnado (vx=%d)", id, dir * 2.5))
     end,
 
@@ -42,7 +42,7 @@ smw.entities.register("shell_custom", {
     on_entity_collide = function(id, ent, other_slot, other_sprite_id, other_is_dynamic)
         local state = smw.entities.get_prop(id, "state")
         if state ~= "moving" then
-            return  // si esta stunned, no mata nada
+            return  -- si esta stunned, no mata nada
         end
 
         if not other_is_dynamic then
@@ -51,7 +51,7 @@ smw.entities.register("shell_custom", {
             smw.log(string.format(
                 "[collision_demo] Shell #%d mató sprite vanilla slot=%d id=0x%02X",
                 id, other_slot, other_sprite_id))
-            smw.entities.destroy(other_slot)  // destruir el enemigo vanilla, NO al shell
+            smw.entities.destroy(other_slot)  -- destruir el enemigo vanilla, NO al shell
         else
             -- Choco con otra entidad custom -> destruir ambas (o solo la otra)
             smw.audio.play_sfx("stomp")
@@ -70,9 +70,9 @@ smw.entities.register("shell_custom", {
         smw.entities.set(id, "vx", 0)
         smw.entities.set(id, "vy", 0)
         smw.entities.set_prop(id, "state", "stunned")
-        smw.entities.remove_behavior(id, "hurts_player")  // quieto, no daña al player
+        smw.entities.remove_behavior(id, "hurts_player")  -- quieto, no daña al player
         smw.log(string.format("[collision_demo] Shell #%d stunned por Mario", id))
-        return true  // no dejar que el motor lo destruya
+        return true  -- no dejar que el motor lo destruya
     end,
 
     -- Contacto con el player (lado/abajo) mientras se mueve -> dañar al player
@@ -91,7 +91,7 @@ smw.entities.register("shell_custom", {
             local dir = (player.xpos or 0) < (ent.x or 0) and -1 or 1
             smw.entities.set(id, "vx", dir * 2.5)
             smw.entities.set_prop(id, "state", "moving")
-            smw.entities.add_behavior(id, "hurts_player")  // otra vez en movimiento, daña al player
+            smw.entities.add_behavior(id, "hurts_player")  -- otra vez en movimiento, daña al player
             smw.audio.play_sfx("kick")
             smw.log(string.format("[collision_demo] Shell #%d relanzado (dir=%d)", id, dir))
         end
