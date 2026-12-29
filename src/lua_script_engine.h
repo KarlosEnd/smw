@@ -91,6 +91,8 @@ private:
     lua_State* L_ = nullptr;
 
 public:
+    // Animation system helper (static, access via Instance()).
+    static void EmitLuaIntStringInt(const char* event_name, int a, const char* str, int b);
     bool events_subscribed_ = false;
     std::unordered_map<std::string, std::vector<int>> event_refs_;
     std::string current_mod_dir_;
