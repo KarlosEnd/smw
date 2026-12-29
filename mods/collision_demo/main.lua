@@ -1,104 +1,22 @@
--- Mod de demostracion: Colisiones entre entidades custom y sprites vanilla
+-- Mod de demostracion: Hereder del caparazon/koopa vanilla con hooks Lua
 --
--- Este mod demuestra la Fase 2: entidades custom pueden chocar con sprites
--- vanilla (y viceversa), con comportamiento de caparazon vanilla real:
---   - Mata enemigos al tocarlos (como un caparazon lanzado)
---   - NO se destruye al chocar con un enemigo (sigue su camino)
---   - Si Mario lo pisa, se queda "stunned" (quieto) en lugar de desaparecer
---   - Si esta "stunned" y Mario lo toca de lado, se relanza como caparazon
+-- Este mod muestra como spawnear un sprite VANILLA real del juego original
+-- (spawn_vanilla) y personalizarlo por instancia con hooks Lua, sin tocar
+-- la logica global del juego.
+--
+-- Cada sprite spawneado herede TODA la logica original de SMW:
+--   - Koopa verde: camina, gira en paredes y bordes, se puede patear,
+--     convertirse en caparazon, ser stompeado, etc.
+--   - El caparazon (estado del koopa) mata enemigos al ser pateado y lanzado
 --
 -- CONTROLES:
---   Clic izquierdo: spawnea un shell custom que se mueve hacia adelante.
---                   Mata a cualquier enemigo vanilla que toque.
---   Clic medio:     spawnea un Goomba vanilla como objetivo.
---   Clic derecho:   limpia todas las entidades dinamicas.
+--   Clic izquierdo: spawnea un Koopa Verde vanilla en el cursor
+--   Clic medio:     spawnea un Goomba vanilla como objetivo
+--   Clic derecho:   limpia hooks de slots y entidades dinamicas
 
-smw.gfx.load_png("shell_tex", "gfx/shell_tex.png")
+local koopa_count = 0
 
--- Shell custom con comportamiento de caparazon vanilla real
-smw.entities.register("shell_custom", {
-    width = 16,
-    height = 16,
-    texture = "shell_tex",
-    layer = 120,
-    use_physics = true,
-    use_gravity = false,
-    behaviors = {
-        "solid_terrain",
-        "turn_on_wall",
-        "stompable",
-        "hurts_player",   -- daña al player si lo toca por el lado mientras se mueve
-    },
-
-    on_init = function(id, ent)
-        local dir = (id % 2 == 0) and 1 or -1
-        smw.entities.set(id, "vx", dir * 2.5)
-        smw.entities.set(id, "vy", 0)
-        smw.entities.set_prop(id, "state", "moving")  -- moving | stunned
-        smw.log(string.format("[collision_demo] Shell #%d spawnado (vx=%d)", id, dir * 2.5))
-    end,
-
-    -- Cuando choca con cualquier otra entidad (legacy o dinamica)
-    on_entity_collide = function(id, ent, other_slot, other_sprite_id, other_is_dynamic)
-        local state = smw.entities.get_prop(id, "state")
-        if state ~= "moving" then
-            return  -- si esta stunned, no mata nada
-        end
-
-        if not other_is_dynamic then
-            -- Choco con un sprite vanilla (legacy slot) -> matarlo como caparazon vanilla
-            smw.audio.play_sfx("stomp")
-            smw.log(string.format(
-                "[collision_demo] Shell #%d mató sprite vanilla slot=%d id=0x%02X",
-                id, other_slot, other_sprite_id))
-            smw.entities.destroy(other_slot)  -- destruir el enemigo vanilla, NO al shell
-        else
-            -- Choco con otra entidad custom -> destruir ambas (o solo la otra)
-            smw.audio.play_sfx("stomp")
-            smw.log(string.format(
-                "[collision_demo] Shell #%d choco con custom id=%d",
-                id, other_slot))
-            smw.entities.destroy(other_slot)
-        end
-        -- IMPORTANTE: NO destruir el shell. Sigue su camino como un caparazon vanilla.
-    end,
-
-    -- Si Mario lo pisa desde arriba -> ponerlo "stunned" (quieto), no destruirlo
-    on_stomp = function(id, ent)
-        smw.audio.play_sfx("stomp")
-        smw.camera.shake(2)
-        smw.entities.set(id, "vx", 0)
-        smw.entities.set(id, "vy", 0)
-        smw.entities.set_prop(id, "state", "stunned")
-        smw.entities.remove_behavior(id, "hurts_player")  -- quieto, no daña al player
-        smw.log(string.format("[collision_demo] Shell #%d stunned por Mario", id))
-        return true  -- no dejar que el motor lo destruya
-    end,
-
-    -- Contacto con el player (lado/abajo) mientras se mueve -> dañar al player
-    on_player_collide = function(id, ent)
-        local state = smw.entities.get_prop(id, "state")
-        if state == "moving" then
-            -- El shell esta en movimiento y golpea al player -> player se lastima
-            smw.audio.play_sfx("hurt")
-            smw.log(string.format("[collision_demo] Shell #%d golpeo al player", id))
-            -- player.Hurt() ya se llama automáticamente por kBehavior_HurtsPlayer
-            -- antes de este callback. Aqui solo logueamos.
-        elseif state == "stunned" then
-            -- Si esta quieto y el player lo toca de lado, relanzarlo como caparazon
-            local cam = smw.camera.get()
-            local player = smw.player.get()
-            local dir = (player.xpos or 0) < (ent.x or 0) and -1 or 1
-            smw.entities.set(id, "vx", dir * 2.5)
-            smw.entities.set_prop(id, "state", "moving")
-            smw.entities.add_behavior(id, "hurts_player")  -- otra vez en movimiento, daña al player
-            smw.audio.play_sfx("kick")
-            smw.log(string.format("[collision_demo] Shell #%d relanzado (dir=%d)", id, dir))
-        end
-    end,
-})
-
--- Input
+-- Input: clic izq = spawnear koopa vanilla, clic medio = Goomba objetivo, clic der = limpiar
 smw.on("mouse_down", function(x, y, button)
     if smw.scene.is_active() then
         return
@@ -109,23 +27,46 @@ smw.on("mouse_down", function(x, y, button)
     local world_y = cam.y + y - 12
 
     if button == 1 then
-        local id = smw.entities.spawn("shell_custom", world_x, world_y)
-        if id then
+        -- Spawnear Koopa Verde VANILLA (0x04) real del juego original
+        -- Herede TODA la logica de SMW: movimiento, caparazon, patear, stomp, etc.
+        local slot = smw.entities.spawn_vanilla("green_koopa", world_x, world_y)
+        if slot >= 0 then
+            koopa_count = koopa_count + 1
+
+            -- Override por instancia: velocidad custom (no afecta a otros koopas)
+            smw.entities.set(slot, "vx", 1.5)
+
+            -- Hook de actualizacion por instancia (se ejecuta junto con la IA vanilla)
+            smw.entities.set_hooks(slot, {
+                disable_ai = false,  -- dejar que la IA vanilla del koopa siga funcionando
+                on_update = function(s)
+                    -- Logica custom por instancia sin reemplazar la vanilla
+                    -- Ejemplo: podrías leer el estado actual del sprite aquí
+                end,
+            })
+
             smw.audio.play_sfx("coin_alt")
+            smw.log(string.format(
+                "[collision_demo] Koopa vanilla #%d spawneado en slot %d (hereda logica original SMW)",
+                koopa_count, slot))
+            smw.log(string.format(
+                "[collision_demo] Patealo para que se convierta en caparazon y mate enemigos."))
         end
     elseif button == 2 then
-        -- Spawnear un Goomba vanilla como objetivo
+        -- Spawnear un Goomba vanilla como objetivo para que el caparazon lo mate
         local slot = smw.entities.spawn_vanilla("goomba", world_x, world_y)
         if slot >= 0 then
             smw.audio.play_sfx("coin_alt")
-            smw.log(string.format("[collision_demo] Goomba vanilla en slot %d", slot))
+            smw.log(string.format("[collision_demo] Goomba vanilla en slot %d (objetivo)", slot))
         end
     elseif button == 3 then
-        local prev = smw.entities.dynamic_count()
+        -- Limpiar todos los hooks de slots y entidades dinamicas
         smw.entities.clear_dynamic()
-        smw.log(string.format("[collision_demo] Limpiadas %d entidades dinamicas.", prev))
+        smw.log("[collision_demo] Hooks y entidades limpiados.")
+        koopa_count = 0
     end
 end)
 
-smw.log("[collision_demo] Listo! Clic izq = shell custom | Clic medio = Goomba vanilla | Clic der = limpiar.")
-smw.log("[collision_demo] El shell mata enemigos al tocarlos pero NO muere al chocar. Pisaselo para dejarlo quieto (stunned).")
+smw.log("[collision_demo] Listo! Clic izq = Koopa vanilla (hereda logica original) | Clic medio = Goomba objetivo | Clic der = limpiar.")
+smw.log("[collision_demo] Cada koopa se puede modificar por instancia (velocidad, hooks) sin afectar a los demas.")
+smw.log("[collision_demo] Patea el koopa para convertirlo en caparazon: el caparazon mata enemigos al tocarlos (logica vanilla original).")
