@@ -165,132 +165,8 @@ void EntityManager::UpdateCustomSlot(int32 slot) {
 
   const uint32 bh = GetEffectiveBehaviors(e);
 
-  // -----------------------------------------------------------------------
-  // Carried state (vanilla 0x0B): player holds the entity next to him.
-  // Reuse SprStatus0B_Carried_01A0B1() for positioning (original SMW).
-  // current_status stays 0x07 so UpdateCustomSlot keeps being called.
-  // -----------------------------------------------------------------------
-  if ((bh & kBehavior_Carryable) && e->is_carried) {
-    e->SyncToSlot();
-    SprStatus0B_Carried_01A0B1(slot); // Original SMW: position next to player
-    e->SyncFromSlot();
-
-    // Grab-button release -> throw into kicked state.
-    // Use vanilla shell kick speed table (kSprStatus0B_Carried_ShellXSpeed).
-    if ((io.controller_hold1() & 0x40) == 0) {
-      e->is_carried = false;
-      e->is_kicked = true;
-      player.carrying_something_flag1() = 0;
-      player.carrying_something_flag2() = 0;
-      uint8 kick_dir = player.facing_direction() +
-                       (player.riding_yoshi_flag() ? 2 : 0);
-      int8 kick_speed = static_cast<int8>(
-          kSprStatus0B_Carried_ShellXSpeed[kick_dir & 3]);
-      e->vx = static_cast<float>(kick_speed) / 16.0f;
-      if (((player.xspeed() ^ kick_speed) & 0x80) == 0) {
-        e->vx += static_cast<float>(static_cast<int8>(player.xspeed())) /
-                 32.0f; // vanilla: player.xspeed() >> 1
-      }
-      e->vy = 0.0f; // vanilla kicked shells start with yspeed = 0
-      e->use_gravity = true;
-    }
-    return;
-  }
-
-  // -----------------------------------------------------------------------
-  // Kicked state (vanilla 0x0A): entity flying after being thrown.
-  // Reuse vanilla low-level physics functions (same ones SprStatus0A_Kicked_0198A9
-  // calls internally). current_status stays 0x07.
-  // -----------------------------------------------------------------------
-  if ((bh & kBehavior_Carryable) && e->is_kicked) {
-    if (e->use_physics) {
-      e->SyncToSlot();
-      Sprite s(slot);
-      s.no_level_collision_flag() = (bh & kBehavior_SolidTerrain) ? 0 : 1;
-      s.property_bits1656() = 0;
-
-      if (e->use_gravity || (bh & kBehavior_Gravity)) {
-        HandleNormalSpriteGravity(slot);
-      } else {
-        UpdateNormalSpritePosition_Y(slot);
-        UpdateNormalSpritePosition_X(slot);
-        if (bh & kBehavior_SolidTerrain) {
-          HandleNormalSpriteLevelCollision(slot);
-        }
-      }
-
-      e->on_ground = (CheckNormalSpriteLevelColl_Floor(slot) != 0);
-      e->hit_ceiling = (CheckNormalSpriteLevelColl_Ceiling(slot) != 0);
-      e->hit_wall = (CheckNormalSpriteLevelColl_Wall(slot) != 0);
-
-      if (e->on_ground) {
-        SetNormalSpriteYSpeedBasedOnSlope(slot);
-      }
-      if (e->hit_ceiling) {
-        s.yspeed() = 0;
-      }
-      if (e->hit_wall) {
-        if (bh & kBehavior_TurnOnWall) {
-          ChangeNormalSpriteDirection(slot);
-        } else {
-          s.xspeed() = 0;
-        }
-      }
-
-      e->SyncFromSlot();
-    }
-
-    // End of kicked state: on ground and nearly stopped -> back to normal.
-    if (e->on_ground && std::abs(e->vx) < 0.25f) {
-      e->is_kicked = false;
-      e->use_gravity = false;
-    }
-    return;
-  }
-
-  // -----------------------------------------------------------------------
-  // Stunned state (vanilla 0x09): entity was stomped, sitting on ground.
-  // Light physics: gravity + floor collision only. Waits to be picked up
-  // or thrown (handled in UpdateDynamic player collision).
-  // -----------------------------------------------------------------------
-  if (e->is_stunned) {
-    e->hit_wall = false;
-    e->hit_ceiling = false;
-    const bool prev_updating = g_updating;
-    g_updating = true;
-    e->Update();
-    g_updating = prev_updating;
-    if (e->pending_destroy)
-      return;
-
-    if (e->use_physics) {
-      e->SyncToSlot();
-      Sprite s(slot);
-      s.no_level_collision_flag() = (bh & kBehavior_SolidTerrain) ? 0 : 1;
-      s.property_bits1656() = 0;
-
-      // Stunned: gravity only (like SprStatus09_Stunned_01956A).
-      HandleNormalSpriteGravity(slot);
-
-      e->on_ground = (CheckNormalSpriteLevelColl_Floor(slot) != 0);
-      e->hit_wall = (CheckNormalSpriteLevelColl_Wall(slot) != 0);
-
-      e->SyncFromSlot();
-
-      // Stunned entities slide slowly on ground (vanilla: MakeStunnedSpriteBounceOrSlowDownOnGround).
-      if (e->on_ground && e->vx != 0.0f) {
-        int8 vx_fixed = static_cast<int8>(e->vx * 16.0f);
-        vx_fixed = static_cast<int8>(vx_fixed >> 1);
-        if (vx_fixed == 0) vx_fixed = (e->vx > 0.0f) ? 1 : -1;
-        e->vx = static_cast<float>(vx_fixed) / 16.0f;
-      }
-    }
-    return;
-  }
-
-  // -----------------------------------------------------------------------
   // Normal state: regular physics (gravity + level collision + walking).
-  // -----------------------------------------------------------------------
+  // No carried/kicked/stunned logic here — that lives in Lua now.
   e->hit_wall = false;
   e->hit_ceiling = false;
   const bool prev_updating = g_updating;
@@ -491,75 +367,39 @@ void EntityManager::UpdateDynamic() {
       }
     }
 
-    // Player collision + reusable SMW behaviors (star kill, stomp, hurt)
+    // Player collision + reusable SMW behaviors (star kill, stomp, hurt).
+    // State transitions (carried/kicked/stunned) are handled in Lua now.
     Hitbox ehb = e->GetHitbox();
     if (ehb.Intersects(player_hb)) {
-      // Carried entities: player already holds them, no interaction needed.
+      // Carried entities: just notify, no C++ state transitions.
       if (e->is_carried) {
         e->OnPlayerCollide();
       }
-      // Stunned state (vanilla 0x09): player can pick up or throw the entity.
-      else if (e->is_stunned) {
-        // Pick up: hold run/grab button while not already carrying anything.
-        if ((bh & kBehavior_Carryable) &&
-            player.carrying_something_flag1() == 0 &&
-            player.carrying_something_flag2() == 0 &&
-            (io.controller_hold1() & 0x40) != 0 &&
-            !player.riding_yoshi_flag()) {
-          e->is_stunned = false;
-          e->is_carried = true;
-          player.carrying_something_flag1() = 1;
-          player.carrying_something_flag2() = 1;
-          e->OnPlayerCollide();
-        }
-        // Throw: hold down button to kick the stunned entity forward.
-        else if ((io.controller_hold1() & 0x80) != 0 &&
-                 (bh & kBehavior_Carryable)) {
-          e->is_stunned = false;
-          e->is_kicked = true;
-          player.carrying_something_flag1() = 0;
-          player.carrying_something_flag2() = 0;
-          // Vanilla shell kick speed: table indexed by facing + yoshi offset.
-          uint8 kick_dir = player.facing_direction() +
-                           (player.riding_yoshi_flag() ? 2 : 0);
-          int8 kick_speed = static_cast<int8>(
-              kSprStatus0B_Carried_ShellXSpeed[kick_dir & 3]);
-          e->vx = static_cast<float>(kick_speed) / 16.0f;
-          if (((player.xspeed() ^ kick_speed) & 0x80) == 0) {
-            e->vx += static_cast<float>(static_cast<int8>(player.xspeed())) /
-                     32.0f; // vanilla: player.xspeed() >> 1
-          }
-          e->vy = 0.0f;
-          e->use_gravity = true;
-          e->OnPlayerCollide();
-        }
-        // Stunned entities never hurt the player.
-      }
-      // Normal state: can be stomped (→stunned) or hurt the player (side contact).
+      // Star kill.
       else if ((bh & kBehavior_StarKillable) && timers.star_power() != 0) {
         AudioManager::PlaySfx1(0x13);
         e->Destroy();
-      } else if ((bh & kBehavior_Stompable) &&
-                 static_cast<int8>(player.yspeed()) > 0 &&
-                 (player_hb.y + player_hb.h) <= (ehb.y + 10)) {
-        // Mario landed on top -> classic stomp bounce, entity becomes stunned.
+      }
+      // Stomp from above: bounce player, notify Lua (Lua decides stunned).
+      else if ((bh & kBehavior_Stompable) &&
+               static_cast<int8>(player.yspeed()) > 0 &&
+               (player_hb.y + player_hb.h) <= (ehb.y + 10)) {
         AudioManager::PlaySfx1(0x13);
         player.yspeed() =
             static_cast<uint8>(static_cast<int8>(-0x3C));
-        if (!e->OnStomp()) {
-          e->is_stunned = true;
-          e->vx = 0.0f;
-          e->vy = 0.0f;
-        }
-      } else if ((bh & kBehavior_HurtsPlayer) && timers.player_hurt() == 0) {
-        // Side/bottom contact -> player takes damage.
+        e->OnStomp();
+      }
+      // Side/bottom contact -> player takes damage.
+      // Stunned and carried entities never hurt the player (vanilla behavior).
+      else if ((bh & kBehavior_HurtsPlayer) && timers.player_hurt() == 0 &&
+               !e->is_stunned && !e->is_carried) {
         player.Hurt();
         e->OnPlayerCollide();
       } else {
         // No reusable behavior matched; still notify the entity
         e->OnPlayerCollide();
       }
-      // Kicked state: hurts the player on side/bottom contact.
+      // Kicked entities hurt the player on contact (handled by Lua state).
       if (e->is_kicked && (bh & kBehavior_HurtsPlayer) &&
           timers.player_hurt() == 0) {
         player.Hurt();
@@ -988,4 +828,118 @@ void EntityManager::ClearAllComponents(lua_State* L) {
   }
   g_components.clear();
   g_entity_components.clear();
+}
+
+// ---------------------------------------------------------------------------
+// Módulos vanilla de SMW expuestos a Lua
+// ---------------------------------------------------------------------------
+
+void EntityManager::SyncToSlot(int32 slot) {
+  if (slot < 0 || static_cast<size_t>(slot) >= active_entities.size())
+    return;
+  Entity* e = active_entities[slot];
+  if (e) e->SyncToSlot();
+}
+
+void EntityManager::SyncFromSlot(int32 slot) {
+  if (slot < 0 || static_cast<size_t>(slot) >= active_entities.size())
+    return;
+  Entity* e = active_entities[slot];
+  if (e) e->SyncFromSlot();
+}
+
+void EntityManager::ApplyGravity(int32 slot) {
+  HandleNormalSpriteGravity(slot);
+}
+
+void EntityManager::ApplyLevelCollision(int32 slot) {
+  HandleNormalSpriteLevelCollision(slot);
+}
+
+void EntityManager::ApplyPositionX(int32 slot) {
+  UpdateNormalSpritePosition_X(slot);
+}
+
+void EntityManager::ApplyPositionY(int32 slot) {
+  UpdateNormalSpritePosition_Y(slot);
+}
+
+bool EntityManager::CheckFloor(int32 slot) {
+  return CheckNormalSpriteLevelColl_Floor(slot) != 0;
+}
+
+bool EntityManager::CheckWall(int32 slot) {
+  return CheckNormalSpriteLevelColl_Wall(slot) != 0;
+}
+
+bool EntityManager::CheckCeiling(int32 slot) {
+  return CheckNormalSpriteLevelColl_Ceiling(slot) != 0;
+}
+
+void EntityManager::SetYSpeedBasedOnSlope(int32 slot) {
+  SetNormalSpriteYSpeedBasedOnSlope(slot);
+}
+
+void EntityManager::ChangeDirection(int32 slot) {
+  ChangeNormalSpriteDirection(slot);
+}
+
+void EntityManager::PositionNextToPlayer(int32 slot) {
+  SprStatus0B_Carried_01A0B1(slot);
+}
+
+int8 EntityManager::GetKickSpeed(int32 index) {
+  if (index < 0) index = 0;
+  if (index > 3) index = 3;
+  return static_cast<int8>(kSprStatus0B_Carried_ShellXSpeed[index]);
+}
+
+bool EntityManager::IsPlayerCarrying() {
+  return player.carrying_something_flag1() != 0 ||
+         player.carrying_something_flag2() != 0;
+}
+
+uint8 EntityManager::GetPlayerCarryingFlag1() {
+  return player.carrying_something_flag1();
+}
+
+uint8 EntityManager::GetPlayerCarryingFlag2() {
+  return player.carrying_something_flag2();
+}
+
+void EntityManager::SetPlayerCarrying(uint8 f1, uint8 f2) {
+  player.carrying_something_flag1() = f1;
+  player.carrying_something_flag2() = f2;
+}
+
+bool EntityManager::IsPlayerHoldingRun() {
+  return (io.controller_hold1() & 0x40) != 0;
+}
+
+bool EntityManager::IsPlayerHoldingDown() {
+  return (io.controller_hold1() & 0x80) != 0;
+}
+
+int8 EntityManager::GetPlayerFacingDirection() {
+  return static_cast<int8>(player.facing_direction());
+}
+
+int8 EntityManager::GetPlayerXSpeed() {
+  return static_cast<int8>(player.xspeed());
+}
+
+int8 EntityManager::GetPlayerYSpeed() {
+  return static_cast<int8>(player.yspeed());
+}
+
+bool EntityManager::IsPlayerOnYoshi() {
+  return player.riding_yoshi_flag() != 0;
+}
+
+void EntityManager::PlayerHurt() {
+  player.Hurt();
+}
+
+void EntityManager::PlayerStompBounce() {
+  player.yspeed() = static_cast<uint8>(static_cast<int8>(-0x3C));
 }

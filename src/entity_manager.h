@@ -148,4 +148,64 @@ public:
     // Limpia todos los componentes y sus definiciones (llamado en shutdown).
     // Si se pasa L, libera las referencias Lua de los callbacks.
     static void ClearAllComponents(lua_State* L = nullptr);
+
+    // -------------------------------------------------------------------------
+    // Módulos vanilla de SMW expuestos a Lua (Fase 4: física original reutilizable)
+    // Estos wrappers llaman a las funciones originales de SMW para que Lua
+    // pueda orquestar el comportamiento exacto de entidades vanilla (shell,
+    // koopa, etc.) sin reimplementar lógica en C++.
+    // -------------------------------------------------------------------------
+
+    // Sincroniza entity (float x/y/vx/vy) -> Sprite(slot) (int fijo + subpixel).
+    static void SyncToSlot(int32 slot);
+
+    // Sincroniza Sprite(slot) -> Entity (float x/y/vx/vy).
+    static void SyncFromSlot(int32 slot);
+
+    // Aplica gravedad original de SMW al slot.
+    static void ApplyGravity(int32 slot);
+
+    // Aplica colisión con nivel original de SMW al slot.
+    static void ApplyLevelCollision(int32 slot);
+
+    // Aplica movimiento en X original de SMW al slot.
+    static void ApplyPositionX(int32 slot);
+
+    // Aplica movimiento en Y original de SMW al slot.
+    static void ApplyPositionY(int32 slot);
+
+    // Chequea colisión con suelo en el slot.
+    static bool CheckFloor(int32 slot);
+
+    // Chequea colisión con pared en el slot.
+    static bool CheckWall(int32 slot);
+
+    // Chequea colisión con techo en el slot.
+    static bool CheckCeiling(int32 slot);
+
+    // Ajusta velocidad Y basada en el piso (pendiente).
+    static void SetYSpeedBasedOnSlope(int32 slot);
+
+    // Cambia dirección del sprite (voltea vx y table157c).
+    static void ChangeDirection(int32 slot);
+
+    // Posiciona el sprite junto al player (vanilla carried positioning).
+    static void PositionNextToPlayer(int32 slot);
+
+    // Obtiene velocidad de kick de la tabla vanilla (índice 0-3).
+    static int8 GetKickSpeed(int32 index);
+
+    // Estado del player para lógica de estados en Lua.
+    static bool IsPlayerCarrying();
+    static uint8 GetPlayerCarryingFlag1();
+    static uint8 GetPlayerCarryingFlag2();
+    static void SetPlayerCarrying(uint8 f1, uint8 f2);
+    static bool IsPlayerHoldingRun();   // botón 0x40 (correr/agarrar)
+    static bool IsPlayerHoldingDown();  // botón 0x80 (disparar/patear)
+    static int8 GetPlayerFacingDirection();
+    static int8 GetPlayerXSpeed();
+    static int8 GetPlayerYSpeed();
+    static bool IsPlayerOnYoshi();
+    static void PlayerHurt();
+    static void PlayerStompBounce();    // player.yspeed = -0x3C
 };

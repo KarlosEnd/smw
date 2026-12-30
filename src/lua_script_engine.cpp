@@ -561,6 +561,7 @@ namespace {
         lua_pushinteger(L, d.pmeter);            lua_setfield(L, -2, "pmeter");
         lua_pushboolean(L, d.riding_yoshi_flag != 0); lua_setfield(L, -2, "riding_yoshi");
         lua_pushboolean(L, d.spin_jump_flag != 0);    lua_setfield(L, -2, "spin_jump");
+        lua_pushinteger(L, d.carrying_something);     lua_setfield(L, -2, "carrying");
         return 1;
     }
 
@@ -837,6 +838,9 @@ void ApplyAnimationFrame(Entity* e) {
         lua_pushboolean(L, e->flip_y ? 1 : 0);      lua_setfield(L, -2, "flip_y");
         lua_pushinteger(L, e->opacity);             lua_setfield(L, -2, "opacity");
         lua_pushboolean(L, e->persistent ? 1 : 0);  lua_setfield(L, -2, "persistent");
+        lua_pushboolean(L, e->is_carried ? 1 : 0);  lua_setfield(L, -2, "is_carried");
+        lua_pushboolean(L, e->is_kicked ? 1 : 0);   lua_setfield(L, -2, "is_kicked");
+        lua_pushboolean(L, e->is_stunned ? 1 : 0);  lua_setfield(L, -2, "is_stunned");
     }
 
     void PushLegacyEntityTable(lua_State* L, int32 k) {
@@ -1587,6 +1591,9 @@ void ApplyAnimationFrame(Entity* e) {
         else if (std::strcmp(key, "opacity") == 0) lua_pushinteger(L, static_cast<lua_Integer>(e->opacity));
         else if (std::strcmp(key, "persistent") == 0) lua_pushboolean(L, e->persistent ? 1 : 0);
         else if (std::strcmp(key, "slot") == 0) lua_pushinteger(L, static_cast<lua_Integer>(e->slot));
+        else if (std::strcmp(key, "is_carried") == 0) lua_pushboolean(L, e->is_carried ? 1 : 0);
+        else if (std::strcmp(key, "is_kicked") == 0) lua_pushboolean(L, e->is_kicked ? 1 : 0);
+        else if (std::strcmp(key, "is_stunned") == 0) lua_pushboolean(L, e->is_stunned ? 1 : 0);
         else {
             lua_pushnil(L);
         }
@@ -1751,6 +1758,9 @@ void ApplyAnimationFrame(Entity* e) {
         else if (std::strcmp(key, "flip_y") == 0) e->flip_y = lua_toboolean(L, 3) != 0;
         else if (std::strcmp(key, "opacity") == 0) e->opacity = static_cast<uint8>(std::clamp<lua_Integer>(luaL_checkinteger(L, 3), 0, 255));
         else if (std::strcmp(key, "persistent") == 0) e->persistent = lua_toboolean(L, 3) != 0;
+        else if (std::strcmp(key, "is_carried") == 0) e->is_carried = lua_toboolean(L, 3) != 0;
+        else if (std::strcmp(key, "is_kicked") == 0) e->is_kicked = lua_toboolean(L, 3) != 0;
+        else if (std::strcmp(key, "is_stunned") == 0) e->is_stunned = lua_toboolean(L, 3) != 0;
         if (sync_slot && e->slot >= 0) {
             e->SyncToSlot();
         }
@@ -1809,6 +1819,125 @@ void ApplyAnimationFrame(Entity* e) {
     int Lua_EntitiesTotalCount(lua_State* L) {
         lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::TotalActiveCount()));
         return 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.physics.* bindings (Fase 4: módulos vanilla de SMW expuestos a Lua)
+    // -------------------------------------------------------------------------
+    int Lua_PhysicsSyncToSlot(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::SyncToSlot(slot);
+        return 0;
+    }
+    int Lua_PhysicsSyncFromSlot(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::SyncFromSlot(slot);
+        return 0;
+    }
+    int Lua_PhysicsApplyGravity(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::ApplyGravity(slot);
+        return 0;
+    }
+    int Lua_PhysicsApplyLevelCollision(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::ApplyLevelCollision(slot);
+        return 0;
+    }
+    int Lua_PhysicsApplyPositionX(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::ApplyPositionX(slot);
+        return 0;
+    }
+    int Lua_PhysicsApplyPositionY(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::ApplyPositionY(slot);
+        return 0;
+    }
+    int Lua_PhysicsCheckFloor(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        lua_pushboolean(L, EntityManager::CheckFloor(slot) ? 1 : 0);
+        return 1;
+    }
+    int Lua_PhysicsCheckWall(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        lua_pushboolean(L, EntityManager::CheckWall(slot) ? 1 : 0);
+        return 1;
+    }
+    int Lua_PhysicsCheckCeiling(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        lua_pushboolean(L, EntityManager::CheckCeiling(slot) ? 1 : 0);
+        return 1;
+    }
+    int Lua_PhysicsSetYSpeedSlope(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::SetYSpeedBasedOnSlope(slot);
+        return 0;
+    }
+    int Lua_PhysicsChangeDirection(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::ChangeDirection(slot);
+        return 0;
+    }
+    int Lua_PhysicsPositionNextToPlayer(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::PositionNextToPlayer(slot);
+        return 0;
+    }
+    int Lua_PhysicsGetKickSpeed(lua_State* L) {
+        int32 index = static_cast<int32>(luaL_checkinteger(L, 1));
+        lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::GetKickSpeed(index)));
+        return 1;
+    }
+    int Lua_PhysicsIsPlayerCarrying(lua_State* L) {
+        lua_pushboolean(L, EntityManager::IsPlayerCarrying() ? 1 : 0);
+        return 1;
+    }
+    int Lua_PhysicsGetCarryFlag1(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::GetPlayerCarryingFlag1()));
+        return 1;
+    }
+    int Lua_PhysicsGetCarryFlag2(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::GetPlayerCarryingFlag2()));
+        return 1;
+    }
+    int Lua_PhysicsSetCarryFlags(lua_State* L) {
+        uint8 f1 = static_cast<uint8>(luaL_checkinteger(L, 1));
+        uint8 f2 = static_cast<uint8>(luaL_checkinteger(L, 2));
+        EntityManager::SetPlayerCarrying(f1, f2);
+        return 0;
+    }
+    int Lua_PhysicsIsHoldingRun(lua_State* L) {
+        lua_pushboolean(L, EntityManager::IsPlayerHoldingRun() ? 1 : 0);
+        return 1;
+    }
+    int Lua_PhysicsIsHoldingDown(lua_State* L) {
+        lua_pushboolean(L, EntityManager::IsPlayerHoldingDown() ? 1 : 0);
+        return 1;
+    }
+    int Lua_PhysicsGetPlayerFacing(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::GetPlayerFacingDirection()));
+        return 1;
+    }
+    int Lua_PhysicsGetPlayerXSpeed(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::GetPlayerXSpeed()));
+        return 1;
+    }
+    int Lua_PhysicsGetPlayerYSpeed(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::GetPlayerYSpeed()));
+        return 1;
+    }
+    int Lua_PhysicsIsPlayerOnYoshi(lua_State* L) {
+        lua_pushboolean(L, EntityManager::IsPlayerOnYoshi() ? 1 : 0);
+        return 1;
+    }
+    int Lua_PhysicsPlayerHurt(lua_State* L) {
+        EntityManager::PlayerHurt();
+        return 0;
+    }
+    int Lua_PhysicsPlayerStompBounce(lua_State* L) {
+        EntityManager::PlayerStompBounce();
+        return 0;
     }
 
     // -------------------------------------------------------------------------
@@ -2382,6 +2511,41 @@ void LuaScriptEngine::RegisterApi() {
         lua_setfield(L_, -2, btn.name);
     }
     lua_setfield(L_, -2, "buttons");
+
+    // smw.physics.* — módulos vanilla de SMW expuestos a Lua para que
+    // los mods puedan orquestar comportamiento exacto (shell, koopa, etc.)
+    // sin reimplementar lógica en C++.
+    static const luaL_Reg kPhysicsFuncs[] = {
+        { "sync_to_slot",         Lua_PhysicsSyncToSlot },
+        { "sync_from_slot",       Lua_PhysicsSyncFromSlot },
+        { "apply_gravity",        Lua_PhysicsApplyGravity },
+        { "apply_level_collision",Lua_PhysicsApplyLevelCollision },
+        { "apply_position_x",     Lua_PhysicsApplyPositionX },
+        { "apply_position_y",     Lua_PhysicsApplyPositionY },
+        { "check_floor",          Lua_PhysicsCheckFloor },
+        { "check_wall",           Lua_PhysicsCheckWall },
+        { "check_ceiling",        Lua_PhysicsCheckCeiling },
+        { "set_y_speed_slope",    Lua_PhysicsSetYSpeedSlope },
+        { "change_direction",     Lua_PhysicsChangeDirection },
+        { "position_next_to_player", Lua_PhysicsPositionNextToPlayer },
+        { "get_kick_speed",       Lua_PhysicsGetKickSpeed },
+        { "is_player_carrying",   Lua_PhysicsIsPlayerCarrying },
+        { "get_carry_flag1",      Lua_PhysicsGetCarryFlag1 },
+        { "get_carry_flag2",      Lua_PhysicsGetCarryFlag2 },
+        { "set_carry_flags",      Lua_PhysicsSetCarryFlags },
+        { "is_holding_run",       Lua_PhysicsIsHoldingRun },
+        { "is_holding_down",      Lua_PhysicsIsHoldingDown },
+        { "get_player_facing",    Lua_PhysicsGetPlayerFacing },
+        { "get_player_xspeed",    Lua_PhysicsGetPlayerXSpeed },
+        { "get_player_yspeed",    Lua_PhysicsGetPlayerYSpeed },
+        { "is_player_on_yoshi",   Lua_PhysicsIsPlayerOnYoshi },
+        { "player_hurt",          Lua_PhysicsPlayerHurt },
+        { "player_stomp_bounce",  Lua_PhysicsPlayerStompBounce },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kPhysicsFuncs, 0);
+    lua_setfield(L_, -2, "physics");
 
     lua_setglobal(L_, "smw");
 }
