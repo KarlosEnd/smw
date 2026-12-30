@@ -721,6 +721,7 @@ void SprStatus09_Stunned_019624(int32 k);
 void SprStatus09_Stunned(int32 k);
 void SprStatus09_Stunned_SetNormalStatus2(int32 k);
 void SprStatus0A_Kicked_0198A9(int32 k);
+extern const uint8 kSprStatus0B_Carried_ShellXSpeed[4];
 void SprStatus0A_Kicked_01998C(int32 k);
 void SprStatus0A_Kicked_01998F(int32 k);
 void SprStatus0A_Kicked(int32 k);

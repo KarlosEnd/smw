@@ -1,6 +1,0 @@
-C:\smw\smw pc port\smw\src\smw_01.cpp(2829,14): warning C4309: '=': truncamiento de valor constante [C:\smw\smw pc port\smw\src\smw.vcxproj]
-C:\smw\smw pc port\smw\src\smw_01.cpp(7199,10): warning C4309: '=': truncamiento de valor constante [C:\smw\smw pc port\smw\src\smw.vcxproj]
-C:\smw\smw pc port\smw\src\smw_01.cpp(7204,10): warning C4309: '=': truncamiento de valor constante [C:\smw\smw pc port\smw\src\smw.vcxproj]
-C:\smw\smw pc port\smw\src\smw_01.cpp(7358,16): warning C4309: '=': truncamiento de valor constante [C:\smw\smw pc port\smw\src\smw.vcxproj]
-C:\smw\smw pc port\smw\src\smw_01.cpp(7702,46): warning C4838: la conversión de 'int' en 'uint8' requiere una conversión de restricción [C:\smw\smw pc port\smw\src\smw.vcxproj]
-C:\smw\smw pc port\smw\src\smw_01.cpp(9030,10): warning C4309: '=': truncamiento de valor constante [C:\smw\smw pc port\smw\src\smw.vcxproj]

@@ -179,47 +179,51 @@ void EntityManager::UpdateCustomSlot(int32 slot) {
     e->SyncFromSlot();
 
     // Detect grab-button release -> throw into kicked state.
+    // Use vanilla shell kick speed table (kSprStatus0B_Carried_ShellXSpeed)
+    // instead of custom formula.
     if ((io.controller_hold1() & 0x40) == 0) {
       e->is_carried = false;
       e->is_kicked = true;
       player.carrying_something_flag1() = 0;
       player.carrying_something_flag2() = 0;
-      // Throw speed in facing direction, scaled by player run speed.
-      const float throw_speed =
-          2.0f + std::abs(static_cast<float>(static_cast<int8>(player.xspeed()))) / 16.0f;
-      e->vx = (player.facing_direction() == 0) ? throw_speed : -throw_speed;
-      e->vy = -1.0f;
+      // Vanilla shell kick speed: table indexed by facing + yoshi offset.
+      uint8 kick_dir = player.facing_direction() +
+                       (player.riding_yoshi_flag() ? 2 : 0);
+      int8 kick_speed = static_cast<int8>(
+          kSprStatus0B_Carried_ShellXSpeed[kick_dir & 3]);
+      e->vx = static_cast<float>(kick_speed) / 16.0f;
+      if (((player.xspeed() ^ kick_speed) & 0x80) == 0) {
+        e->vx += static_cast<float>(static_cast<int8>(player.xspeed())) /
+                 32.0f; // vanilla: player.xspeed() >> 1
+      }
+      e->vy = 0.0f; // vanilla kicked shells start with yspeed = 0
       e->use_gravity = true;
     }
     return;
   }
 
   if ((bh & kBehavior_Carryable) && e->is_kicked) {
-    // Kicked flight: reuse original SMW gravity + level collision, but keep
-    // current_status == 0x07 so UpdateCustomSlot keeps being called every
-    // frame. Stop kicked when nearly stopped on ground.
-    if (e->use_physics) {
-      e->SyncToSlot();
-      Sprite s(slot);
-      s.no_level_collision_flag() = (bh & kBehavior_SolidTerrain) ? 0 : 1;
-      s.property_bits1656() = 0;
+    // Kicked flight: reuse the exact original SMW kicked-shell movement
+    // routine (SprStatus0A_Kicked_0198A9) for gravity, friction, wall/floor
+    // collision, rebound, player/enemy collisions, and offscreen despawn.
+    // current_status stays 0x07 so UpdateCustomSlot keeps being called every
+    // frame; we restore it after SprStatus0A_Kicked_0198A9 mutates it.
+    Sprite s(slot);
+    e->SyncToSlot();
+    SprStatus0A_Kicked_0198A9(slot); // Original SMW kicked logic
+    e->SyncFromSlot();
 
-      if (e->use_gravity || (bh & kBehavior_Gravity)) {
-        HandleNormalSpriteGravity(slot);
-      } else {
-        UpdateNormalSpritePosition_Y(slot);
-        UpdateNormalSpritePosition_X(slot);
-        if (bh & kBehavior_SolidTerrain) {
-          HandleNormalSpriteLevelCollision(slot);
-        }
-      }
-
-      e->on_ground = (CheckNormalSpriteLevelColl_Floor(slot) != 0);
-      e->hit_wall = (CheckNormalSpriteLevelColl_Wall(slot) != 0);
-      e->SyncFromSlot();
+    // If vanilla routine despawned the sprite (offscreen), destroy entity.
+    if (s.current_status() == 0x00) {
+      e->pending_destroy = true;
+      return;
     }
+    // Restore custom entity marker so ProcessNormalSprites keeps calling
+    // UpdateCustomSlot() for this slot.
+    s.current_status() = SpritePool::kStatusCustomEntity;
 
-    // End kicked state when nearly stopped on ground.
+    // Detect end of kicked state: on ground and nearly stopped.
+    // When kicked ends, next frame falls through to normal physics below.
     if (e->on_ground && std::abs(e->vx) < 0.25f) {
       e->is_kicked = false;
       e->use_gravity = false;
@@ -553,7 +557,7 @@ void EntityManager::UpdateDynamic() {
       }
     }
 
-    if (!e->pending_destroy) {
+    if (!e->pending_destroy && !e->is_kicked) {
       e->Draw();
     }
   }
