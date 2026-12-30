@@ -484,14 +484,10 @@ void EntityManager::UpdateDynamic() {
           e->Destroy();
         }
       } else if ((bh & kBehavior_HurtsPlayer) && timers.player_hurt() == 0) {
-        // Solo dañar si la entidad se mueve lo bastante (caparazón lanzado).
-        // Un caparazón quieto (agarrado o en reposo) no lastima al player.
-        const bool moving_fast =
-            (e->vx > 0.5f || e->vx < -0.5f || e->vy > 0.5f || e->vy < -0.5f);
-        if (moving_fast) {
-          // Side/bottom contact -> player takes damage
-          player.Hurt();
-        }
+        // Side/bottom contact -> player takes damage.
+        // Vanilla behavior: any hurt_player entity touching the player
+        // deals damage (carried entities are excluded above).
+        player.Hurt();
         e->OnPlayerCollide();
       } else {
         // No reusable behavior matched; still notify the entity
