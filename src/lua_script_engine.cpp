@@ -817,6 +817,9 @@ void ApplyAnimationFrame(Entity* e) {
         lua_newtable(L);
         lua_pushinteger(L, e->dynamic_id);          lua_setfield(L, -2, "id");
         lua_pushboolean(L, 1);                      lua_setfield(L, -2, "dynamic");
+        lua_pushinteger(L, e->dynamic_id);          lua_setfield(L, -2, "id");
+        lua_pushinteger(L, e->slot);                lua_setfield(L, -2, "slot");
+        lua_pushboolean(L, 1);                      lua_setfield(L, -2, "dynamic");
         lua_pushstring(L, e->type_name.c_str());    lua_setfield(L, -2, "type");
         lua_pushnumber(L, e->x);                    lua_setfield(L, -2, "x");
         lua_pushnumber(L, e->y);                    lua_setfield(L, -2, "y");
@@ -856,7 +859,7 @@ void ApplyAnimationFrame(Entity* e) {
         ScriptedEntityTypeDef def;
 
         ScriptedEntity(lua_State* state, const ScriptedEntityTypeDef& type_def, float px, float py)
-            : Entity(0xFF, 0xFF), L(state), def(type_def) {
+            : Entity(-1, 0xFF), L(state), def(type_def) {
             type_name = def.name;
             x = px;
             y = py;
@@ -871,6 +874,17 @@ void ApplyAnimationFrame(Entity* e) {
         }
 
         ~ScriptedEntity() override {
+            if (slot >= 0 && static_cast<size_t>(slot) < SpritePool::Count()) {
+                if (static_cast<size_t>(slot) < active_entities.size() &&
+                    active_entities[slot] == this) {
+                    active_entities[slot] = legacy_entities[slot].get();
+                }
+                if (g_sprite_slots[slot].current_status == SpritePool::kStatusCustomEntity) {
+                    g_sprite_slots[slot].current_status = 0;
+                    g_sprite_slots[slot].spriteid = 0;
+                }
+                slot = SpritePool::kNoSlot;
+            }
             g_entity_animators.erase(dynamic_id);
         }
 
@@ -891,13 +905,48 @@ void ApplyAnimationFrame(Entity* e) {
         void Update() override {
             CallCallback(def.on_update_ref, "on_update");
             UpdateAnimator(dynamic_id);
+            // Invocar callbacks on_update de todos los componentes de esta
+            // instancia (después del callback del type def, para permitir
+            // override por instancia).
+            for (const auto& name :
+                 EntityManager::GetComponents(dynamic_id)) {
+                const auto* comp = EntityManager::GetComponentDef(name);
+                if (comp && comp->on_update_ref != -2) {
+                    lua_rawgeti(L, LUA_REGISTRYINDEX, comp->on_update_ref);
+                    lua_pushinteger(L, dynamic_id);
+                    PushDynamicEntityTable(L, this);
+                    if (lua_pcall(L, 2, 0, 0) != LUA_OK) {
+                        const char* err = lua_tostring(L, -1);
+                        printf("[Lua ERROR] component.on_update (%s): %s\n",
+                               name.c_str(), err ? err : "?");
+                        lua_pop(L, 1);
+                    }
+                }
+            }
         }
         void Draw() override {
             ApplyAnimationFrame(this);
             Entity::Draw();
             CallCallback(def.on_draw_ref, "on_draw");
         }
-        void OnPlayerCollide() override { CallCallback(def.on_player_collide_ref, "on_player_collide"); }
+        void OnPlayerCollide() override {
+            CallCallback(def.on_player_collide_ref, "on_player_collide");
+            for (const auto& name :
+                 EntityManager::GetComponents(dynamic_id)) {
+                const auto* comp = EntityManager::GetComponentDef(name);
+                if (comp && comp->on_player_collide_ref != -2) {
+                    lua_rawgeti(L, LUA_REGISTRYINDEX, comp->on_player_collide_ref);
+                    lua_pushinteger(L, dynamic_id);
+                    PushDynamicEntityTable(L, this);
+                    if (lua_pcall(L, 2, 0, 0) != LUA_OK) {
+                        const char* err = lua_tostring(L, -1);
+                        printf("[Lua ERROR] component.on_player_collide (%s): %s\n",
+                               name.c_str(), err ? err : "?");
+                        lua_pop(L, 1);
+                    }
+                }
+            }
+        }
         bool CallBoolCallback(int ref, const char* ctx) {
             if (!L || ref == LUA_NOREF)
                 return false;
@@ -931,13 +980,120 @@ void ApplyAnimationFrame(Entity* e) {
             }
         }
 
-        bool OnStomp() override { return CallBoolCallback(def.on_stomp_ref, "on_stomp"); }
-        bool OnFireballHit() override { return CallBoolCallback(def.on_fireball_hit_ref, "on_fireball_hit"); }
-        bool OnShellHit() override { return CallBoolCallback(def.on_shell_hit_ref, "on_shell_hit"); }
+        bool OnStomp() override {
+            bool suppressed = CallBoolCallback(def.on_stomp_ref, "on_stomp");
+            if (!suppressed) {
+                for (const auto& name :
+                     EntityManager::GetComponents(dynamic_id)) {
+                    const auto* comp = EntityManager::GetComponentDef(name);
+                    if (comp && comp->on_stomp_ref != -2) {
+                        lua_rawgeti(L, LUA_REGISTRYINDEX, comp->on_stomp_ref);
+                        lua_pushinteger(L, dynamic_id);
+                        PushDynamicEntityTable(L, this);
+                        if (lua_pcall(L, 2, 1, 0) != LUA_OK) {
+                            const char* err = lua_tostring(L, -1);
+                            printf("[Lua ERROR] component.on_stomp (%s): %s\n",
+                                   name.c_str(), err ? err : "?");
+                            lua_pop(L, 1);
+                        } else {
+                            if (lua_toboolean(L, -1))
+                                suppressed = true;
+                            lua_pop(L, 1);
+                        }
+                    }
+                }
+            }
+            return suppressed;
+        }
+        bool OnFireballHit() override {
+            bool suppressed = CallBoolCallback(def.on_fireball_hit_ref, "on_fireball_hit");
+            if (!suppressed) {
+                for (const auto& name :
+                     EntityManager::GetComponents(dynamic_id)) {
+                    const auto* comp = EntityManager::GetComponentDef(name);
+                    if (comp && comp->on_fireball_hit_ref != -2) {
+                        lua_rawgeti(L, LUA_REGISTRYINDEX, comp->on_fireball_hit_ref);
+                        lua_pushinteger(L, dynamic_id);
+                        PushDynamicEntityTable(L, this);
+                        if (lua_pcall(L, 2, 1, 0) != LUA_OK) {
+                            const char* err = lua_tostring(L, -1);
+                            printf("[Lua ERROR] component.on_fireball_hit (%s): %s\n",
+                                   name.c_str(), err ? err : "?");
+                            lua_pop(L, 1);
+                        } else {
+                            if (lua_toboolean(L, -1))
+                                suppressed = true;
+                            lua_pop(L, 1);
+                        }
+                    }
+                }
+            }
+            return suppressed;
+        }
+        bool OnShellHit() override {
+            bool suppressed = CallBoolCallback(def.on_shell_hit_ref, "on_shell_hit");
+            if (!suppressed) {
+                for (const auto& name :
+                     EntityManager::GetComponents(dynamic_id)) {
+                    const auto* comp = EntityManager::GetComponentDef(name);
+                    if (comp && comp->on_shell_hit_ref != -2) {
+                        lua_rawgeti(L, LUA_REGISTRYINDEX, comp->on_shell_hit_ref);
+                        lua_pushinteger(L, dynamic_id);
+                        PushDynamicEntityTable(L, this);
+                        if (lua_pcall(L, 2, 1, 0) != LUA_OK) {
+                            const char* err = lua_tostring(L, -1);
+                            printf("[Lua ERROR] component.on_shell_hit (%s): %s\n",
+                                   name.c_str(), err ? err : "?");
+                            lua_pop(L, 1);
+                        } else {
+                            if (lua_toboolean(L, -1))
+                                suppressed = true;
+                            lua_pop(L, 1);
+                        }
+                    }
+                }
+            }
+            return suppressed;
+        }
         void OnEntityCollide(int32 other_slot, uint8 other_sprite_id, bool other_is_dynamic) override {
             CallEntityCollideCallback(def.on_entity_collide_ref, other_slot, other_sprite_id, other_is_dynamic);
+            for (const auto& name :
+                 EntityManager::GetComponents(dynamic_id)) {
+                const auto* comp = EntityManager::GetComponentDef(name);
+                if (comp && comp->on_entity_collide_ref != -2) {
+                    lua_rawgeti(L, LUA_REGISTRYINDEX, comp->on_entity_collide_ref);
+                    lua_pushinteger(L, dynamic_id);
+                    PushDynamicEntityTable(L, this);
+                    lua_pushinteger(L, other_slot);
+                    lua_pushinteger(L, static_cast<int>(other_sprite_id));
+                    lua_pushboolean(L, other_is_dynamic ? 1 : 0);
+                    if (lua_pcall(L, 5, 0, 0) != LUA_OK) {
+                        const char* err = lua_tostring(L, -1);
+                        printf("[Lua ERROR] component.on_entity_collide (%s): %s\n",
+                               name.c_str(), err ? err : "?");
+                        lua_pop(L, 1);
+                    }
+                }
+            }
         }
-        void OnClear() override { CallCallback(def.on_clear_ref, "on_clear"); }
+        void OnClear() override {
+            CallCallback(def.on_clear_ref, "on_clear");
+            for (const auto& name :
+                 EntityManager::GetComponents(dynamic_id)) {
+                const auto* comp = EntityManager::GetComponentDef(name);
+                if (comp && comp->on_clear_ref != -2) {
+                    lua_rawgeti(L, LUA_REGISTRYINDEX, comp->on_clear_ref);
+                    lua_pushinteger(L, dynamic_id);
+                    PushDynamicEntityTable(L, this);
+                    if (lua_pcall(L, 2, 0, 0) != LUA_OK) {
+                        const char* err = lua_tostring(L, -1);
+                        printf("[Lua ERROR] component.on_clear (%s): %s\n",
+                               name.c_str(), err ? err : "?");
+                        lua_pop(L, 1);
+                    }
+                }
+            }
+        }
     };
 
     int Lua_EntitiesRegister(lua_State* L) {
@@ -966,7 +1122,7 @@ void ApplyAnimationFrame(Entity* e) {
             size_t len = lua_rawlen(L, -1);
             for (size_t i = 1; i <= len; ++i) {
                 lua_rawgeti(L, -1, static_cast<lua_Integer>(i));
-                if (lua_isstring(L, -1)) {
+                if (lua_type(L, -1) == LUA_TSTRING) {
                     def.behaviors |= BehaviorMaskFromName(lua_tostring(L, -1));
                 }
                 lua_pop(L, 1);
@@ -1023,6 +1179,16 @@ void ApplyAnimationFrame(Entity* e) {
             lua_getfield(L, 4, "use_gravity"); if (lua_isboolean(L, -1)) ent->use_gravity = lua_toboolean(L, -1) != 0; lua_pop(L, 1);
             lua_getfield(L, 4, "gravity"); if (lua_isnumber(L, -1)) ent->gravity = static_cast<float>(lua_tonumber(L, -1)); lua_pop(L, 1);
         }
+
+        // Assign a real slot in the unified dynamic SpritePool (no 12/64/255 cap).
+        // EntityManager::SpawnDynamic() marks the slot with kStatusCustomEntity (0x07),
+        // attaches active_entities[slot] = ent (non-owning), and syncs initial state
+        // BEFORE calling Init(), so:
+        //   - Vanilla allocators (SpawnBounceSprite, LoadOneSprite, etc.) NEVER steal it.
+        //   - ProcessNormalSprites() runs ent->Update() + original SMW physics INSIDE
+        //     the vanilla loop with sprites.current_slotid() == slot.
+        ent->slot = SpritePool::AllocateSlot(true);
+
         EntityManager::SpawnDynamic(ent);
         lua_pushinteger(L, ent->dynamic_id);
         return 1;
@@ -1322,12 +1488,22 @@ void ApplyAnimationFrame(Entity* e) {
 
     int Lua_EntitiesDestroy(lua_State* L) {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (EntityManager::FindById(id)) {
+            lua_pushboolean(L, EntityManager::DestroyById(id) ? 1 : 0);
+            return 1;
+        }
         if (id >= 0 && id < static_cast<int32>(SpritePool::Count())) {
+            if (g_sprite_slots[id].current_status == SpritePool::kStatusCustomEntity &&
+                active_entities[id] && active_entities[id]->is_dynamic) {
+                active_entities[id]->Destroy();
+                lua_pushboolean(L, 1);
+                return 1;
+            }
             Sprite(id).current_status() = 0;
             lua_pushboolean(L, 1);
             return 1;
         }
-        lua_pushboolean(L, EntityManager::DestroyById(id) ? 1 : 0);
+        lua_pushboolean(L, 0);
         return 1;
     }
 
@@ -1338,16 +1514,199 @@ void ApplyAnimationFrame(Entity* e) {
 
     int Lua_EntitiesGet(lua_State* L) {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (Entity* e = EntityManager::FindById(id)) {
+            PushDynamicEntityTable(L, e);
+            return 1;
+        }
         if (id >= 0 && id < static_cast<int32>(SpritePool::Count())) {
+            if (g_sprite_slots[id].current_status == SpritePool::kStatusCustomEntity &&
+                active_entities[id] && active_entities[id]->is_dynamic) {
+                PushDynamicEntityTable(L, active_entities[id]);
+                return 1;
+            }
             PushLegacyEntityTable(L, id);
             return 1;
         }
+        lua_pushnil(L);
+        return 1;
+    }
+
+    // Lee un campo individual de una entidad (legacy slot o dynamic).
+    // Útil para componentes y mods que necesitan un solo valor sin cargar la tabla completa.
+    int Lua_EntitiesGetField(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        const char* key = luaL_checkstring(L, 2);
+
+        Entity* e = EntityManager::FindById(id);
+        if (!e && id >= 0 && id < static_cast<int32>(SpritePool::Count()) &&
+            g_sprite_slots[id].current_status == SpritePool::kStatusCustomEntity &&
+            active_entities[id] && active_entities[id]->is_dynamic) {
+            e = active_entities[id];
+        }
+
+        if (!e && id >= 0 && id < static_cast<int32>(SpritePool::Count())) {
+            Sprite s(id);
+            if (std::strcmp(key, "x") == 0) {
+                lua_pushinteger(L, static_cast<lua_Integer>(s.xpos()));
+            } else if (std::strcmp(key, "y") == 0) {
+                lua_pushinteger(L, static_cast<lua_Integer>(s.ypos()));
+            } else if (std::strcmp(key, "vx") == 0) {
+                lua_pushinteger(L, static_cast<lua_Integer>(static_cast<int8>(s.xspeed())));
+            } else if (std::strcmp(key, "vy") == 0) {
+                lua_pushinteger(L, static_cast<lua_Integer>(static_cast<int8>(s.yspeed())));
+            } else if (std::strcmp(key, "status") == 0) {
+                lua_pushinteger(L, static_cast<lua_Integer>(s.current_status()));
+            } else if (std::strcmp(key, "sprite_id") == 0) {
+                lua_pushinteger(L, static_cast<lua_Integer>(s.spriteid()));
+            } else if (std::strcmp(key, "persistent") == 0) {
+                lua_pushboolean(L, EntityManager::IsSlotPersistent(id) ? 1 : 0);
+            } else {
+                lua_pushnil(L);
+            }
+            return 1;
+        }
+
+        if (!e) {
+            lua_pushnil(L);
+            return 1;
+        }
+        if (std::strcmp(key, "x") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->x));
+        else if (std::strcmp(key, "y") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->y));
+        else if (std::strcmp(key, "vx") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->vx));
+        else if (std::strcmp(key, "vy") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->vy));
+        else if (std::strcmp(key, "width") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->width));
+        else if (std::strcmp(key, "height") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->height));
+        else if (std::strcmp(key, "texture") == 0) lua_pushstring(L, e->texture_id.c_str());
+        else if (std::strcmp(key, "layer") == 0) lua_pushinteger(L, static_cast<lua_Integer>(e->draw_layer));
+        else if (std::strcmp(key, "use_physics") == 0) lua_pushboolean(L, e->use_physics ? 1 : 0);
+        else if (std::strcmp(key, "use_gravity") == 0) lua_pushboolean(L, e->use_gravity ? 1 : 0);
+        else if (std::strcmp(key, "gravity") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->gravity));
+        else if (std::strcmp(key, "flip_x") == 0) lua_pushboolean(L, e->flip_x ? 1 : 0);
+        else if (std::strcmp(key, "flip_y") == 0) lua_pushboolean(L, e->flip_y ? 1 : 0);
+        else if (std::strcmp(key, "opacity") == 0) lua_pushinteger(L, static_cast<lua_Integer>(e->opacity));
+        else if (std::strcmp(key, "persistent") == 0) lua_pushboolean(L, e->persistent ? 1 : 0);
+        else if (std::strcmp(key, "slot") == 0) lua_pushinteger(L, static_cast<lua_Integer>(e->slot));
+        else {
+            lua_pushnil(L);
+        }
+        return 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.component.* bindings (Fase 3: componentes per-instance)
+    // -------------------------------------------------------------------------
+
+    // Registra un componente globalmente.
+    // def = { behaviors = {"gravity", "solid_terrain", ...},
+    //         on_update = function(id, ent) ... end,
+    //         on_stomp = function(id, ent) ... end,
+    //         on_shell_hit = function(id, ent) ... end,
+    //         on_fireball_hit = function(id, ent) ... end,
+    //         on_player_collide = function(id, ent) ... end,
+    //         on_entity_collide = function(id, ent, other_slot, other_sprite_id, other_is_dynamic) ... end,
+    //         on_clear = function(id, ent) ... end }
+    int Lua_ComponentRegister(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        luaL_checktype(L, 2, LUA_TTABLE);
+
+        EntityManager::ComponentDef def;
+
+        // behaviors
+        lua_getfield(L, 2, "behaviors");
+        if (lua_istable(L, -1)) {
+            size_t len = lua_rawlen(L, -1);
+            for (size_t i = 1; i <= len; ++i) {
+                lua_rawgeti(L, -1, static_cast<lua_Integer>(i));
+                if (lua_type(L, -1) == LUA_TSTRING) {
+                    def.behavior_flags |= BehaviorMaskFromName(lua_tostring(L, -1));
+                } else if (lua_isinteger(L, -1)) {
+                    def.behavior_flags |= static_cast<uint32>(lua_tointeger(L, -1));
+                }
+                lua_pop(L, 1);
+            }
+        }
+        lua_pop(L, 1);
+
+        // Callbacks (opcionales)
+        def.on_update_ref = CaptureOptFunc(L, 2, "on_update");
+        def.on_stomp_ref = CaptureOptFunc(L, 2, "on_stomp");
+        def.on_shell_hit_ref = CaptureOptFunc(L, 2, "on_shell_hit");
+        def.on_fireball_hit_ref = CaptureOptFunc(L, 2, "on_fireball_hit");
+        def.on_player_collide_ref = CaptureOptFunc(L, 2, "on_player_collide");
+        def.on_entity_collide_ref = CaptureOptFunc(L, 2, "on_entity_collide");
+        def.on_clear_ref = CaptureOptFunc(L, 2, "on_clear");
+
+        EntityManager::RegisterComponent(name, def);
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_ComponentList(lua_State* L) {
+        lua_newtable(L);
+        int idx = 1;
+        for (const auto& name : EntityManager::ListComponents()) {
+            lua_pushstring(L, name.c_str());
+            lua_rawseti(L, -2, idx++);
+        }
+        return 1;
+    }
+
+    // smw.entities.add_component(id, component_name)
+    int Lua_EntitiesAddComponent(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        const char* name = luaL_checkstring(L, 2);
+        Entity* e = EntityManager::FindById(id);
+        if (!e) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        EntityManager::AddComponent(e->dynamic_id, name);
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    // smw.entities.remove_component(id, component_name)
+    int Lua_EntitiesRemoveComponent(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        const char* name = luaL_checkstring(L, 2);
+        Entity* e = EntityManager::FindById(id);
+        if (!e) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        EntityManager::RemoveComponent(e->dynamic_id, name);
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    // smw.entities.has_component(id, component_name)
+    int Lua_EntitiesHasComponent(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
+        const char* name = luaL_checkstring(L, 2);
+        Entity* e = EntityManager::FindById(id);
+        if (!e) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        lua_pushboolean(L, EntityManager::HasComponent(e->dynamic_id, name) ? 1 : 0);
+        return 1;
+    }
+
+    // smw.entities.get_components(id) -> tabla de nombres
+    int Lua_EntitiesGetComponents(lua_State* L) {
+        int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
         Entity* e = EntityManager::FindById(id);
         if (!e) {
             lua_pushnil(L);
             return 1;
         }
-        PushDynamicEntityTable(L, e);
+        auto comps = EntityManager::GetComponents(e->dynamic_id);
+        lua_newtable(L);
+        int idx = 1;
+        for (const auto& name : comps) {
+            lua_pushstring(L, name.c_str());
+            lua_rawseti(L, -2, idx++);
+        }
         return 1;
     }
 
@@ -1355,26 +1714,33 @@ void ApplyAnimationFrame(Entity* e) {
         int32 id = static_cast<int32>(luaL_checkinteger(L, 1));
         const char* key = luaL_checkstring(L, 2);
 
-        if (id >= 0 && id < static_cast<int32>(SpritePool::Count())) {
-            Sprite s(static_cast<uint8>(id));
+        Entity* e = EntityManager::FindById(id);
+        if (!e && id >= 0 && id < static_cast<int32>(SpritePool::Count()) &&
+            g_sprite_slots[id].current_status == SpritePool::kStatusCustomEntity &&
+            active_entities[id] && active_entities[id]->is_dynamic) {
+            e = active_entities[id];
+        }
+
+        if (!e && id >= 0 && id < static_cast<int32>(SpritePool::Count())) {
+            Sprite s(id);
             if (std::strcmp(key, "x") == 0) s.set_xpos(static_cast<uint16>(luaL_checknumber(L, 3)));
             else if (std::strcmp(key, "y") == 0) s.set_ypos(static_cast<uint16>(luaL_checknumber(L, 3)));
             else if (std::strcmp(key, "vx") == 0) s.xspeed() = static_cast<uint8>(static_cast<int8>(luaL_checkinteger(L, 3)));
             else if (std::strcmp(key, "vy") == 0) s.yspeed() = static_cast<uint8>(static_cast<int8>(luaL_checkinteger(L, 3)));
             else if (std::strcmp(key, "status") == 0) s.current_status() = static_cast<uint8>(luaL_checkinteger(L, 3));
             else if (std::strcmp(key, "sprite_id") == 0) s.spriteid() = static_cast<uint8>(luaL_checkinteger(L, 3));
-            else if (std::strcmp(key, "persistent") == 0) EntityManager::SetSlotPersistent(static_cast<uint8>(id), lua_toboolean(L, 3) != 0);
+            else if (std::strcmp(key, "persistent") == 0) EntityManager::SetSlotPersistent(id, lua_toboolean(L, 3) != 0);
             return 0;
         }
 
-        Entity* e = EntityManager::FindById(id);
         if (!e) return 0;
-        if (std::strcmp(key, "x") == 0) e->x = static_cast<float>(luaL_checknumber(L, 3));
-        else if (std::strcmp(key, "y") == 0) e->y = static_cast<float>(luaL_checknumber(L, 3));
-        else if (std::strcmp(key, "vx") == 0) e->vx = static_cast<float>(luaL_checknumber(L, 3));
-        else if (std::strcmp(key, "vy") == 0) e->vy = static_cast<float>(luaL_checknumber(L, 3));
-        else if (std::strcmp(key, "width") == 0) e->width = static_cast<float>(luaL_checknumber(L, 3));
-        else if (std::strcmp(key, "height") == 0) e->height = static_cast<float>(luaL_checknumber(L, 3));
+        bool sync_slot = false;
+        if (std::strcmp(key, "x") == 0) { e->x = static_cast<float>(luaL_checknumber(L, 3)); sync_slot = true; }
+        else if (std::strcmp(key, "y") == 0) { e->y = static_cast<float>(luaL_checknumber(L, 3)); sync_slot = true; }
+        else if (std::strcmp(key, "vx") == 0) { e->vx = static_cast<float>(luaL_checknumber(L, 3)); sync_slot = true; }
+        else if (std::strcmp(key, "vy") == 0) { e->vy = static_cast<float>(luaL_checknumber(L, 3)); sync_slot = true; }
+        else if (std::strcmp(key, "width") == 0) { e->width = static_cast<float>(luaL_checknumber(L, 3)); sync_slot = true; }
+        else if (std::strcmp(key, "height") == 0) { e->height = static_cast<float>(luaL_checknumber(L, 3)); sync_slot = true; }
         else if (std::strcmp(key, "texture") == 0) e->texture_id = luaL_checkstring(L, 3);
         else if (std::strcmp(key, "layer") == 0) e->draw_layer = static_cast<int32>(luaL_checkinteger(L, 3));
         else if (std::strcmp(key, "use_physics") == 0) e->use_physics = lua_toboolean(L, 3) != 0;
@@ -1384,6 +1750,9 @@ void ApplyAnimationFrame(Entity* e) {
         else if (std::strcmp(key, "flip_y") == 0) e->flip_y = lua_toboolean(L, 3) != 0;
         else if (std::strcmp(key, "opacity") == 0) e->opacity = static_cast<uint8>(std::clamp<lua_Integer>(luaL_checkinteger(L, 3), 0, 255));
         else if (std::strcmp(key, "persistent") == 0) e->persistent = lua_toboolean(L, 3) != 0;
+        if (sync_slot && e->slot >= 0) {
+            e->SyncToSlot();
+        }
         return 0;
     }
 
@@ -1411,7 +1780,8 @@ void ApplyAnimationFrame(Entity* e) {
         lua_newtable(L);
         int idx = 1;
         for (size_t k = 0; k < SpritePool::Count(); ++k) {
-            if (g_sprite_slots[k].current_status != 0) {
+            uint8 st = g_sprite_slots[k].current_status;
+            if (st != 0 && st != SpritePool::kStatusCustomEntity) {
                 PushLegacyEntityTable(L, static_cast<int32>(k));
                 lua_rawseti(L, -2, idx++);
             }
@@ -1729,6 +2099,8 @@ void LuaScriptEngine::Shutdown() {
     g_entity_types.clear();
     g_animation_clips.clear();
     g_entity_animators.clear();
+    // Liberar referencias Lua de componentes y limpiar mapas.
+    EntityManager::ClearAllComponents(L_);
     if (L_) {
         lua_close(L_);
         L_ = nullptr;
@@ -1852,6 +2224,7 @@ void LuaScriptEngine::RegisterApi() {
         { "destroy",                 Lua_EntitiesDestroy },
         { "clear_dynamic",           Lua_EntitiesClearDynamic },
         { "get",                     Lua_EntitiesGet },
+        { "get_field",               Lua_EntitiesGetField },
         { "set",                     Lua_EntitiesSet },
         { "get_prop",                Lua_EntitiesGetProp },
         { "set_prop",                Lua_EntitiesSetProp },
@@ -1871,6 +2244,10 @@ void LuaScriptEngine::RegisterApi() {
         { "clear_type_behavior",     Lua_EntitiesClearTypeBehaviorOverride },
         { "set_global_behavior",     Lua_EntitiesSetGlobalBehaviorOverride },
         { "clear_global_behavior",   Lua_EntitiesClearGlobalBehaviorOverride },
+        { "add_component",           Lua_EntitiesAddComponent },
+        { "remove_component",        Lua_EntitiesRemoveComponent },
+        { "has_component",           Lua_EntitiesHasComponent },
+        { "get_components",          Lua_EntitiesGetComponents },
         { "list",                    Lua_EntitiesList },
         { "dynamic_count",           Lua_EntitiesDynamicCount },
         { "legacy_count",            Lua_EntitiesLegacyCount },
@@ -1880,6 +2257,16 @@ void LuaScriptEngine::RegisterApi() {
     lua_newtable(L_);
     luaL_setfuncs(L_, kEntityFuncs, 0);
     lua_setfield(L_, -2, "entities");
+
+    // smw.component.* tabla
+    static const luaL_Reg kComponentFuncs[] = {
+        { "register", Lua_ComponentRegister },
+        { "list",     Lua_ComponentList },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kComponentFuncs, 0);
+    lua_setfield(L_, -2, "component");
 
     static const luaL_Reg kAnimationFuncs[] = {
         { "create_clip", Lua_AnimationsCreateClip },

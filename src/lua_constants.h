@@ -94,6 +94,7 @@ static const SfxDef kSfxList[] = {
     { "switch_block",     3, 0x1B },
     { "yoshi_mount",      3, 0x1F },
     { "yoshi_tongue",     3, 0x21 },
+    { "eat",              3, 0x21 },
     { "message",          3, 0x22 },
     { "cape_fly",         3, 0x23 },
     { "pswitch_warning",  3, 0x24 },

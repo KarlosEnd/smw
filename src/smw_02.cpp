@@ -2319,7 +2319,7 @@ void SpawnBounceSprite(uint8 r4, uint8 r5, uint8 r6, uint8 r7) { // 028752
 }
 
 void SpawnBounceSprite_02887D(uint8 r5) { // 02887d
-  uint8 j;
+  int32 j;
 
   if (!r5)
     return;
@@ -2336,7 +2336,7 @@ void SpawnBounceSprite_02887D(uint8 r5) { // 02887d
       if (sprites.sprite_memory_setting()) {
       LABEL_16:
         j = FindFreeNormalSpriteSlot_HighPriority();
-        if ((j & 0x80) != 0)
+        if (j < 0)
           return;
         goto LABEL_24;
       }
@@ -2346,7 +2346,7 @@ void SpawnBounceSprite_02887D(uint8 r5) { // 02887d
     }
   }
   j = SpritePool::AllocateSlot(true);
-  if (j == 0xFF) {
+  if (j < 0) {
     if ((--sprites.slot_to_overwrite() & 0x80) != 0)
       sprites.slot_to_overwrite() = 1;
     j = sprites.slot_to_overwrite() + 10;
@@ -5662,13 +5662,12 @@ void GenSprXX_GenerateDolphins() { // 02b26c
   if ((counters.local_frames() & 0x1F) == 0) {
     uint8 v5;
     v5 = extra_state.gen_spr_spriteid_ref();
-    uint8 j = kGenSprXX_GenerateDolphins_DATA_02B268[v5 - 5];
-    uint8 r0;
-    r0 = kGenSprXX_GenerateDolphins_DATA_02B26A[v5 - 5];
+    int32 j = kGenSprXX_GenerateDolphins_DATA_02B268[v5 - 5];
+    int32 r0 = kGenSprXX_GenerateDolphins_DATA_02B26A[v5 - 5];
     while (Sprite(j).current_status()) {
       if (--j == r0) {
         j = FindFreeNormalSpriteSlot_HighPriority();
-        if ((j & 0x80) != 0)
+        if (j < 0)
           return;
         break;
       }
@@ -10041,12 +10040,11 @@ void Spr06A_CoinGameCloud_02EF67(int32 k) { // 02ef67
       ExtSprite(v2).table1765() = 0;
     }
   } else {
-    uint8 v1;
-    v1 = 11;
+    int32 v1 = 11;
     while (Sprite(v1).current_status()) {
       if (--v1 == 9) {
         v1 = FindFreeNormalSpriteSlot_HighPriority();
-        if ((v1 & 0x80) != 0)
+        if (v1 < 0)
           return;
         break;
       }

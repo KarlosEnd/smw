@@ -820,7 +820,7 @@ void ProcessNormalSprites_HandleSprite(int32 k) {  // 018127
       case 0x04: SprStatus04_SpinJumpKill(k); break;
       case 0x05: SprStatus02_Dead_Status05Entry(k); break;
       case 0x06: SprStatus06_GoalCoins(k); break;
-      case 0x07: SprStatus00_EmptySlot_Return(k); break;
+      case 0x07: EntityManager::UpdateCustomSlot(k); break;
       case 0x08: SprStatus08_Return(k); break;
       case 0x09: SprStatus09_Stunned(k); break;
       case 0x0A: SprStatus0A_Kicked(k); break;
@@ -2217,11 +2217,11 @@ LABEL_25:
                 Sprite(j).decrementing_table154c() = 16;
                 Sprite(j).table1528() = 16;
                 if (Sprite(k).spriteid() == 7) {
-                  uint8 v12; v12 = 8;
+                  int32 v12 = 8;
                   while (Sprite(v12).current_status()) {
-                    if ((--v12 & 0x80) != 0) {
+                    if (--v12 < 0) {
                       v12 = FindFreeNormalSpriteSlot_HighPriority();
-                      if ((v12 & 0x80) != 0)
+                      if (v12 < 0)
                         return;
                       break;
                     }
@@ -6229,11 +6229,11 @@ void Spr029_KoopaKid_MortonRoyLudwig_State05_ActivateLevelEnd(int32 k) {  // 01d
 
 void Spr029_KoopaKid_MortonRoyLudwig_01D059(int32 k) {  // 01d059
   AudioManager::PlaySfx3(23);
-  uint8 j = 4;
+  int32 j = 4;
   while (Sprite(j).current_status()) {
-    if ((--j & 0x80) != 0) {
+    if (--j < 0) {
       j = FindFreeNormalSpriteSlot_HighPriority();
-      if ((j & 0x80) != 0)
+      if (j < 0)
         return;
       break;
     }
@@ -8469,7 +8469,7 @@ void Spr035_Yoshi_TryEatSprite(int32 k, int32 j, CollInfo *ci) {  // 01f58e
       misc.scratch7e185e() = j;
       uint8 r13; r13 = Spr070_Pokey_RemovePokeySegment(j, ci->r1 - Sprite(j).ypos_lo());
       j = FindFreeNormalSpriteSlot_HighPriority();
-      if ((j & 0x80) != 0)
+      if (j < 0)
         return;
       Sprite(j).current_status() = 8;
       Sprite(j).spriteid() = 112;
@@ -8998,11 +8998,11 @@ PointU16 Spr029_KoopaKid_IggyLarry_01FD50(int32 k) {  // 01fd50
 }
 
 void Spr029_KoopaKid_IggyLarry_ThrowBall(int32 k, PointU16 pt) {  // 01fda7
-  uint8 j = 5;
+  int32 j = 5;
   while (Sprite(j).current_status()) {
-    if ((--j & 0x80) != 0) {
+    if (--j < 0) {
       j = FindFreeNormalSpriteSlot_HighPriority();
-      if ((j & 0x80) != 0)
+      if (j < 0)
         return;
       break;
     }

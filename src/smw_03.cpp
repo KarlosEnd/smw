@@ -2679,11 +2679,11 @@ void Spr0A0_ActivateBowserBattle_State03_DropFireballs(int32 k) {  // 03a7ad
   SetSprXPos(k, -160);
   if (bowserbattle.var14b0()) {
     if (bowserbattle.var14b0() < 0x60 && (counters.global_frames() & 0x1F) == 0) {
-      uint8 j = 7;
+      int32 j = 7;
       while (Sprite(j).current_status()) {
         if (--j == 1) {
           j = FindFreeNormalSpriteSlot_HighPriority();
-          if ((j & 0x80) != 0)
+          if (j < 0)
             return;
           break;
         }
@@ -2746,11 +2746,11 @@ void Spr0A0_ActivateBowserBattle_State02_SwoopIn(int32 k) {  // 03a84b
 }
 
 void Spr0A0_ActivateBowserBattle_03A8D6(int32 k) {  // 03a8d6
-  uint8 j = 7;
+  int32 j = 7;
   while (Sprite(j).current_status()) {
     if (--j == 1) {
       j = FindFreeNormalSpriteSlot_HighPriority();
-      if ((j & 0x80) != 0)
+      if (j < 0)
         return;
       break;
     }
@@ -3132,11 +3132,11 @@ void Spr0A0_ActivateBowserBattle_03B019(int32 k) {  // 03b019
 }
 
 void Spr0A0_ActivateBowserBattle_03B020(int32 k, uint8 r2) {  // 03b020
-  uint8 j = 1;
+  int32 j = 1;
   while (Sprite(j).current_status()) {
-    if ((--j & 0x80) != 0) {
+    if (--j < 0) {
       j = FindFreeNormalSpriteSlot_HighPriority();
-      if ((j & 0x80) != 0)
+      if (j < 0)
         return;
       break;
     }
@@ -3877,11 +3877,11 @@ void Spr07C_PrincessPeach_Fireworks(int32 k) {  // 03c796
       if (Sprite(k).table1534() == 4) {
         Sprite(k).decrementing_table1564() = 112;
       } else {
-        uint8 j = 1;
+        int32 j = 1;
         while (Sprite(j).current_status()) {
-          if ((--j & 0x80) != 0) {
+          if (--j < 0) {
             j = FindFreeNormalSpriteSlot_HighPriority();
-            if ((j & 0x80) != 0)
+            if (j < 0)
               return;
             break;
           }

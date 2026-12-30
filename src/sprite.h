@@ -66,6 +66,13 @@ namespace SpritePool {
     // Zero artificial 12, 64, 127, or 255 limit!
     static constexpr size_t kInitialSlots = 16;
     static constexpr int32 kNoSlot = -1;
+    // Dedicated sprite slot status for unified custom (Lua/Scripted) entities.
+    // Unused in vanilla SMW (0x07 was a no-op):
+    //   - Non-zero, so vanilla free-slot allocators (AllocateSlot, FindFree*,
+    //     LoadOneSprite, SpawnBounceSprite) NEVER steal a custom entity's slot.
+    //   - < 8, so vanilla status == 8 / >= 8 loops never mutate or OOB-index
+    //     kSprStatus08SpriteNormalPtrs[0xFF] on a custom entity.
+    static constexpr uint8 kStatusCustomEntity = 0x07;
 
     inline size_t Count() { return g_sprite_slots.size(); }
     inline int32 LastIndex() { return static_cast<int32>(g_sprite_slots.size()) - 1; }

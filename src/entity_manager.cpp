@@ -4,6 +4,7 @@
 #include "entity.h"
 #include "event_system.h"
 #include "ext_sprite.h"
+#include "funcs.h"
 #include "game_flags.h"
 #include "level_collision.h"
 #include "player.h"
@@ -11,6 +12,11 @@
 #include "timers.h"
 #include "variables.h"
 #include <unordered_map>
+
+extern "C" {
+#include "third_party/lua/lua.h"
+#include "third_party/lua/lauxlib.h"
+}
 
 namespace {
 std::vector<Entity *> g_dynamic_entities;
@@ -21,6 +27,11 @@ EntityManager::SlotHooks g_global_hooks;
 std::unordered_map<std::string, EntityManager::BehaviorOverride>
     g_type_behavior_overrides;
 EntityManager::BehaviorOverride g_global_behavior_override;
+
+// Componentes per-instance (Fase 3).
+std::unordered_map<std::string, EntityManager::ComponentDef> g_components;
+std::unordered_map<int32, std::vector<std::string>> g_entity_components;
+
 int32 g_next_dynamic_id = 1000;
 bool g_hooks_installed = false;
 bool g_updating = false;
@@ -37,6 +48,7 @@ void EntityManager::Initialize() {
   ClearDynamic();
   ClearAllSlotPersistence();
   ClearAllSlotHooks();
+  ClearAllComponents();
   if (!g_hooks_installed) {
     g_hooks_installed = true;
     EventSystem::SubscribeFrameUpdate([]() { EntityManager::UpdateDynamic(); });
@@ -44,20 +56,72 @@ void EntityManager::Initialize() {
       EntityManager::ClearDynamic();
       EntityManager::ClearAllSlotPersistence();
       EntityManager::ClearAllSlotHooks();
+      EntityManager::ClearEntityComponents();
     });
   }
 }
+
+namespace {
+void AttachCustomEntitySlot(Entity *entity) {
+  if (!entity || entity->slot < 0)
+    return;
+  int32 k = entity->slot;
+  SpritePool::EnsureSize(static_cast<size_t>(k) + 1);
+  Sprite s(k);
+  s.spriteid() = entity->sprite_id;
+  s.current_status() = SpritePool::kStatusCustomEntity;
+  s.table157c() = (entity->vx < 0.0f) ? 1 : 0;
+  s.table1588() = 0;
+  s.table15d0() = 0;
+  s.table1632() = 0;
+  s.table164a() = 0;
+  s.slope_surface_its_on() = 0;
+  s.no_level_collision_flag() = 0;
+  s.decrementing_table15ac() = 0;
+  s.property_bits1656() = 0;
+  s.property_bits1662() = 0;
+  s.property_bits166e() = 0;
+  s.property_bits167a() = 0;
+  s.property_bits1686() = 0;
+  s.property_bits190f() = 0;
+  entity->SyncToSlot();
+  active_entities[k] = entity;
+}
+
+void DetachCustomEntitySlot(Entity *entity) {
+  if (!entity || entity->slot < 0)
+    return;
+  int32 k = entity->slot;
+  if (static_cast<size_t>(k) < active_entities.size() &&
+      active_entities[k] == entity) {
+    active_entities[k] = legacy_entities[k].get();
+  }
+  if (static_cast<size_t>(k) < SpritePool::Count() &&
+      g_sprite_slots[k].current_status == SpritePool::kStatusCustomEntity) {
+    g_sprite_slots[k].current_status = 0;
+    g_sprite_slots[k].spriteid = 0;
+  }
+  entity->slot = SpritePool::kNoSlot;
+}
+} // namespace
 
 Entity *EntityManager::SpawnDynamic(Entity *entity) {
   if (!entity)
     return nullptr;
   entity->is_dynamic = true;
   entity->pending_destroy = false;
-  entity->slot = 0xFF;
+  if (entity->slot < 0)
+    entity->slot = SpritePool::kNoSlot;
   entity->dynamic_id = g_next_dynamic_id++;
   g_dynamic_entities.push_back(entity);
+  if (entity->slot >= 0) {
+    AttachCustomEntitySlot(entity);
+  }
   entity->Init();
-  EventSystem::EmitSpriteInit(0xFF, entity->sprite_id);
+  if (entity->slot >= 0 && !entity->pending_destroy) {
+    entity->SyncToSlot();
+  }
+  EventSystem::EmitSpriteInit(entity->slot, entity->sprite_id);
   return entity;
 }
 
@@ -84,6 +148,93 @@ std::vector<Entity *> EntityManager::FindByType(const std::string &type_name) {
       out.push_back(e);
   }
   return out;
+}
+
+void EntityManager::UpdateCustomSlot(int32 slot) {
+  if (slot < 0 || static_cast<size_t>(slot) >= active_entities.size())
+    return;
+  Entity *e = active_entities[slot];
+  if (!e || !e->is_dynamic || e->pending_destroy)
+    return;
+
+  // Respect vanilla game pause and sprite lock (Draw still runs in UpdateDynamic).
+  if (game_flags.pause() != 0 || game_flags.sprites_locked() != 0)
+    return;
+
+  e->hit_wall = false;
+  e->hit_ceiling = false;
+  const bool prev_updating = g_updating;
+  g_updating = true;
+  e->Update();
+  g_updating = prev_updating;
+  if (e->pending_destroy)
+    return;
+
+  const uint32 bh = GetEffectiveBehaviors(e);
+  if (e->use_physics) {
+    e->SyncToSlot();
+    Sprite s(slot);
+    s.no_level_collision_flag() = (bh & kBehavior_SolidTerrain) ? 0 : 1;
+    s.property_bits1656() = 0;
+
+    // Execute the exact original SMW physics INSIDE ProcessNormalSprites()
+    // where sprites.current_slotid() == slot and global scratch RAM is valid.
+    if (e->use_gravity || (bh & kBehavior_Gravity)) {
+      HandleNormalSpriteGravity(slot);
+    } else {
+      UpdateNormalSpritePosition_Y(slot);
+      UpdateNormalSpritePosition_X(slot);
+      if (bh & kBehavior_SolidTerrain) {
+        HandleNormalSpriteLevelCollision(slot);
+      }
+    }
+
+    // HandleNormalSpriteLevelCollision sets status = 5 when touching lava.
+    if (s.current_status() == 5) {
+      s.current_status() = SpritePool::kStatusCustomEntity;
+      e->Destroy();
+      return;
+    }
+
+    e->on_ground = (CheckNormalSpriteLevelColl_Floor(slot) != 0);
+    e->hit_ceiling = (CheckNormalSpriteLevelColl_Ceiling(slot) != 0);
+    e->hit_wall = (CheckNormalSpriteLevelColl_Wall(slot) != 0);
+
+    if (e->on_ground) {
+      SetNormalSpriteYSpeedBasedOnSlope(slot);
+    }
+    if (e->hit_ceiling) {
+      s.yspeed() = 0;
+    }
+    if (e->hit_wall) {
+      if (bh & kBehavior_TurnOnWall) {
+        ChangeNormalSpriteDirection(slot);
+      } else {
+        s.xspeed() = 0;
+      }
+    }
+
+    e->SyncFromSlot();
+
+    // Red Koopa style ledge turn when walking on solid ground.
+    if ((bh & kBehavior_TurnOnLedge) && e->on_ground && e->vx != 0.0f) {
+      int32 probe_x = (e->vx > 0.0f)
+                          ? static_cast<int32>(e->x + e->width + 1.0f)
+                          : static_cast<int32>(e->x - 1.0f);
+      int32 probe_y = static_cast<int32>(e->y + e->height + 2.0f);
+      if (!LevelCollision::IsSolidAt(probe_x, probe_y)) {
+        ChangeNormalSpriteDirection_FlipXSpeedAndDirection(slot);
+        e->SyncFromSlot();
+      }
+    }
+
+    if (bh & kBehavior_WalkPatrol) {
+      e->flip_x = (e->vx < 0.0f);
+    }
+  } else {
+    // Keep slot position in sync for Lua/vanilla queries even when physics is off.
+    e->SyncToSlot();
+  }
 }
 
 void EntityManager::UpdateDynamic() {
@@ -113,98 +264,102 @@ void EntityManager::UpdateDynamic() {
     Entity *e = g_dynamic_entities[i];
     if (!e || e->pending_destroy)
       continue;
-    e->hit_wall = false;
-    e->hit_ceiling = false;
-    e->Update();
-    if (e->pending_destroy)
-      continue;
 
+    const bool has_unified_slot =
+        (e->slot >= 0 && static_cast<size_t>(e->slot) < SpritePool::Count() &&
+         g_sprite_slots[e->slot].current_status ==
+             SpritePool::kStatusCustomEntity);
     const uint32 bh = GetEffectiveBehaviors(e);
-    if (e->use_physics) {
-      if (e->use_gravity || (bh & kBehavior_Gravity)) {
-        e->vy += e->gravity;
-        if (e->vy > 4.5f)
-          e->vy = 4.5f;
-      }
 
-      if (bh & kBehavior_WalkPatrol) {
-        e->flip_x = (e->vx < 0.0f);
-      }
+    // Unified entities (slot >= 0, status == 0x07) already ran Update() and
+    // original SMW physics INSIDE ProcessNormalSprites() -> UpdateCustomSlot().
+    // Only run Update() + fallback physics here for entities without a slot.
+    if (!has_unified_slot) {
+      e->hit_wall = false;
+      e->hit_ceiling = false;
+      e->Update();
+      if (e->pending_destroy)
+        continue;
 
-      // Horizontal movement + real Map16 wall collision
-      float next_x = e->x + e->vx;
-      if (bh & kBehavior_SolidTerrain) {
-        int32 y_top = static_cast<int32>(e->y) + 2;
-        int32 y_bot = static_cast<int32>(e->y + e->height) - 3;
-        if (e->vx > 0.0f) {
-          int32 rx = static_cast<int32>(next_x + e->width);
-          if (LevelCollision::IsSolidAt(rx, y_top) ||
-              LevelCollision::IsSolidAt(rx, y_bot)) {
-            e->x = static_cast<float>((rx & ~15) - e->width);
-            e->hit_wall = true;
-            if (bh & kBehavior_TurnOnWall)
-              e->vx = -e->vx;
-            else
-              e->vx = 0.0f;
-          } else {
-            e->x = next_x;
-          }
-        } else if (e->vx < 0.0f) {
-          int32 lx = static_cast<int32>(next_x);
-          if (LevelCollision::IsSolidAt(lx, y_top) ||
-              LevelCollision::IsSolidAt(lx, y_bot)) {
-            e->x = static_cast<float>((lx & ~15) + 16);
-            e->hit_wall = true;
-            if (bh & kBehavior_TurnOnWall)
-              e->vx = -e->vx;
-            else
-              e->vx = 0.0f;
-          } else {
-            e->x = next_x;
-          }
+      if (e->use_physics) {
+        if (e->use_gravity || (bh & kBehavior_Gravity)) {
+          e->vy += e->gravity;
+          if (e->vy > 4.5f)
+            e->vy = 4.5f;
         }
-      } else {
-        e->x = next_x;
-      }
 
-      // Vertical movement + real Map16 floor / ceiling collision
-      float next_y = e->y + e->vy;
-      e->on_ground = false;
-      if (bh & kBehavior_SolidTerrain) {
-        int32 x_left = static_cast<int32>(e->x) + 2;
-        int32 x_right = static_cast<int32>(e->x + e->width) - 3;
-        if (e->vy >= 0.0f) {
-          int32 by = static_cast<int32>(next_y + e->height);
-          if (LevelCollision::IsFloorSolid(x_left, x_right, by)) {
-            e->y = static_cast<float>((by & ~15) - e->height);
-            e->vy = 0.0f;
-            e->on_ground = true;
-          } else {
-            e->y = next_y;
+        if (bh & kBehavior_WalkPatrol) {
+          e->flip_x = (e->vx < 0.0f);
+        }
+
+        // Horizontal movement + real Map16 wall collision (fallback)
+        float next_x = e->x + e->vx;
+        if (bh & kBehavior_SolidTerrain) {
+          int32 y_top = static_cast<int32>(e->y) + 2;
+          int32 y_bot = static_cast<int32>(e->y + e->height) - 3;
+          if (e->vx > 0.0f) {
+            int32 rx = static_cast<int32>(next_x + e->width);
+            if (LevelCollision::IsSolidAt(rx, y_top) ||
+                LevelCollision::IsSolidAt(rx, y_bot)) {
+              e->x = static_cast<float>((rx & ~15) - e->width);
+              e->hit_wall = true;
+              e->vx = (bh & kBehavior_TurnOnWall) ? -e->vx : 0.0f;
+            } else {
+              e->x = next_x;
+            }
+          } else if (e->vx < 0.0f) {
+            int32 lx = static_cast<int32>(next_x);
+            if (LevelCollision::IsSolidAt(lx, y_top) ||
+                LevelCollision::IsSolidAt(lx, y_bot)) {
+              e->x = static_cast<float>((lx & ~15) + 16);
+              e->hit_wall = true;
+              e->vx = (bh & kBehavior_TurnOnWall) ? -e->vx : 0.0f;
+            } else {
+              e->x = next_x;
+            }
           }
         } else {
-          int32 ty = static_cast<int32>(next_y);
-          if (LevelCollision::IsFloorSolid(x_left, x_right, ty)) {
-            e->y = static_cast<float>((ty & ~15) + 16);
-            e->vy = 0.0f;
-            e->hit_ceiling = true;
-          } else {
-            e->y = next_y;
-          }
+          e->x = next_x;
         }
 
-        // Turn on ledge when walking on solid ground (Red Koopa style)
-        if ((bh & kBehavior_TurnOnLedge) && e->on_ground && e->vx != 0.0f) {
-          int32 probe_x = (e->vx > 0.0f)
-                              ? static_cast<int32>(e->x + e->width + 1.0f)
-                              : static_cast<int32>(e->x - 1.0f);
-          int32 probe_y = static_cast<int32>(e->y + e->height + 2.0f);
-          if (!LevelCollision::IsSolidAt(probe_x, probe_y)) {
-            e->vx = -e->vx;
+        // Vertical movement + real Map16 floor / ceiling collision (fallback)
+        float next_y = e->y + e->vy;
+        e->on_ground = false;
+        if (bh & kBehavior_SolidTerrain) {
+          int32 x_left = static_cast<int32>(e->x) + 2;
+          int32 x_right = static_cast<int32>(e->x + e->width) - 3;
+          if (e->vy >= 0.0f) {
+            int32 by = static_cast<int32>(next_y + e->height);
+            if (LevelCollision::IsFloorSolid(x_left, x_right, by)) {
+              e->y = static_cast<float>((by & ~15) - e->height);
+              e->vy = 0.0f;
+              e->on_ground = true;
+            } else {
+              e->y = next_y;
+            }
+          } else {
+            int32 ty = static_cast<int32>(next_y);
+            if (LevelCollision::IsFloorSolid(x_left, x_right, ty)) {
+              e->y = static_cast<float>((ty & ~15) + 16);
+              e->vy = 0.0f;
+              e->hit_ceiling = true;
+            } else {
+              e->y = next_y;
+            }
           }
+
+          if ((bh & kBehavior_TurnOnLedge) && e->on_ground && e->vx != 0.0f) {
+            int32 probe_x = (e->vx > 0.0f)
+                                ? static_cast<int32>(e->x + e->width + 1.0f)
+                                : static_cast<int32>(e->x - 1.0f);
+            int32 probe_y = static_cast<int32>(e->y + e->height + 2.0f);
+            if (!LevelCollision::IsSolidAt(probe_x, probe_y)) {
+              e->vx = -e->vx;
+            }
+          }
+        } else {
+          e->y = next_y;
         }
-      } else {
-        e->y = next_y;
       }
     }
 
@@ -283,7 +438,8 @@ void EntityManager::UpdateDynamic() {
     // (same space as dynamic entity hitboxes), no camera conversion needed.
     if (!e->pending_destroy) {
       for (size_t sk = 0; sk < SpritePool::Count(); ++sk) {
-        if (g_sprite_slots[sk].current_status == 0)
+        uint8 st = g_sprite_slots[sk].current_status;
+        if (st == 0 || st == SpritePool::kStatusCustomEntity)
           continue;
         if (e->slot >= 0 && e->slot == static_cast<int32>(sk))
           continue; // same slot, skip
@@ -300,16 +456,15 @@ void EntityManager::UpdateDynamic() {
     }
 
     // Collision against other dynamic entities (custom <-> custom).
-    // Lets two custom entities interact (e.g. a shell hitting another enemy).
+    // Loop j = i + 1 so each pair fires exactly once per frame without shadowing i.
     if (!e->pending_destroy) {
-      for (size_t i = 0; i < g_dynamic_entities.size(); ++i) {
-        Entity *other = g_dynamic_entities[i];
-        if (!other || other == e || other->pending_destroy)
+      for (size_t j = i + 1; j < g_dynamic_entities.size(); ++j) {
+        Entity *other = g_dynamic_entities[j];
+        if (!other || other->pending_destroy)
           continue;
         Hitbox ohb = other->GetHitbox();
         if (ehb.Intersects(ohb)) {
           e->OnEntityCollide(other->dynamic_id, other->sprite_id, true);
-          // Also notify the other entity so it can react too
           other->OnEntityCollide(e->dynamic_id, e->sprite_id, true);
           if (e->pending_destroy)
             break;
@@ -327,9 +482,13 @@ void EntityManager::UpdateDynamic() {
     Entity *e = g_dynamic_entities[i];
     if (!e || e->pending_destroy) {
       if (e) {
+        int32 old_slot = e->slot;
         uint8 id = e->sprite_id;
         e->OnClear();
-        EventSystem::EmitSpriteClear(0xFF, id);
+        EventSystem::EmitSpriteClear(old_slot, id);
+        DetachCustomEntitySlot(e);
+        // Limpiar componentes de esta instancia al destruirla.
+        g_entity_components.erase(e->dynamic_id);
         delete e;
       }
       g_dynamic_entities.erase(g_dynamic_entities.begin() +
@@ -353,9 +512,13 @@ void EntityManager::ClearDynamic() {
   for (Entity *e : g_dynamic_entities) {
     if (!e)
       continue;
+    int32 old_slot = e->slot;
     uint8 id = e->sprite_id;
     e->OnClear();
-    EventSystem::EmitSpriteClear(0xFF, id);
+    EventSystem::EmitSpriteClear(old_slot, id);
+    DetachCustomEntitySlot(e);
+    // Limpiar componentes de esta instancia al destruirla.
+    g_entity_components.erase(e->dynamic_id);
     delete e;
   }
   g_dynamic_entities.clear();
@@ -386,7 +549,8 @@ size_t EntityManager::DynamicCount() { return g_dynamic_entities.size(); }
 size_t EntityManager::LegacyActiveCount() {
   size_t count = 0;
   for (size_t k = 0; k < SpritePool::Count(); ++k) {
-    if (g_sprite_slots[k].current_status != 0)
+    uint8 st = g_sprite_slots[k].current_status;
+    if (st != 0 && st != SpritePool::kStatusCustomEntity)
       ++count;
   }
   return count;
@@ -534,6 +698,10 @@ uint32 EntityManager::GetEffectiveBehaviors(const Entity *e) {
   if (!e)
     return 0;
   uint32 bh = e->behaviors;
+
+  // Sumar flags de componentes añadidos a esta instancia específica.
+  bh |= GetComponentBehaviorFlags(e->dynamic_id);
+
   auto it = g_type_behavior_overrides.find(e->type_name);
   if (it != g_type_behavior_overrides.end()) {
     bh = (bh | it->second.force_on) & ~it->second.force_off;
@@ -541,4 +709,105 @@ uint32 EntityManager::GetEffectiveBehaviors(const Entity *e) {
   bh = (bh | g_global_behavior_override.force_on) &
        ~g_global_behavior_override.force_off;
   return bh;
+}
+
+void EntityManager::RegisterComponent(const std::string& name,
+                                      const ComponentDef& def) {
+  g_components[name] = def;
+}
+
+const EntityManager::ComponentDef* EntityManager::GetComponentDef(
+    const std::string& name) {
+  auto it = g_components.find(name);
+  if (it == g_components.end())
+    return nullptr;
+  return &it->second;
+}
+
+void EntityManager::AddComponent(int32 dynamic_id, const std::string& name) {
+  auto it = g_components.find(name);
+  if (it == g_components.end())
+    return; // Componente no registrado
+  auto& comps = g_entity_components[dynamic_id];
+  for (const auto& c : comps) {
+    if (c == name)
+      return; // Ya tiene este componente
+  }
+  comps.push_back(name);
+}
+
+void EntityManager::RemoveComponent(int32 dynamic_id, const std::string& name) {
+  auto it = g_entity_components.find(dynamic_id);
+  if (it == g_entity_components.end())
+    return;
+  auto& comps = it->second;
+  comps.erase(std::remove(comps.begin(), comps.end(), name), comps.end());
+  if (comps.empty())
+    g_entity_components.erase(it);
+}
+
+bool EntityManager::HasComponent(int32 dynamic_id,
+                                 const std::string& name) {
+  auto it = g_entity_components.find(dynamic_id);
+  if (it == g_entity_components.end())
+    return false;
+  for (const auto& c : it->second) {
+    if (c == name)
+      return true;
+  }
+  return false;
+}
+
+std::vector<std::string> EntityManager::GetComponents(int32 dynamic_id) {
+  auto it = g_entity_components.find(dynamic_id);
+  if (it == g_entity_components.end())
+    return {};
+  return it->second;
+}
+
+std::vector<std::string> EntityManager::ListComponents() {
+  std::vector<std::string> names;
+  for (const auto& kv : g_components)
+    names.push_back(kv.first);
+  return names;
+}
+
+uint32 EntityManager::GetComponentBehaviorFlags(int32 dynamic_id) {
+  auto it = g_entity_components.find(dynamic_id);
+  if (it == g_entity_components.end())
+    return 0;
+  uint32 flags = 0;
+  for (const auto& name : it->second) {
+    auto cit = g_components.find(name);
+    if (cit != g_components.end())
+      flags |= cit->second.behavior_flags;
+  }
+  return flags;
+}
+
+void EntityManager::ClearEntityComponents() {
+  g_entity_components.clear();
+}
+
+void EntityManager::ClearAllComponents(lua_State* L) {
+  if (L) {
+    for (auto& kv : g_components) {
+      auto& def = kv.second;
+      auto unref = [L](int& r) {
+        if (r != -2) {
+          luaL_unref(L, LUA_REGISTRYINDEX, r);
+          r = -2;
+        }
+      };
+      unref(def.on_update_ref);
+      unref(def.on_stomp_ref);
+      unref(def.on_shell_hit_ref);
+      unref(def.on_fireball_hit_ref);
+      unref(def.on_player_collide_ref);
+      unref(def.on_entity_collide_ref);
+      unref(def.on_clear_ref);
+    }
+  }
+  g_components.clear();
+  g_entity_components.clear();
 }

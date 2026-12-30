@@ -37,6 +37,7 @@
 #include "pc_sprite_renderer.h"
 #include "lua_script_engine.h"
 #include "menu_engine.h"
+#include "entity_manager.h"
 
 typedef void TileGenFunc(GenTileArgs *gta);
 
@@ -6700,8 +6701,11 @@ void SpawnMountedYoshiOnLevelLoad() {  // 00fc7a
 
 void ClearOutNormalSpriteSlots() {  // 00fcec
   PcSpriteRenderer::ClearAll();
-  for (int i = SpritePool::LastIndex(); i >= 0; --i)
-    Sprite((uint8)i).current_status() = 0;
+  for (int32 i = SpritePool::LastIndex(); i >= 0; --i) {
+    if (Sprite(i).current_status() != SpritePool::kStatusCustomEntity)
+      Sprite(i).current_status() = 0;
+  }
+  EntityManager::ClearDynamic();
 }
 
 void Spr029_KoopaKids_Init_SetPosition(int32 k) {  // 00fcf5

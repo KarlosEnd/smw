@@ -128,6 +128,15 @@ public:
     RenderManager::SubmitSpriteOverlay(cmd);
   }
 
+  // Sincroniza Entity (float x/y/vx/vy) -> Sprite(slot) (int fijo + subpixel),
+  // para poder usar las funciones originales de SMW
+  // (HandleNormalSpriteGravity, HandleNormalSpriteLevelCollision, etc.).
+  void SyncToSlot();
+
+  // Sincroniza Sprite(slot) -> Entity (float x/y/vx/vy) después de usar
+  // las funciones originales de SMW.
+  void SyncFromSlot();
+
   // Called when a dynamic entity's hitbox overlaps the player's hitbox.
   virtual void OnPlayerCollide() {}
 

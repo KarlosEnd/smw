@@ -4,6 +4,8 @@
 #include "event_system.h"
 #include "sprite_registry.h"
 #include "funcs.h"
+#include <algorithm>
+#include <cmath>
 
 // Dynamic AOS sprite backing store decoupled from g_ram[12] (truly unlimited int32 slots).
 std::vector<SpriteSlot> g_sprite_slots;
@@ -67,8 +69,10 @@ int32 SpritePool::AllocateSlot(bool prefer_extended) {
 void InitActiveEntities() {
     SpritePool::Initialize();
     for (size_t i = 0; i < active_entities.size(); ++i) {
-        if (active_entities[i] && active_entities[i] != legacy_entities[i].get())
+        if (active_entities[i] && active_entities[i] != legacy_entities[i].get() &&
+            !active_entities[i]->is_dynamic) {
             delete active_entities[i];
+        }
         active_entities[i] = legacy_entities[i].get();
     }
     EntityManager::Initialize();
@@ -81,6 +85,11 @@ void ResetEntitySlot(int32 slot) {
         SpritePool::EnsureSize(static_cast<size_t>(slot) + 1);
     EntityManager::ClearSlotHooks(slot);
     if (active_entities[slot]) {
+        // Dynamic entities are owned by EntityManager; detach without deleting.
+        if (active_entities[slot]->is_dynamic) {
+            active_entities[slot] = legacy_entities[slot].get();
+            return;
+        }
         uint8 old_id = active_entities[slot]->sprite_id;
         active_entities[slot]->OnClear();
         if (active_entities[slot] != legacy_entities[slot].get()) {
@@ -195,4 +204,45 @@ Entity* CreateEntityForSpriteId(uint8 sprite_id, int32 slot) {
     default:
         return CreateLegacyTableEntity(sprite_id, slot);
     }
+}
+
+void Entity::SyncToSlot() {
+    if (slot < 0)
+        return;
+    Sprite s(slot);
+    // Align entity's bottom (y + height) with SMW's clipping-0 floor probe
+    // (ypos + 16) without negative offset underflow near y = 0.
+    const float foot_offset = (height > 16.0f) ? (height - 16.0f) : 0.0f;
+    const float sx = x;
+    const float sy = y + foot_offset;
+
+    const float fx_floor = std::floor(sx);
+    const float fy_floor = std::floor(sy);
+    int32 x_int = static_cast<int32>(fx_floor);
+    int32 y_int = static_cast<int32>(fy_floor);
+    long x_sub = std::lround((sx - fx_floor) * 256.0f);
+    long y_sub = std::lround((sy - fy_floor) * 256.0f);
+    if (x_sub >= 256) { ++x_int; x_sub -= 256; }
+    if (y_sub >= 256) { ++y_int; y_sub -= 256; }
+
+    s.set_xpos(static_cast<uint16>(x_int));
+    s.set_ypos(static_cast<uint16>(y_int));
+    s.sub_xpos() = static_cast<uint8>(std::clamp(x_sub, 0L, 255L));
+    s.sub_ypos() = static_cast<uint8>(std::clamp(y_sub, 0L, 255L));
+
+    long vx_fixed = std::clamp(std::lround(vx * 16.0f), -128L, 127L);
+    long vy_fixed = std::clamp(std::lround(vy * 16.0f), -128L, 127L);
+    s.xspeed() = static_cast<uint8>(static_cast<int8>(vx_fixed));
+    s.yspeed() = static_cast<uint8>(static_cast<int8>(vy_fixed));
+}
+
+void Entity::SyncFromSlot() {
+    if (slot < 0)
+        return;
+    Sprite s(slot);
+    const float foot_offset = (height > 16.0f) ? (height - 16.0f) : 0.0f;
+    x = static_cast<float>(static_cast<int16>(s.xpos())) + static_cast<float>(s.sub_xpos()) / 256.0f;
+    y = static_cast<float>(static_cast<int16>(s.ypos())) + static_cast<float>(s.sub_ypos()) / 256.0f - foot_offset;
+    vx = static_cast<float>(static_cast<int8>(s.xspeed())) / 16.0f;
+    vy = static_cast<float>(static_cast<int8>(s.yspeed())) / 16.0f;
 }
