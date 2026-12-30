@@ -269,6 +269,10 @@ void EntityManager::UpdateDynamic() {
     if (!e || e->pending_destroy)
       continue;
 
+    if (e->kick_grace > 0) {
+      e->kick_grace--;
+    }
+
     const bool has_unified_slot =
         (e->slot >= 0 && static_cast<size_t>(e->slot) < SpritePool::Count() &&
          g_sprite_slots[e->slot].current_status ==
@@ -390,19 +394,15 @@ void EntityManager::UpdateDynamic() {
         e->OnStomp();
       }
       // Side/bottom contact -> player takes damage.
-      // Stunned and carried entities never hurt the player (vanilla behavior).
+      // Only kicked entities moving horizontally outside grace hurt the player.
       else if ((bh & kBehavior_HurtsPlayer) && timers.player_hurt() == 0 &&
-               !e->is_stunned && !e->is_carried) {
+               e->is_kicked && e->kick_grace <= 0 &&
+               std::fabs(e->vx) >= 1.5f) {
         player.Hurt();
         e->OnPlayerCollide();
       } else {
-        // No reusable behavior matched; still notify the entity
-        e->OnPlayerCollide();
-      }
-      // Kicked entities hurt the player on contact (handled by Lua state).
-      if (e->is_kicked && (bh & kBehavior_HurtsPlayer) &&
-          timers.player_hurt() == 0) {
-        player.Hurt();
+        // No reusable behavior matched; still notify the entity so Lua can
+        // handle pickup/throw for normal, stunned, or carried entities.
         e->OnPlayerCollide();
       }
     }

@@ -1761,6 +1761,7 @@ void ApplyAnimationFrame(Entity* e) {
         else if (std::strcmp(key, "is_carried") == 0) e->is_carried = lua_toboolean(L, 3) != 0;
         else if (std::strcmp(key, "is_kicked") == 0) e->is_kicked = lua_toboolean(L, 3) != 0;
         else if (std::strcmp(key, "is_stunned") == 0) e->is_stunned = lua_toboolean(L, 3) != 0;
+		else if (std::strcmp(key, "kick_grace") == 0) e->kick_grace = static_cast<int32>(luaL_checkinteger(L, 3));
         if (sync_slot && e->slot >= 0) {
             e->SyncToSlot();
         }
