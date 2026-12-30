@@ -12,6 +12,7 @@
 #include "sprite.h"
 #include "timers.h"
 #include "variables.h"
+#include <cmath>
 #include <unordered_map>
 
 extern "C" {
@@ -164,43 +165,64 @@ void EntityManager::UpdateCustomSlot(int32 slot) {
 
   const uint32 bh = GetEffectiveBehaviors(e);
 
-  // Carryable states: reuse the exact original SMW carried (0x0B) and
-  // kicked (0x0A) routines for position/physics. We sync entity<->slot
-  // around them so the Lua/PNG overlay drawing in UpdateDynamic() sees
-  // the same position/velocity as the vanilla sprite.
+  // Carryable states: reuse original SMW calculation routines for
+  // position/physics, but NEVER change Sprite(slot).current_status() away
+  // from 0x07. If we did, ProcessNormalSprites_HandleSprite would stop
+  // calling UpdateCustomSlot() for this slot (it would enter case 0x0A/0x0B
+  // instead), desyncing the Lua entity from the vanilla sprite slot.
+  //
+  // SprStatus0B_Carried_01A0B1() only positions the sprite next to the
+  // player — it does not change status, draw, or spawn anything.
   if ((bh & kBehavior_Carryable) && e->is_carried) {
-    Sprite s(slot);
-    s.current_status() = 0x0B; // SMW carried status
     e->SyncToSlot();
-    SprStatus0B_Carried(slot); // Original SMW carried logic (position, throw, release)
+    SprStatus0B_Carried_01A0B1(slot); // Original SMW: position next to player
     e->SyncFromSlot();
 
-    // After SprStatus0B_Carried, inspect resulting status:
-    uint8 new_status = s.current_status();
-    if (new_status == 0x0A) {
-      // Player threw the entity -> kicked state next frame.
+    // Detect grab-button release -> throw into kicked state.
+    if ((io.controller_hold1() & 0x40) == 0) {
       e->is_carried = false;
       e->is_kicked = true;
       player.carrying_something_flag1() = 0;
       player.carrying_something_flag2() = 0;
-    } else if (new_status != 0x0B) {
-      // Released, stunned, or otherwise no longer carried.
-      e->is_carried = false;
-      player.carrying_something_flag1() = 0;
-      player.carrying_something_flag2() = 0;
+      // Throw speed in facing direction, scaled by player run speed.
+      const float throw_speed =
+          2.0f + std::abs(static_cast<float>(static_cast<int8>(player.xspeed()))) / 16.0f;
+      e->vx = (player.facing_direction() == 0) ? throw_speed : -throw_speed;
+      e->vy = -1.0f;
+      e->use_gravity = true;
     }
     return;
   }
 
   if ((bh & kBehavior_Carryable) && e->is_kicked) {
-    Sprite s(slot);
-    s.current_status() = 0x0A; // SMW kicked status
-    e->SyncToSlot();
-    SprStatus0A_Kicked(slot); // Original SMW kicked logic (flight, bounce, stop)
-    e->SyncFromSlot();
+    // Kicked flight: reuse original SMW gravity + level collision, but keep
+    // current_status == 0x07 so UpdateCustomSlot keeps being called every
+    // frame. Stop kicked when nearly stopped on ground.
+    if (e->use_physics) {
+      e->SyncToSlot();
+      Sprite s(slot);
+      s.no_level_collision_flag() = (bh & kBehavior_SolidTerrain) ? 0 : 1;
+      s.property_bits1656() = 0;
 
-    if (s.current_status() != 0x0A) {
+      if (e->use_gravity || (bh & kBehavior_Gravity)) {
+        HandleNormalSpriteGravity(slot);
+      } else {
+        UpdateNormalSpritePosition_Y(slot);
+        UpdateNormalSpritePosition_X(slot);
+        if (bh & kBehavior_SolidTerrain) {
+          HandleNormalSpriteLevelCollision(slot);
+        }
+      }
+
+      e->on_ground = (CheckNormalSpriteLevelColl_Floor(slot) != 0);
+      e->hit_wall = (CheckNormalSpriteLevelColl_Wall(slot) != 0);
+      e->SyncFromSlot();
+    }
+
+    // End kicked state when nearly stopped on ground.
+    if (e->on_ground && std::abs(e->vx) < 0.25f) {
       e->is_kicked = false;
+      e->use_gravity = false;
     }
     return;
   }
