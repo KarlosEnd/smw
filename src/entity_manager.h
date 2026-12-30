@@ -195,6 +195,11 @@ public:
     // Obtiene velocidad de kick de la tabla vanilla (índice 0-3).
     static int8 GetKickSpeed(int32 index);
 
+    // Lanza un caparazón carregado usando la lógica original de SMW
+    // (SprStatus0B_Carried_019F9B). Lua solo decide cuándo (dynamic_id) y
+    // hacia dónde (upward); la física (velocidad y gracia) es 100% vanilla.
+    static void ThrowShell(int32 dynamic_id, bool upward);
+
     // Estado del player para lógica de estados en Lua.
     static bool IsPlayerCarrying();
     static uint8 GetPlayerCarryingFlag1();
@@ -208,4 +213,14 @@ public:
     static bool IsPlayerOnYoshi();
     static void PlayerHurt();
     static void PlayerStompBounce();    // player.yspeed = -0x3C
+
+    // Rutinas originales de SMW (bank 01) expuestas a Lua.
+    static void StunSprite(int32 slot);           // SprStatus09_Stunned
+    static void KickSprite(int32 slot);           // SprStatus0A_Kicked
+    static void CarrySprite(int32 slot);          // SprStatus0B_Carried
+    static void GivePlayerStarPower();            // GivePlayerStarPower
+    static void SpawnPlayerFireball();            // SpawnPlayerFireball
+    static void SpawnScoreSpriteAtPlayerPosition(uint8 type);  // SpawnScoreSpriteAtPlayerPosition
+    static void SpawnSparkles(int32 slot);        // SpawnSparklesSpriteEntry
+    static void SpawnNormalSpriteTurnAroundSmoke(int32 slot); // SpawnNormalSpriteTurnAroundSmoke
 };

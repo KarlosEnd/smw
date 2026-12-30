@@ -1,0 +1,8 @@
+{
+  "id": "prefab_demo",
+  "name": "Prefab & Component Demo",
+  "version": "1.0.0",
+  "author": "SMW Modding",
+  "priority": 40,
+  "script": "main.lua"
+}

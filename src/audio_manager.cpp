@@ -42,3 +42,23 @@ void AudioManager::PlayMusic(uint8 id) {
 void AudioManager::StopMusic() {
     PlayMusic(0x80);
 }
+
+void AudioManager::SetSfxVolume(uint8 channel, uint8 volume) {
+    if (g_audio_backend)
+        g_audio_backend->SetSfxVolume(channel, volume);
+}
+
+void AudioManager::SetMusicVolume(uint8 volume) {
+    if (g_audio_backend)
+        g_audio_backend->SetMusicVolume(volume);
+}
+
+void AudioManager::PauseMusic() {
+    if (g_audio_backend)
+        g_audio_backend->PauseMusic();
+}
+
+void AudioManager::ResumeMusic() {
+    if (g_audio_backend)
+        g_audio_backend->ResumeMusic();
+}

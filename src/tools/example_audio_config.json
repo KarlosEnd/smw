@@ -1,0 +1,36 @@
+{
+  "module": "smw.audio",
+  "table_var": "kAudioFuncs",
+  "prefix": "Audio",
+  "functions": [
+    {
+      "lua_name": "set_sfx_volume",
+      "c_func": "AudioManager::SetSfxVolume",
+      "params": [
+        { "name": "channel", "type": "uint8" },
+        { "name": "volume",  "type": "uint8" }
+      ],
+      "ret": "void"
+    },
+    {
+      "lua_name": "set_music_volume",
+      "c_func": "AudioManager::SetMusicVolume",
+      "params": [
+        { "name": "volume", "type": "uint8" }
+      ],
+      "ret": "void"
+    },
+    {
+      "lua_name": "pause_music",
+      "c_func": "AudioManager::PauseMusic",
+      "params": [],
+      "ret": "void"
+    },
+    {
+      "lua_name": "resume_music",
+      "c_func": "AudioManager::ResumeMusic",
+      "params": [],
+      "ret": "void"
+    }
+  ]
+}

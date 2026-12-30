@@ -4,6 +4,8 @@ cd /d "c:\smw\smw pc port\smw"
 
 set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
 set "EXE_PATH=C:\smw\smw pc port\smw\build\bin-x64-Release\smw.exe"
+set "MODS_SRC=C:\smw\smw pc port\smw\mods"
+set "MODS_DST=C:\smw\smw pc port\smw\build\bin-x64-Release\mods"
 set "VC_LOADED=0"
 
 :build_loop
@@ -20,8 +22,9 @@ if "%VC_LOADED%"=="0" (
 
 echo Compilando smw.sln (Release x64)...
 MSBuild.exe smw.sln /p:Configuration=Release /p:Platform=x64 /v:q /nologo > build_output.log 2>&1
+set "BUILD_RC=!ERRORLEVEL!"
 
-if %ERRORLEVEL% neq 0 (
+if !BUILD_RC! neq 0 (
     echo.
     echo ==========================================
     echo  ERROR DE COMPILACION
@@ -40,6 +43,18 @@ if %ERRORLEVEL% neq 0 (
 ) else (
     echo.
     echo Compilado OK.
+    if exist "%MODS_SRC%" (
+        echo Copiando mods a "%MODS_DST%"...
+        robocopy "%MODS_SRC%" "%MODS_DST%" /E /NFL /NDL /NJH /NJS >nul
+        set "COPY_RC=!ERRORLEVEL!"
+        if !COPY_RC! leq 7 (
+            echo Carpeta mods copiada OK.
+        ) else (
+            echo AVISO: Error al copiar mods ^(codigo !COPY_RC!^).
+        )
+    ) else (
+        echo AVISO: No se encontro la carpeta "%MODS_SRC%".
+    )
 )
 
 :menu

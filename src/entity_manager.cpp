@@ -124,6 +124,7 @@ Entity *EntityManager::SpawnDynamic(Entity *entity) {
     entity->SyncToSlot();
   }
   EventSystem::EmitSpriteInit(entity->slot, entity->sprite_id);
+  EventSystem::EmitSpriteSpawned(entity->slot, entity->sprite_id);
   return entity;
 }
 
@@ -504,6 +505,7 @@ void EntityManager::UpdateDynamic() {
         uint8 id = e->sprite_id;
         e->OnClear();
         EventSystem::EmitSpriteClear(old_slot, id);
+        EventSystem::EmitSpriteDestroyed(old_slot, id);
         DetachCustomEntitySlot(e);
         // Limpiar componentes de esta instancia al destruirla.
         g_entity_components.erase(e->dynamic_id);
@@ -894,6 +896,45 @@ int8 EntityManager::GetKickSpeed(int32 index) {
   return static_cast<int8>(kSprStatus0B_Carried_ShellXSpeed[index]);
 }
 
+// Mitad con signo preservado (desplazamiento aritmético >> 1), como en el
+// lanzamiento de caparazón vanilla de SMW.
+static int8 HalfSign(int8 v) {
+  return static_cast<int8>(static_cast<int16>(v) >> 1);
+}
+
+void EntityManager::ThrowShell(int32 dynamic_id, bool upward) {
+  Entity* e = FindById(dynamic_id);
+  if (!e || e->slot < 0)
+    return;
+
+  e->SyncToSlot();
+  Sprite s(e->slot);
+
+  int8 pxs = static_cast<int8>(player.xspeed());
+  int8 facing = static_cast<int8>(player.facing_direction());
+  bool on_yoshi = player.riding_yoshi_flag() != 0;
+  uint8 dir = static_cast<uint8>(facing + (on_yoshi ? 2 : 0)) & 3u;
+
+  if (upward) {
+    // yspeed = -112 subpixels = -7 px/frame
+    s.yspeed() = static_cast<uint8>(static_cast<int8>(-112));
+    // xspeed = mitad con signo de la velocidad del player (puede ser 0)
+    s.xspeed() = HalfSign(pxs);
+  } else {
+    int8 kick = static_cast<int8>(kSprStatus0B_Carried_ShellXSpeed[dir]);
+    s.xspeed() = static_cast<uint8>(kick);
+    // Si el player va en el mismo sentido, suma la mitad de su velocidad.
+    if (((kick ^ pxs) & 0x80) == 0) {
+      s.xspeed() = static_cast<uint8>(static_cast<int8>(kick) + HalfSign(pxs));
+    }
+    s.yspeed() = 0;
+  }
+
+  e->kick_grace = 16;            // tabla 154C: gracia tras lanzar
+  SetPlayerCarrying(0, 0);
+  e->SyncFromSlot();
+}
+
 bool EntityManager::IsPlayerCarrying() {
   return player.carrying_something_flag1() != 0 ||
          player.carrying_something_flag2() != 0;
@@ -942,4 +983,36 @@ void EntityManager::PlayerHurt() {
 
 void EntityManager::PlayerStompBounce() {
   player.yspeed() = static_cast<uint8>(static_cast<int8>(-0x3C));
+}
+
+void EntityManager::StunSprite(int32 slot) {
+  SprStatus09_Stunned(slot);
+}
+
+void EntityManager::KickSprite(int32 slot) {
+  SprStatus0A_Kicked(slot);
+}
+
+void EntityManager::CarrySprite(int32 slot) {
+  SprStatus0B_Carried(slot);
+}
+
+void EntityManager::GivePlayerStarPower() {
+  ::GivePlayerStarPower();
+}
+
+void EntityManager::SpawnPlayerFireball() {
+  ::SpawnPlayerFireball();
+}
+
+void EntityManager::SpawnScoreSpriteAtPlayerPosition(uint8 type) {
+  ::SpawnScoreSpriteAtPlayerPosition(type);
+}
+
+void EntityManager::SpawnSparkles(int32 slot) {
+  SpawnSparklesSpriteEntry(slot);
+}
+
+void EntityManager::SpawnNormalSpriteTurnAroundSmoke(int32 slot) {
+  ::SpawnNormalSpriteTurnAroundSmoke(slot);
 }

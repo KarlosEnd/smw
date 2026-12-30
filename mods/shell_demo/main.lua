@@ -1,8 +1,40 @@
+-- ============================================================================
 -- Mod de demostración: Caparazón con comportamiento vanilla de SMW
 -- Máquina de estados en Lua, sincronizada con kick_grace en C++.
+-- ============================================================================
 
 local tex_idle = "shell_idle"
-smw.gfx.load_png(tex_idle, "gfx/shell_tex.png")
+local tex_loaded = false
+
+-- Intentar cargar la textura con varias rutas posibles.
+for _, cand in ipairs({ "gfx/shell_tex.png", "shell_tex.png", "./gfx/shell_tex.png" }) do
+    if smw.gfx.load_png(tex_idle, cand) then
+        tex_loaded = true
+        smw.log("[shell_demo] Textura cargada: " .. tex_idle .. " (desde '" .. cand .. "')")
+        break
+    end
+end
+
+-- Si no se pudo cargar como shell_idle, intentar como shell_tex (el auto-scan del
+-- directorio gfx/ del mod usa el stem del archivo como ID).
+if not tex_loaded then
+    if smw.gfx.load_png("shell_tex", "gfx/shell_tex.png") then
+        tex_idle = "shell_tex"
+        tex_loaded = true
+        smw.log("[shell_demo] Textura cargada como 'shell_tex' (fallback)")
+    end
+end
+
+-- Verificar si el auto-scan ya cargó la textura bajo otro nombre.
+if not tex_loaded and smw.gfx.has_texture("shell_tex") then
+    tex_idle = "shell_tex"
+    tex_loaded = true
+    smw.log("[shell_demo] Usando textura 'shell_tex' (auto-scan del directorio gfx/)")
+end
+
+if not tex_loaded then
+    smw.log("[shell_demo] ADVERTENCIA: No se pudo cargar ninguna textura para el caparazón — la entidad no tendrá sprite visible")
+end
 
 local KICK_GRACE_FRAMES = 18
 local REBOUND_GRACE_FRAMES = 32
@@ -23,14 +55,6 @@ local function is_moving_horizontally(ent)
     return math.abs(ent.vx or 0) >= 0.25
 end
 
-local function get_kick_dir_index(p)
-    local idx = p.facing or 0
-    if p.riding_yoshi then
-        idx = idx + 2
-    end
-    return idx & 3
-end
-
 local function clear_carry_state(id)
     smw.entities.set(id, "is_carried", false)
     smw.physics.set_carry_flags(0, 0)
@@ -45,13 +69,6 @@ local function set_lethal_damage(id, enabled)
 end
 
 local function launch_shell_horizontal(id, p)
-    local kick_dir = get_kick_dir_index(p)
-    local kick_speed = smw.physics.get_kick_speed(kick_dir)
-    local vx = kick_speed / 16.0
-    if math.abs(vx) < LETHAL_VX_THRESHOLD then
-        vx = (vx < 0) and -3.0 or 3.0
-    end
-
     launched_up[id] = false
     stun_timers[id] = nil
 
@@ -59,12 +76,10 @@ local function launch_shell_horizontal(id, p)
     smw.entities.set(id, "is_carried", false)
     smw.entities.set(id, "is_kicked", true)
     smw.entities.set(id, "use_physics", true)
-    smw.entities.set(id, "kick_grace", KICK_GRACE_FRAMES)
     set_lethal_damage(id, false)
     smw.physics.set_carry_flags(0, 0)
 
-    smw.entities.set(id, "vx", vx)
-    smw.entities.set(id, "vy", 0)
+    smw.physics.throw_shell(id, false)
     smw.audio.play_sfx("kick")
 end
 
@@ -76,12 +91,10 @@ local function launch_shell_up(id)
     smw.entities.set(id, "is_carried", false)
     smw.entities.set(id, "is_kicked", true)
     smw.entities.set(id, "use_physics", true)
-    smw.entities.set(id, "kick_grace", KICK_GRACE_FRAMES)
     set_lethal_damage(id, false)
     smw.physics.set_carry_flags(0, 0)
 
-    smw.entities.set(id, "vx", 0)
-    smw.entities.set(id, "vy", -7.0)
+    smw.physics.throw_shell(id, true)
     smw.audio.play_sfx("kick")
 end
 
@@ -110,6 +123,7 @@ local function stop_shell_stunned(id)
     stun_timers[id] = STUN_TIMER_FRAMES
 end
 
+-- Componente principal del caparazón: estado, física y colisiones.
 smw.component.register("shell", {
     behaviors = {
         "gravity",
@@ -120,6 +134,9 @@ smw.component.register("shell", {
         "walk_patrol",
         "turn_on_wall",
         "turn_on_ledge",
+        -- Comportamientos que faltaban:
+        "fireball_killable",   -- bolas de fuego pueden destruir/aturdir el caparazón
+        "star_killable",       -- poder de estrella puede destruir el caparazón
     },
     on_stomp = function(id, ent)
         -- Si venía corriendo/kicked, caerle encima lo frena a stunned.
@@ -142,12 +159,31 @@ smw.component.register("shell", {
             launch_shell_horizontal(id, p)
         end
     end,
+    on_fireball_hit = function(id, ent)
+        -- Al ser golpeado por un fireball, dejar de patear y aturdirse.
+        launched_up[id] = false
+        stun_timers[id] = nil
+        smw.entities.set(id, "is_stunned", true)
+        smw.entities.set(id, "is_kicked", false)
+        smw.entities.set(id, "is_carried", false)
+        smw.entities.set(id, "kick_grace", KICK_GRACE_FRAMES)
+        smw.entities.set(id, "use_physics", false)
+        smw.entities.set(id, "vx", 0)
+        set_lethal_damage(id, false)
+        smw.physics.set_carry_flags(0, 0)
+        smw.audio.play_sfx("coin_alt")
+        stun_timers[id] = STUN_TIMER_FRAMES
+        return true -- suprimir destrucción: el caparazón se queda aturdido
+    end,
 })
 
+-- Componentes simples (solo flags de comportamiento).
 smw.component.register("stompable",      { behaviors = {"stompable"} })
 smw.component.register("hurts_player",   { behaviors = {"hurts_player"} })
 smw.component.register("shell_killable", { behaviors = {"shell_killable"} })
 smw.component.register("carryable",      { behaviors = {"carryable"} })
+smw.component.register("fireball_killable", { behaviors = {"fireball_killable"} })
+smw.component.register("star_killable",    { behaviors = {"star_killable"} })
 
 smw.animations.create_clip("shell_idle", {
     frames = {{ texture = tex_idle, duration = 0.0 }},
@@ -162,13 +198,15 @@ smw.entities.register("custom_shell", {
     layer = 115,
     use_physics = true,
     use_gravity = true,
-    behaviors = { "gravity", "solid_terrain" },
+    behaviors = { "gravity", "solid_terrain", "fireball_killable", "star_killable" },
 
     on_init = function(id, ent)
         smw.entities.add_component(id, "shell")
         smw.entities.add_component(id, "stompable")
         smw.entities.add_component(id, "shell_killable")
         smw.entities.add_component(id, "carryable")
+        smw.entities.add_component(id, "fireball_killable")
+        smw.entities.add_component(id, "star_killable")
         smw.animations.play(id, "shell_idle")
     end,
 

@@ -260,6 +260,23 @@ bool SdlAudioBackend::PlayMusic(uint8 id) {
     return true;
 }
 
+void SdlAudioBackend::SetSfxVolume(uint8 channel, uint8 volume) {
+    if (channel >= 1 && channel <= 3)
+        sfx_volume_[channel] = volume;
+}
+
+void SdlAudioBackend::SetMusicVolume(uint8 volume) {
+    music_volume_ = volume;
+}
+
+void SdlAudioBackend::PauseMusic() {
+    music_paused_ = true;
+}
+
+void SdlAudioBackend::ResumeMusic() {
+    music_paused_ = false;
+}
+
 void SdlAudioBackend::MixIntoBuffer(int16* buffer, int frames, int channels) {
     if (!buffer || frames <= 0 || channels <= 0)
         return;
@@ -269,10 +286,12 @@ void SdlAudioBackend::MixIntoBuffer(int16* buffer, int frames, int channels) {
     std::lock_guard<std::mutex> lock(mutex_);
     const size_t total_samples = static_cast<size_t>(frames) * static_cast<size_t>(channels);
 
-    auto mix_voice = [buffer, total_samples](ActiveVoice& v) {
+    auto mix_voice = [buffer, total_samples](ActiveVoice& v, uint8 volume) {
         if (!v.clip || v.clip->samples.empty())
             return false;
         const auto& s = v.clip->samples;
+        // Aplicar volumen (0..255) como factor 0.0..1.0
+        const int vol_factor = static_cast<int>(volume);
         for (size_t i = 0; i < total_samples; ++i) {
             if (v.pos >= s.size()) {
                 if (v.loop)
@@ -280,19 +299,21 @@ void SdlAudioBackend::MixIntoBuffer(int16* buffer, int frames, int channels) {
                 else
                     return false;
             }
-            int mixed = static_cast<int>(buffer[i]) + static_cast<int>(s[v.pos++]);
+            int sample = static_cast<int>(s[v.pos++]) * vol_factor / 255;
+            int mixed = static_cast<int>(buffer[i]) + sample;
             buffer[i] = static_cast<int16>(std::clamp(mixed, -32768, 32767));
         }
         return true;
     };
 
-    if (active_music_.clip) {
-        if (!mix_voice(active_music_))
+    if (active_music_.clip && !music_paused_) {
+        if (!mix_voice(active_music_, music_volume_))
             active_music_ = {};
     }
 
     for (size_t i = 0; i < active_sfx_.size(); ) {
-        if (!mix_voice(active_sfx_[i]))
+        // SFX usan volumen por defecto (255 = máximo) hasta que ActiveVoice lleve el canal.
+        if (!mix_voice(active_sfx_[i], 255))
             active_sfx_.erase(active_sfx_.begin() + static_cast<std::ptrdiff_t>(i));
         else
             ++i;

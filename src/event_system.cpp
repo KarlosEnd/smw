@@ -11,6 +11,9 @@ namespace {
     std::vector<EventSystem::SpriteCallback> g_on_sprite_clear;
     std::vector<EventSystem::SpriteCallback> g_on_enemy_stomp;
     std::vector<EventSystem::SpriteCallback> g_on_item_collected;
+    std::vector<EventSystem::SpriteCallback> g_on_sprite_spawned;
+    std::vector<EventSystem::SpriteCallback> g_on_sprite_destroyed;
+    std::vector<EventSystem::VoidCallback> g_on_player_powerup_changed;
 }
 
 void EventSystem::SubscribeFrameUpdate(VoidCallback cb)             { g_on_frame_update.push_back(std::move(cb)); }
@@ -23,6 +26,9 @@ void EventSystem::SubscribeSpriteInit(SpriteCallback cb)            { g_on_sprit
 void EventSystem::SubscribeSpriteClear(SpriteCallback cb)           { g_on_sprite_clear.push_back(std::move(cb)); }
 void EventSystem::SubscribeEnemyStomp(SpriteCallback cb)            { g_on_enemy_stomp.push_back(std::move(cb)); }
 void EventSystem::SubscribeItemCollected(SpriteCallback cb)         { g_on_item_collected.push_back(std::move(cb)); }
+void EventSystem::SubscribeSpriteSpawned(SpriteCallback cb)           { g_on_sprite_spawned.push_back(std::move(cb)); }
+void EventSystem::SubscribeSpriteDestroyed(SpriteCallback cb)         { g_on_sprite_destroyed.push_back(std::move(cb)); }
+void EventSystem::SubscribePlayerPowerupChanged(VoidCallback cb)      { g_on_player_powerup_changed.push_back(std::move(cb)); }
 
 void EventSystem::ClearAll() {
     g_on_frame_update.clear();
@@ -35,6 +41,9 @@ void EventSystem::ClearAll() {
     g_on_sprite_clear.clear();
     g_on_enemy_stomp.clear();
     g_on_item_collected.clear();
+    g_on_sprite_spawned.clear();
+    g_on_sprite_destroyed.clear();
+    g_on_player_powerup_changed.clear();
 }
 
 void EventSystem::EmitFrameUpdate() {
@@ -85,4 +94,19 @@ void EventSystem::EmitEnemyStomp(int32 slot, uint8 sprite_id) {
 void EventSystem::EmitItemCollected(int32 slot, uint8 sprite_id) {
     if (g_on_item_collected.empty()) return;
     for (auto& cb : g_on_item_collected) cb(slot, sprite_id);
+}
+
+void EventSystem::EmitSpriteSpawned(int32 slot, uint8 sprite_id) {
+    if (g_on_sprite_spawned.empty()) return;
+    for (auto& cb : g_on_sprite_spawned) cb(slot, sprite_id);
+}
+
+void EventSystem::EmitSpriteDestroyed(int32 slot, uint8 sprite_id) {
+    if (g_on_sprite_destroyed.empty()) return;
+    for (auto& cb : g_on_sprite_destroyed) cb(slot, sprite_id);
+}
+
+void EventSystem::EmitPlayerPowerupChanged() {
+    if (g_on_player_powerup_changed.empty()) return;
+    for (auto& cb : g_on_player_powerup_changed) cb();
 }

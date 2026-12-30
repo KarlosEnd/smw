@@ -1,9 +1,7 @@
 {
   "enabled": [
+    "api_test",
     "mods_menu",
-    "vanilla_koopa_spawner",
-    "animation_demo",
-    "collision_demo",
     "shell_demo"
   ]
 }

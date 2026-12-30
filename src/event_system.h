@@ -26,6 +26,11 @@ struct EventSystem {
     static void SubscribeEnemyStomp(SpriteCallback cb);
     static void SubscribeItemCollected(SpriteCallback cb);
 
+    // Nuevos eventos para mods
+    static void SubscribeSpriteSpawned(SpriteCallback cb);
+    static void SubscribeSpriteDestroyed(SpriteCallback cb);
+    static void SubscribePlayerPowerupChanged(VoidCallback cb);
+
     static void ClearAll();
 
     static void EmitFrameUpdate();
@@ -38,4 +43,9 @@ struct EventSystem {
     static void EmitSpriteClear(int32 slot, uint8 sprite_id);
     static void EmitEnemyStomp(int32 slot, uint8 sprite_id);
     static void EmitItemCollected(int32 slot, uint8 sprite_id);
+
+    // Nuevos emits
+    static void EmitSpriteSpawned(int32 slot, uint8 sprite_id);
+    static void EmitSpriteDestroyed(int32 slot, uint8 sprite_id);
+    static void EmitPlayerPowerupChanged();
 };

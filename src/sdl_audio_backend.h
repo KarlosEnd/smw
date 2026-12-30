@@ -53,6 +53,12 @@ public:
     bool PlaySfx(uint8 channel, uint8 id) override;
     bool PlayMusic(uint8 id) override;
 
+    // Volume / playback control
+    void SetSfxVolume(uint8 channel, uint8 volume) override;
+    void SetMusicVolume(uint8 volume) override;
+    void PauseMusic() override;
+    void ResumeMusic() override;
+
     // Mix active custom WAV voices into the interleaved S16 output buffer.
     void MixIntoBuffer(int16* buffer, int frames, int channels);
 
@@ -73,4 +79,9 @@ private:
     std::vector<ActiveVoice> active_sfx_;
     ActiveVoice active_music_;
     std::mutex mutex_;
+
+    // Per-channel SFX volume (0..255, 255 = max) and master music volume.
+    uint8 sfx_volume_[4] = { 255, 255, 255, 255 }; // index 0 unused
+    uint8 music_volume_ = 255;
+    bool music_paused_ = false;
 };

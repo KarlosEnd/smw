@@ -12,6 +12,7 @@
 #include "level_collision.h"
 #include "mirror.h"
 #include "misc_state.h"
+#include "game_flags.h"
 #include "overworld.h"
 #include "player.h"
 #include "render_manager.h"
@@ -494,6 +495,29 @@ namespace {
 
     int Lua_AudioStopMusic(lua_State* /*L*/) {
         AudioManager::StopMusic();
+        return 0;
+    }
+
+    int Lua_AudioSetSfxVolume(lua_State* L) {
+        uint8 channel = static_cast<uint8>(luaL_checkinteger(L, 1));
+        uint8 volume = static_cast<uint8>(luaL_checkinteger(L, 2));
+        AudioManager::SetSfxVolume(channel, volume);
+        return 0;
+    }
+
+    int Lua_AudioSetMusicVolume(lua_State* L) {
+        uint8 volume = static_cast<uint8>(luaL_checkinteger(L, 1));
+        AudioManager::SetMusicVolume(volume);
+        return 0;
+    }
+
+    int Lua_AudioPauseMusic(lua_State* /*L*/) {
+        AudioManager::PauseMusic();
+        return 0;
+    }
+
+    int Lua_AudioResumeMusic(lua_State* /*L*/) {
+        AudioManager::ResumeMusic();
         return 0;
     }
 
@@ -1594,6 +1618,7 @@ void ApplyAnimationFrame(Entity* e) {
         else if (std::strcmp(key, "is_carried") == 0) lua_pushboolean(L, e->is_carried ? 1 : 0);
         else if (std::strcmp(key, "is_kicked") == 0) lua_pushboolean(L, e->is_kicked ? 1 : 0);
         else if (std::strcmp(key, "is_stunned") == 0) lua_pushboolean(L, e->is_stunned ? 1 : 0);
+        else if (std::strcmp(key, "kick_grace") == 0) lua_pushinteger(L, static_cast<lua_Integer>(e->kick_grace));
         else {
             lua_pushnil(L);
         }
@@ -1889,6 +1914,12 @@ void ApplyAnimationFrame(Entity* e) {
         int32 index = static_cast<int32>(luaL_checkinteger(L, 1));
         lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::GetKickSpeed(index)));
         return 1;
+    }
+    int Lua_PhysicsThrowShell(lua_State* L) {
+        int32 dynamic_id = static_cast<int32>(luaL_checkinteger(L, 1));
+        bool upward = lua_toboolean(L, 2) != 0;
+        EntityManager::ThrowShell(dynamic_id, upward);
+        return 0;
     }
     int Lua_PhysicsIsPlayerCarrying(lua_State* L) {
         lua_pushboolean(L, EntityManager::IsPlayerCarrying() ? 1 : 0);
@@ -2206,6 +2237,846 @@ void ApplyAnimationFrame(Entity* e) {
         g_ram[addr + 1] = static_cast<uint8>((v >> 8) & 0xFF);
         return 0;
     }
+
+    // -------------------------------------------------------------------------
+    // smw.game.* — nuevo módulo: estado y bucle del juego
+    // -------------------------------------------------------------------------
+    int Lua_GameGetMode(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(Game::CurrentMode()));
+        return 1;
+    }
+
+    int Lua_GameSetMode(lua_State* L) {
+        GameMode mode = static_cast<GameMode>(static_cast<uint8>(luaL_checkinteger(L, 1)));
+        Game::SetMode(mode);
+        return 0;
+    }
+
+    int Lua_GameProcessMode(lua_State* L) {
+        Game::ProcessMode();
+        return 0;
+    }
+
+    int Lua_GameRunOneFrame(lua_State* L) {
+        Game::RunOneFrame();
+        return 0;
+    }
+
+    int Lua_GamePollInputs(lua_State* L) {
+        Game::PollInputs();
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.timers.* — nuevo módulo: acceso a todos los temporizadores de SMW
+    // -------------------------------------------------------------------------
+    int Lua_TimersGetAll(lua_State* L) {
+        lua_newtable(L);
+        #define TIMER_ENTRY(name) \
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.name())); \
+            lua_setfield(L, -2, #name);
+        TIMER_ENTRY(keep_game_mode_active)
+        TIMER_ENTRY(prevent_pause)
+        TIMER_ENTRY(wait_before_score_tally)
+        TIMER_ENTRY(inflate_from_pballoon)
+        TIMER_ENTRY(time_before_lrscroll)
+        TIMER_ENTRY(display_bonus_stars)
+        TIMER_ENTRY(hdmawindow_scaling_factor)
+        TIMER_ENTRY(end_level_via_keyhole)
+        TIMER_ENTRY(display_death_message_animation)
+        TIMER_ENTRY(time_to_display_death_message)
+        TIMER_ENTRY(star_power)
+        TIMER_ENTRY(show_victory_pose)
+        TIMER_ENTRY(end_level)
+        TIMER_ENTRY(level_end_fade)
+        TIMER_ENTRY(player_hurt)
+        TIMER_ENTRY(display_player_pick_up_pose)
+        TIMER_ENTRY(display_player_face_screen_pose)
+        TIMER_ENTRY(display_player_kicking_pose)
+        TIMER_ENTRY(player_palette_cycle)
+        TIMER_ENTRY(display_player_shoot_fireball_pose)
+        TIMER_ENTRY(on_swinging_climbing_net_door)
+        TIMER_ENTRY(display_player_net_punch_pose)
+        TIMER_ENTRY(wait_before_cape_flight_begins)
+        TIMER_ENTRY(show_running_frames_before_take_off)
+        TIMER_ENTRY(player_slides_when_turing)
+        TIMER_ENTRY(cape_flap_animation)
+        TIMER_ENTRY(yoshi_tongue_is_out)
+        TIMER_ENTRY(change_diving_state)
+        TIMER_ENTRY(time_to_float_after_cape_flight)
+        TIMER_ENTRY(active_cape_spin)
+        TIMER_ENTRY(reznor_bridge_breaking)
+        TIMER_ENTRY(bonus_game_end)
+        TIMER_ENTRY(blue_pswitch)
+        TIMER_ENTRY(silver_pswitch)
+        TIMER_ENTRY(shake_layer1)
+        TIMER_ENTRY(player_has_pballoon)
+        TIMER_ENTRY(yoshi_tongue_init)
+        TIMER_ENTRY(yoshi_squatting)
+        TIMER_ENTRY(stun_player)
+        TIMER_ENTRY(disappearing_sprite)
+        TIMER_ENTRY(respawn_sprite)
+        TIMER_ENTRY(unused_player_sparkle)
+        TIMER_ENTRY(no_yoshi_intro_door_timer)
+        TIMER_ENTRY(despawn_lakitu_cloud)
+        TIMER_ENTRY(give1up)
+        TIMER_ENTRY(wait_before_next_tilting_platform_phase)
+        TIMER_ENTRY(destroy_tile_event_unknown)
+        TIMER_ENTRY(wait_before_message_window_size_change)
+        TIMER_ENTRY(life_exchange_blinking_arrow_frames)
+        TIMER_ENTRY(wait_before_layer3_tide_moves_vertically)
+        TIMER_ENTRY(title_screen_input_timer)
+        TIMER_ENTRY(wait_before_star_launch)
+        TIMER_ENTRY(wait_before_next_lightning_flash)
+        TIMER_ENTRY(lightning_frame_duration)
+        #undef TIMER_ENTRY
+        return 1;
+    }
+
+    int Lua_TimerGet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        // Mapeo de nombres de timers a sus accessores. Usamos if-else en cadena
+        // para evitar exponer punteros a miembros; cada caso lee el valor actual.
+        if (std::string(name) == "star_power") {
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.star_power()));
+        } else if (std::string(name) == "player_hurt") {
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.player_hurt()));
+        } else if (std::string(name) == "shake_layer1") {
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.shake_layer1()));
+        } else if (std::string(name) == "end_level") {
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.end_level()));
+        } else if (std::string(name) == "give1up") {
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.give1up()));
+        } else {
+            lua_pushnil(L);
+        }
+        return 1;
+    }
+
+    int Lua_TimerSet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        uint8 value = static_cast<uint8>(luaL_checkinteger(L, 2)) & 0xFFu;
+        if (std::string(name) == "star_power") {
+            timers.star_power() = value;
+        } else if (std::string(name) == "player_hurt") {
+            timers.player_hurt() = value;
+        } else if (std::string(name) == "shake_layer1") {
+            timers.shake_layer1() = value;
+        } else if (std::string(name) == "end_level") {
+            timers.end_level() = value;
+        } else if (std::string(name) == "give1up") {
+            timers.give1up() = value;
+        } else {
+            return luaL_error(L, "unknown timer: %s", name);
+        }
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.player.* — campos individuales adicionales del player
+    // -------------------------------------------------------------------------
+    int Lua_PlayerGetPowerUp(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.current_power_up()));
+        return 1;
+    }
+    int Lua_PlayerSetPowerUp(lua_State* L) {
+        player.current_power_up() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetState(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.current_state()));
+        return 1;
+    }
+    int Lua_PlayerSetState(lua_State* L) {
+        player.current_state() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetX(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.xpos()));
+        return 1;
+    }
+    int Lua_PlayerSetX(lua_State* L) {
+        player.xpos() = static_cast<uint16>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetY(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.ypos()));
+        return 1;
+    }
+    int Lua_PlayerSetY(lua_State* L) {
+        player.ypos() = static_cast<uint16>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetXSpeed(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.xspeed()));
+        return 1;
+    }
+    int Lua_PlayerSetXSpeed(lua_State* L) {
+        player.xspeed() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetYSpeed(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.yspeed()));
+        return 1;
+    }
+    int Lua_PlayerSetYSpeed(lua_State* L) {
+        player.yspeed() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetFacing(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.facing_direction()));
+        return 1;
+    }
+    int Lua_PlayerSetFacing(lua_State* L) {
+        player.facing_direction() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetLives(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.current_life_count()));
+        return 1;
+    }
+    int Lua_PlayerSetLives(lua_State* L) {
+        player.current_life_count() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetCoins(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.current_coin_count()));
+        return 1;
+    }
+    int Lua_PlayerSetCoins(lua_State* L) {
+        player.current_coin_count() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerIsOnYoshi(lua_State* L) {
+        lua_pushboolean(L, player.riding_yoshi_flag() != 0 ? 1 : 0);
+        return 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.level.* — escritura de tiles Map16 y dimensiones
+    // -------------------------------------------------------------------------
+    int Lua_LevelSetTile(lua_State* L) {
+        int32 wx = static_cast<int32>(luaL_checknumber(L, 1));
+        int32 wy = static_cast<int32>(luaL_checknumber(L, 2));
+        uint16 tile = static_cast<uint16>(luaL_checkinteger(L, 3));
+        bool ok = LevelCollision::SetMap16At(wx, wy, tile);
+        lua_pushboolean(L, ok ? 1 : 0);
+        return 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.physics.* — extensiones: rutinas originales de SMW (bank 01)
+    // -------------------------------------------------------------------------
+    int Lua_PhysicsStunSprite(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::StunSprite(slot);
+        return 0;
+    }
+
+    int Lua_PhysicsKickSprite(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::KickSprite(slot);
+        return 0;
+    }
+
+    int Lua_PhysicsCarrySprite(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::CarrySprite(slot);
+        return 0;
+    }
+
+    int Lua_PhysicsGivePlayerStarPower(lua_State* L) {
+        EntityManager::GivePlayerStarPower();
+        return 0;
+    }
+
+    int Lua_PhysicsSpawnPlayerFireball(lua_State* L) {
+        EntityManager::SpawnPlayerFireball();
+        return 0;
+    }
+
+    int Lua_PhysicsSpawnScoreSpriteAtPlayerPosition(lua_State* L) {
+        uint8 type = static_cast<uint8>(luaL_checkinteger(L, 1));
+        EntityManager::SpawnScoreSpriteAtPlayerPosition(type);
+        return 0;
+    }
+
+    int Lua_PhysicsSpawnSparkles(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::SpawnSparkles(slot);
+        return 0;
+    }
+
+    int Lua_PhysicsSpawnNormalSpriteTurnAroundSmoke(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::SpawnNormalSpriteTurnAroundSmoke(slot);
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.events.* — emitir eventos personalizados a Lua
+    // -------------------------------------------------------------------------
+    int Lua_EventsEmit(lua_State* L) {
+        const char* event_name = luaL_checkstring(L, 1);
+        LuaScriptEngine::Instance().EmitEvent(event_name);
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.misc.* — miscelánea de estado del juego (nivel, capas, modo 7, etc.)
+    // -------------------------------------------------------------------------
+    int Lua_MiscGet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        if (std::string(name) == "second_level_layer_xpos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.second_level_layer_xpos()));
+        } else if (std::string(name) == "second_level_layer_ypos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.second_level_layer_ypos()));
+        } else if (std::string(name) == "m7_rotation") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.m7_rotation()));
+        } else if (std::string(name) == "m7_angle") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.m7_angle()));
+        } else if (std::string(name) == "level_layout_flags") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.level_layout_flags()));
+        } else if (std::string(name) == "screens_in_lvl") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.screens_in_lvl()));
+        } else if (std::string(name) == "game_mode") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.game_mode()));
+        } else if (std::string(name) == "intro_level_flag") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.intro_level_flag()));
+        } else if (std::string(name) == "current_save_file") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.current_save_file()));
+        } else if (std::string(name) == "nmito_use_flag") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.nmito_use_flag()));
+        } else if (std::string(name) == "mosaic_direction") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.mosaic_direction()));
+        } else if (std::string(name) == "exit_level_action") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.exit_level_action()));
+        } else if (std::string(name) == "music_register_backup") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.music_register_backup()));
+        } else if (std::string(name) == "which_file_to_erase") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.which_file_to_erase()));
+        } else if (std::string(name) == "item_memory_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.item_memory_setting()));
+        } else if (std::string(name) == "currently_active_boss_end_cutscene") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.currently_active_boss_end_cutscene()));
+        } else if (std::string(name) == "color_of_palace_switch_pressed1") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.color_of_palace_switch_pressed1()));
+        } else if (std::string(name) == "currently_active_boss") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.currently_active_boss()));
+        } else if (std::string(name) == "lrscroll_direction") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.lrscroll_direction()));
+        } else if (std::string(name) == "color_of_palace_switch_pressed2") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.color_of_palace_switch_pressed2()));
+        } else if (std::string(name) == "display_message") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.display_message()));
+        } else if (std::string(name) == "death_message_to_display") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.death_message_to_display()));
+        } else if (std::string(name) == "layer3_xspeed") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.layer3_xspeed()));
+        } else if (std::string(name) == "layer3_yspeed") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.layer3_yspeed()));
+        } else if (std::string(name) == "layer3_tide_sub_ypos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.layer3_tide_sub_ypos()));
+        } else if (std::string(name) == "layer3_xdisp") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.layer3_xdisp()));
+        } else if (std::string(name) == "layer1_xdisp") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.layer1_xdisp()));
+        } else if (std::string(name) == "layer1_ydisp") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.layer1_ydisp()));
+        } else if (std::string(name) == "layer2_xdisp") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.layer2_xdisp()));
+        } else if (std::string(name) == "layer2_ydisp") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.layer2_ydisp()));
+        } else if (std::string(name) == "player_on_solid_sprite") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.player_on_solid_sprite()));
+        } else if (std::string(name) == "random_byte1") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.random_byte1()));
+        } else if (std::string(name) == "random_byte2") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.random_byte2()));
+        } else if (std::string(name) == "level_mode_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.level_mode_setting()));
+        } else if (std::string(name) == "level_header_entrance_settings") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.level_header_entrance_settings()));
+        } else if (std::string(name) == "fgpalette_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.fgpalette_setting()));
+        } else if (std::string(name) == "sprite_palette_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.sprite_palette_setting()));
+        } else if (std::string(name) == "background_color_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.background_color_setting()));
+        } else if (std::string(name) == "bgpalette_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.bgpalette_setting()));
+        } else if (std::string(name) == "level_tileset_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.level_tileset_setting()));
+        } else if (std::string(name) == "current_layer_being_processed") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.current_layer_being_processed()));
+        } else if (std::string(name) == "mode7_tilemap_index") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.mode7_tilemap_index()));
+        } else if (std::string(name) == "level_layer3_settings") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.level_layer3_settings()));
+        } else if (std::string(name) == "title_screen_movement_data_index") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.title_screen_movement_data_index()));
+        } else {
+            lua_pushnil(L);
+        }
+        return 1;
+    }
+
+    int Lua_MiscSet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        uint8 value = static_cast<uint8>(luaL_checkinteger(L, 2)) & 0xFFu;
+        if (std::string(name) == "level_layout_flags") {
+            misc.level_layout_flags() = value;
+        } else if (std::string(name) == "screens_in_lvl") {
+            misc.screens_in_lvl() = value;
+        } else if (std::string(name) == "game_mode") {
+            misc.game_mode() = value;
+        } else if (std::string(name) == "intro_level_flag") {
+            misc.intro_level_flag() = value;
+        } else if (std::string(name) == "current_save_file") {
+            misc.current_save_file() = value;
+        } else if (std::string(name) == "nmito_use_flag") {
+            misc.nmito_use_flag() = value;
+        } else if (std::string(name) == "mosaic_direction") {
+            misc.mosaic_direction() = value;
+        } else if (std::string(name) == "exit_level_action") {
+            misc.exit_level_action() = value;
+        } else if (std::string(name) == "music_register_backup") {
+            misc.music_register_backup() = value;
+        } else if (std::string(name) == "which_file_to_erase") {
+            misc.which_file_to_erase() = value;
+        } else if (std::string(name) == "item_memory_setting") {
+            misc.item_memory_setting() = value;
+        } else if (std::string(name) == "currently_active_boss_end_cutscene") {
+            misc.currently_active_boss_end_cutscene() = value;
+        } else if (std::string(name) == "color_of_palace_switch_pressed1") {
+            misc.color_of_palace_switch_pressed1() = value;
+        } else if (std::string(name) == "currently_active_boss") {
+            misc.currently_active_boss() = value;
+        } else if (std::string(name) == "lrscroll_direction") {
+            misc.lrscroll_direction() = value;
+        } else if (std::string(name) == "color_of_palace_switch_pressed2") {
+            misc.color_of_palace_switch_pressed2() = value;
+        } else if (std::string(name) == "display_message") {
+            misc.display_message() = value;
+        } else if (std::string(name) == "death_message_to_display") {
+            misc.death_message_to_display() = value;
+        } else if (std::string(name) == "layer3_xspeed") {
+            misc.layer3_xspeed() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "layer3_yspeed") {
+            misc.layer3_yspeed() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "layer3_tide_sub_ypos") {
+            misc.layer3_tide_sub_ypos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "layer3_xdisp") {
+            misc.layer3_xdisp() = value;
+        } else if (std::string(name) == "layer1_xdisp") {
+            misc.layer1_xdisp() = value;
+        } else if (std::string(name) == "layer1_ydisp") {
+            misc.layer1_ydisp() = value;
+        } else if (std::string(name) == "layer2_xdisp") {
+            misc.layer2_xdisp() = value;
+        } else if (std::string(name) == "layer2_ydisp") {
+            misc.layer2_ydisp() = value;
+        } else if (std::string(name) == "player_on_solid_sprite") {
+            misc.player_on_solid_sprite() = value;
+        } else if (std::string(name) == "random_byte1") {
+            misc.random_byte1() = value;
+        } else if (std::string(name) == "random_byte2") {
+            misc.random_byte2() = value;
+        } else if (std::string(name) == "level_mode_setting") {
+            misc.level_mode_setting() = value;
+        } else if (std::string(name) == "level_header_entrance_settings") {
+            misc.level_header_entrance_settings() = value;
+        } else if (std::string(name) == "fgpalette_setting") {
+            misc.fgpalette_setting() = value;
+        } else if (std::string(name) == "sprite_palette_setting") {
+            misc.sprite_palette_setting() = value;
+        } else if (std::string(name) == "background_color_setting") {
+            misc.background_color_setting() = value;
+        } else if (std::string(name) == "bgpalette_setting") {
+            misc.bgpalette_setting() = value;
+        } else if (std::string(name) == "level_tileset_setting") {
+            misc.level_tileset_setting() = value;
+        } else if (std::string(name) == "current_layer_being_processed") {
+            misc.current_layer_being_processed() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "mode7_tilemap_index") {
+            misc.mode7_tilemap_index() = value;
+        } else if (std::string(name) == "level_layer3_settings") {
+            misc.level_layer3_settings() = value;
+        } else if (std::string(name) == "title_screen_movement_data_index") {
+            misc.title_screen_movement_data_index() = value;
+        } else {
+            return luaL_error(L, "unknown misc field: %s", name);
+        }
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.game_flags.* — banderas del juego (pausa, hielo, submarino, etc.)
+    // -------------------------------------------------------------------------
+    int Lua_GameFlagsGet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        if (std::string(name) == "irqto_use") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.irqto_use()));
+        } else if (std::string(name) == "underwater_level") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.underwater_level()));
+        } else if (std::string(name) == "ice_level") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.ice_level()));
+        } else if (std::string(name) == "sprites_locked") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.sprites_locked()));
+        } else if (std::string(name) == "two_player_game") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.two_player_game()));
+        } else if (std::string(name) == "switch_players") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.switch_players()));
+        } else if (std::string(name) == "yoshi_saved") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.yoshi_saved()));
+        } else if (std::string(name) == "show_continue_and_end") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.show_continue_and_end()));
+        } else if (std::string(name) == "show_save_prompt") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.show_save_prompt()));
+        } else if (std::string(name) == "got_midpoint") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.got_midpoint()));
+        } else if (std::string(name) == "pause") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.pause()));
+        } else if (std::string(name) == "disable_layer3_scroll") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.disable_layer3_scroll()));
+        } else if (std::string(name) == "cape_to_sprite_interaction") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.cape_to_sprite_interaction()));
+        } else if (std::string(name) == "enable_vert_scroll") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.enable_vert_scroll()));
+        } else if (std::string(name) == "lrscroll_flag") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.lrscroll_flag()));
+        } else if (std::string(name) == "layer3_tide_level") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.layer3_tide_level()));
+        } else if (std::string(name) == "scroll_up_to_player") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.scroll_up_to_player()));
+        } else if (std::string(name) == "about_to_warp_in_pipe") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.about_to_warp_in_pipe()));
+        } else if (std::string(name) == "reznor_room_oamindex_timer") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.reznor_room_oamindex_timer()));
+        } else if (std::string(name) == "display_yoshis_wings") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.display_yoshis_wings()));
+        } else if (std::string(name) == "layer1_horiz_scroll_level_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.layer1_horiz_scroll_level_setting()));
+        } else if (std::string(name) == "layer1_vert_scroll_level_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.layer1_vert_scroll_level_setting()));
+        } else if (std::string(name) == "layer2_horiz_scroll_level_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.layer2_horiz_scroll_level_setting()));
+        } else if (std::string(name) == "layer2_vert_scroll_level_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.layer2_vert_scroll_level_setting()));
+        } else if (std::string(name) == "prevent_coin_bonus_game_replay") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.prevent_coin_bonus_game_replay()));
+        } else if (std::string(name) == "secret_goal_sprite") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.secret_goal_sprite()));
+        } else if (std::string(name) == "show_player_start") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.show_player_start()));
+        } else if (std::string(name) == "disable_no_yoshi_intro") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.disable_no_yoshi_intro()));
+        } else if (std::string(name) == "active_bonus_game") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.active_bonus_game()));
+        } else if (std::string(name) == "keyhole_anim_phase") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.keyhole_anim_phase()));
+        } else if (std::string(name) == "upload_load_screen_letters_tovram") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.upload_load_screen_letters_tovram()));
+        } else if (std::string(name) == "layer3_vert_scroll_direction") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.layer3_vert_scroll_direction()));
+        } else if (std::string(name) == "skip_spotlight_init") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.skip_spotlight_init()));
+        } else if (std::string(name) == "on_off_switch") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.on_off_switch()));
+        } else if (std::string(name) == "update_background_sprites_in_koopa_kid_rooms") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.update_background_sprites_in_koopa_kid_rooms()));
+        } else if (std::string(name) == "standing_on_beta_cage") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.standing_on_beta_cage()));
+        } else if (std::string(name) == "run_cluster_sprites") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.run_cluster_sprites()));
+        } else if (std::string(name) == "player_climb_on_air") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.player_climb_on_air()));
+        } else if (std::string(name) == "player_in_lakitus_cloud") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.player_in_lakitus_cloud()));
+        } else if (std::string(name) == "wake_up_rip_van_fish") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.wake_up_rip_van_fish()));
+        } else if (std::string(name) == "active_create_eat_block") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.active_create_eat_block()));
+        } else if (std::string(name) == "restoresp1_tiles_after_mario_start") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.restoresp1_tiles_after_mario_start()));
+        } else if (std::string(name) == "message_window_size_change_direction") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.message_window_size_change_direction()));
+        } else if (std::string(name) == "who_gets_lives_in_exchange_menu") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.who_gets_lives_in_exchange_menu()));
+        } else if (std::string(name) == "use_secondary_entrance") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.use_secondary_entrance()));
+        } else if (std::string(name) == "disable_bonus_game_sprite") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.disable_bonus_game_sprite()));
+        } else if (std::string(name) == "side_exits") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.side_exits()));
+        } else if (std::string(name) == "show_victory_pose_during_level_end") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.show_victory_pose_during_level_end()));
+        } else if (std::string(name) == "active_fast_background_scroll_generator") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.active_fast_background_scroll_generator()));
+        } else if (std::string(name) == "prevent_yoshi_carry_over") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.prevent_yoshi_carry_over()));
+        } else if (std::string(name) == "change_submap_music_on_player_switch") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.change_submap_music_on_player_switch()));
+        } else if (std::string(name) == "update_credits_background") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.update_credits_background()));
+        } else {
+            lua_pushnil(L);
+        }
+        return 1;
+    }
+
+    int Lua_GameFlagsSet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        uint8 value = static_cast<uint8>(luaL_checkinteger(L, 2)) & 0xFFu;
+        if (std::string(name) == "irqto_use") {
+            game_flags.irqto_use() = value;
+        } else if (std::string(name) == "underwater_level") {
+            game_flags.underwater_level() = value;
+        } else if (std::string(name) == "ice_level") {
+            game_flags.ice_level() = value;
+        } else if (std::string(name) == "sprites_locked") {
+            game_flags.sprites_locked() = value;
+        } else if (std::string(name) == "two_player_game") {
+            game_flags.two_player_game() = value;
+        } else if (std::string(name) == "switch_players") {
+            game_flags.switch_players() = value;
+        } else if (std::string(name) == "yoshi_saved") {
+            game_flags.yoshi_saved() = value;
+        } else if (std::string(name) == "show_continue_and_end") {
+            game_flags.show_continue_and_end() = value;
+        } else if (std::string(name) == "show_save_prompt") {
+            game_flags.show_save_prompt() = value;
+        } else if (std::string(name) == "got_midpoint") {
+            game_flags.got_midpoint() = value;
+        } else if (std::string(name) == "pause") {
+            game_flags.pause() = value;
+        } else if (std::string(name) == "disable_layer3_scroll") {
+            game_flags.disable_layer3_scroll() = value;
+        } else if (std::string(name) == "cape_to_sprite_interaction") {
+            game_flags.cape_to_sprite_interaction() = value;
+        } else if (std::string(name) == "enable_vert_scroll") {
+            game_flags.enable_vert_scroll() = value;
+        } else if (std::string(name) == "lrscroll_flag") {
+            game_flags.lrscroll_flag() = value;
+        } else if (std::string(name) == "layer3_tide_level") {
+            game_flags.layer3_tide_level() = value;
+        } else if (std::string(name) == "scroll_up_to_player") {
+            game_flags.scroll_up_to_player() = value;
+        } else if (std::string(name) == "about_to_warp_in_pipe") {
+            game_flags.about_to_warp_in_pipe() = value;
+        } else if (std::string(name) == "reznor_room_oamindex_timer") {
+            game_flags.reznor_room_oamindex_timer() = value;
+        } else if (std::string(name) == "display_yoshis_wings") {
+            game_flags.display_yoshis_wings() = value;
+        } else if (std::string(name) == "layer1_horiz_scroll_level_setting") {
+            game_flags.layer1_horiz_scroll_level_setting() = value;
+        } else if (std::string(name) == "layer1_vert_scroll_level_setting") {
+            game_flags.layer1_vert_scroll_level_setting() = value;
+        } else if (std::string(name) == "layer2_horiz_scroll_level_setting") {
+            game_flags.layer2_horiz_scroll_level_setting() = value;
+        } else if (std::string(name) == "layer2_vert_scroll_level_setting") {
+            game_flags.layer2_vert_scroll_level_setting() = value;
+        } else if (std::string(name) == "prevent_coin_bonus_game_replay") {
+            game_flags.prevent_coin_bonus_game_replay() = value;
+        } else if (std::string(name) == "secret_goal_sprite") {
+            game_flags.secret_goal_sprite() = value;
+        } else if (std::string(name) == "show_player_start") {
+            game_flags.show_player_start() = value;
+        } else if (std::string(name) == "disable_no_yoshi_intro") {
+            game_flags.disable_no_yoshi_intro() = value;
+        } else if (std::string(name) == "active_bonus_game") {
+            game_flags.active_bonus_game() = value;
+        } else if (std::string(name) == "keyhole_anim_phase") {
+            game_flags.keyhole_anim_phase() = value;
+        } else if (std::string(name) == "upload_load_screen_letters_tovram") {
+            game_flags.upload_load_screen_letters_tovram() = value;
+        } else if (std::string(name) == "layer3_vert_scroll_direction") {
+            game_flags.layer3_vert_scroll_direction() = value;
+        } else if (std::string(name) == "skip_spotlight_init") {
+            game_flags.skip_spotlight_init() = value;
+        } else if (std::string(name) == "on_off_switch") {
+            game_flags.on_off_switch() = value;
+        } else if (std::string(name) == "update_background_sprites_in_koopa_kid_rooms") {
+            game_flags.update_background_sprites_in_koopa_kid_rooms() = value;
+        } else if (std::string(name) == "standing_on_beta_cage") {
+            game_flags.standing_on_beta_cage() = value;
+        } else if (std::string(name) == "run_cluster_sprites") {
+            game_flags.run_cluster_sprites() = value;
+        } else if (std::string(name) == "player_climb_on_air") {
+            game_flags.player_climb_on_air() = value;
+        } else if (std::string(name) == "player_in_lakitus_cloud") {
+            game_flags.player_in_lakitus_cloud() = value;
+        } else if (std::string(name) == "wake_up_rip_van_fish") {
+            game_flags.wake_up_rip_van_fish() = value;
+        } else if (std::string(name) == "active_create_eat_block") {
+            game_flags.active_create_eat_block() = value;
+        } else if (std::string(name) == "restoresp1_tiles_after_mario_start") {
+            game_flags.restoresp1_tiles_after_mario_start() = value;
+        } else if (std::string(name) == "message_window_size_change_direction") {
+            game_flags.message_window_size_change_direction() = value;
+        } else if (std::string(name) == "who_gets_lives_in_exchange_menu") {
+            game_flags.who_gets_lives_in_exchange_menu() = value;
+        } else if (std::string(name) == "use_secondary_entrance") {
+            game_flags.use_secondary_entrance() = value;
+        } else if (std::string(name) == "disable_bonus_game_sprite") {
+            game_flags.disable_bonus_game_sprite() = value;
+        } else if (std::string(name) == "side_exits") {
+            game_flags.side_exits() = value;
+        } else if (std::string(name) == "show_victory_pose_during_level_end") {
+            game_flags.show_victory_pose_during_level_end() = value;
+        } else if (std::string(name) == "active_fast_background_scroll_generator") {
+            game_flags.active_fast_background_scroll_generator() = value;
+        } else if (std::string(name) == "prevent_yoshi_carry_over") {
+            game_flags.prevent_yoshi_carry_over() = value;
+        } else if (std::string(name) == "change_submap_music_on_player_switch") {
+            game_flags.change_submap_music_on_player_switch() = value;
+        } else if (std::string(name) == "update_credits_background") {
+            game_flags.update_credits_background() = value;
+        } else {
+            return luaL_error(L, "unknown game flag: %s", name);
+        }
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.mirror.* — espejos de registros PPU (cámara, capas, modo 7, etc.)
+    // -------------------------------------------------------------------------
+    int Lua_MirrorGet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        if (std::string(name) == "current_layer1_xpos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.current_layer1_xpos()));
+        } else if (std::string(name) == "current_layer1_ypos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.current_layer1_ypos()));
+        } else if (std::string(name) == "current_layer2_xpos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.current_layer2_xpos()));
+        } else if (std::string(name) == "current_layer2_ypos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.current_layer2_ypos()));
+        } else if (std::string(name) == "layer3_xpos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.layer3_xpos()));
+        } else if (std::string(name) == "layer3_ypos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.layer3_ypos()));
+        } else if (std::string(name) == "m7_center_xpos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_center_xpos()));
+        } else if (std::string(name) == "m7_center_ypos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_center_ypos()));
+        } else if (std::string(name) == "m7_xpos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_xpos()));
+        } else if (std::string(name) == "m7_ypos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_ypos()));
+        } else if (std::string(name) == "m7_matrix_alo") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_matrix_alo()));
+        } else if (std::string(name) == "m7_matrix_ahi") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_matrix_ahi()));
+        } else if (std::string(name) == "m7_matrix_blo") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_matrix_blo()));
+        } else if (std::string(name) == "m7_matrix_bhi") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_matrix_bhi()));
+        } else if (std::string(name) == "m7_matrix_clo") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_matrix_clo()));
+        } else if (std::string(name) == "m7_matrix_chi") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_matrix_chi()));
+        } else if (std::string(name) == "m7_matrix_dlo") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_matrix_dlo()));
+        } else if (std::string(name) == "m7_matrix_dhi") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_matrix_dhi()));
+        } else if (std::string(name) == "bgmode_and_tile_size_setting") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.bgmode_and_tile_size_setting()));
+        } else if (std::string(name) == "oamaddress_lo") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.oamaddress_lo()));
+        } else if (std::string(name) == "color_math_select_and_enable") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.color_math_select_and_enable()));
+        } else if (std::string(name) == "bg1_and2_window_mask_settings") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.bg1_and2_window_mask_settings()));
+        } else if (std::string(name) == "bg3_and4_window_mask_settings") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.bg3_and4_window_mask_settings()));
+        } else if (std::string(name) == "object_and_color_window_settings") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.object_and_color_window_settings()));
+        } else if (std::string(name) == "color_math_initial_settings") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.color_math_initial_settings()));
+        } else if (std::string(name) == "main_screen_layers") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.main_screen_layers()));
+        } else if (std::string(name) == "sub_screen_layers") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.sub_screen_layers()));
+        } else if (std::string(name) == "hdmaenable") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.hdmaenable()));
+        } else if (std::string(name) == "screen_display_register") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.screen_display_register()));
+        } else if (std::string(name) == "mosaic_size_and_bgenable") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.mosaic_size_and_bgenable()));
+        } else {
+            lua_pushnil(L);
+        }
+        return 1;
+    }
+
+    int Lua_MirrorSet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        uint8 value = static_cast<uint8>(luaL_checkinteger(L, 2)) & 0xFFu;
+        if (std::string(name) == "current_layer1_xpos") {
+            mirror.current_layer1_xpos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "current_layer1_ypos") {
+            mirror.current_layer1_ypos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "current_layer2_xpos") {
+            mirror.current_layer2_xpos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "current_layer2_ypos") {
+            mirror.current_layer2_ypos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "layer3_xpos") {
+            mirror.layer3_xpos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "layer3_ypos") {
+            mirror.layer3_ypos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "m7_center_xpos") {
+            mirror.m7_center_xpos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "m7_center_ypos") {
+            mirror.m7_center_ypos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "m7_xpos") {
+            mirror.m7_xpos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "m7_ypos") {
+            mirror.m7_ypos() = static_cast<uint16>(luaL_checkinteger(L, 2));
+        } else if (std::string(name) == "m7_matrix_alo") {
+            mirror.m7_matrix_alo() = value;
+        } else if (std::string(name) == "m7_matrix_ahi") {
+            mirror.m7_matrix_ahi() = value;
+        } else if (std::string(name) == "m7_matrix_blo") {
+            mirror.m7_matrix_blo() = value;
+        } else if (std::string(name) == "m7_matrix_bhi") {
+            mirror.m7_matrix_bhi() = value;
+        } else if (std::string(name) == "m7_matrix_clo") {
+            mirror.m7_matrix_clo() = value;
+        } else if (std::string(name) == "m7_matrix_chi") {
+            mirror.m7_matrix_chi() = value;
+        } else if (std::string(name) == "m7_matrix_dlo") {
+            mirror.m7_matrix_dlo() = value;
+        } else if (std::string(name) == "m7_matrix_dhi") {
+            mirror.m7_matrix_dhi() = value;
+        } else if (std::string(name) == "bgmode_and_tile_size_setting") {
+            mirror.bgmode_and_tile_size_setting() = value;
+        } else if (std::string(name) == "oamaddress_lo") {
+            mirror.oamaddress_lo() = value;
+        } else if (std::string(name) == "color_math_select_and_enable") {
+            mirror.color_math_select_and_enable() = value;
+        } else if (std::string(name) == "bg1_and2_window_mask_settings") {
+            mirror.bg1_and2_window_mask_settings() = value;
+        } else if (std::string(name) == "bg3_and4_window_mask_settings") {
+            mirror.bg3_and4_window_mask_settings() = value;
+        } else if (std::string(name) == "object_and_color_window_settings") {
+            mirror.object_and_color_window_settings() = value;
+        } else if (std::string(name) == "color_math_initial_settings") {
+            mirror.color_math_initial_settings() = value;
+        } else if (std::string(name) == "main_screen_layers") {
+            mirror.main_screen_layers() = value;
+        } else if (std::string(name) == "sub_screen_layers") {
+            mirror.sub_screen_layers() = value;
+        } else if (std::string(name) == "hdmaenable") {
+            mirror.hdmaenable() = value;
+        } else if (std::string(name) == "screen_display_register") {
+            mirror.screen_display_register() = value;
+        } else if (std::string(name) == "mosaic_size_and_bgenable") {
+            mirror.mosaic_size_and_bgenable() = value;
+        } else {
+            return luaL_error(L, "unknown mirror field: %s", name);
+        }
+        return 0;
+    }
 }
 
 LuaScriptEngine& LuaScriptEngine::Instance() {
@@ -2312,11 +3183,15 @@ void LuaScriptEngine::RegisterApi() {
     lua_setfield(L_, -2, "menu");
 
     static const luaL_Reg kAudioFuncs[] = {
-        { "load_sfx",   Lua_AudioLoadSfx },
-        { "load_music", Lua_AudioLoadMusic },
-        { "play_sfx",   Lua_AudioPlaySfx },
-        { "play_music", Lua_AudioPlayMusic },
-        { "stop_music", Lua_AudioStopMusic },
+        { "load_sfx",      Lua_AudioLoadSfx },
+        { "load_music",    Lua_AudioLoadMusic },
+        { "play_sfx",      Lua_AudioPlaySfx },
+        { "play_music",    Lua_AudioPlayMusic },
+        { "stop_music",    Lua_AudioStopMusic },
+        { "set_sfx_volume", Lua_AudioSetSfxVolume },
+        { "set_music_volume", Lua_AudioSetMusicVolume },
+        { "pause_music",   Lua_AudioPauseMusic },
+        { "resume_music",  Lua_AudioResumeMusic },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
@@ -2335,10 +3210,29 @@ void LuaScriptEngine::RegisterApi() {
     lua_setfield(L_, -2, "gfx");
 
     static const luaL_Reg kPlayerFuncs[] = {
-        { "get",  Lua_PlayerGet },
-        { "set",  Lua_PlayerSet },
-        { "hurt", Lua_PlayerHurt },
-        { "kill", Lua_PlayerKill },
+        { "get",          Lua_PlayerGet },
+        { "set",          Lua_PlayerSet },
+        { "hurt",         Lua_PlayerHurt },
+        { "kill",         Lua_PlayerKill },
+        { "get_power_up", Lua_PlayerGetPowerUp },
+        { "set_power_up", Lua_PlayerSetPowerUp },
+        { "get_state",    Lua_PlayerGetState },
+        { "set_state",    Lua_PlayerSetState },
+        { "get_x",        Lua_PlayerGetX },
+        { "set_x",        Lua_PlayerSetX },
+        { "get_y",        Lua_PlayerGetY },
+        { "set_y",        Lua_PlayerSetY },
+        { "get_xspeed",   Lua_PlayerGetXSpeed },
+        { "set_xspeed",   Lua_PlayerSetXSpeed },
+        { "get_yspeed",   Lua_PlayerGetYSpeed },
+        { "set_yspeed",   Lua_PlayerSetYSpeed },
+        { "get_facing",   Lua_PlayerGetFacing },
+        { "set_facing",   Lua_PlayerSetFacing },
+        { "get_lives",    Lua_PlayerGetLives },
+        { "set_lives",    Lua_PlayerSetLives },
+        { "get_coins",    Lua_PlayerGetCoins },
+        { "set_coins",    Lua_PlayerSetCoins },
+        { "is_on_yoshi",  Lua_PlayerIsOnYoshi },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
@@ -2433,6 +3327,7 @@ void LuaScriptEngine::RegisterApi() {
         { "complete", Lua_LevelComplete },
         { "get_tile", Lua_LevelGetTile },
         { "is_solid", Lua_LevelIsSolid },
+        { "set_tile", Lua_LevelSetTile },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
@@ -2460,6 +3355,63 @@ void LuaScriptEngine::RegisterApi() {
     lua_newtable(L_);
     luaL_setfuncs(L_, kRamFuncs, 0);
     lua_setfield(L_, -2, "ram");
+
+    static const luaL_Reg kGameFuncs[] = {
+        { "get_mode",      Lua_GameGetMode },
+        { "set_mode",      Lua_GameSetMode },
+        { "process_mode",  Lua_GameProcessMode },
+        { "run_one_frame", Lua_GameRunOneFrame },
+        { "poll_inputs",   Lua_GamePollInputs },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kGameFuncs, 0);
+    lua_setfield(L_, -2, "game");
+
+    static const luaL_Reg kTimersFuncs[] = {
+        { "get_all", Lua_TimersGetAll },
+        { "get",     Lua_TimerGet },
+        { "set",     Lua_TimerSet },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kTimersFuncs, 0);
+    lua_setfield(L_, -2, "timers");
+
+    static const luaL_Reg kMiscFuncs[] = {
+        { "get", Lua_MiscGet },
+        { "set", Lua_MiscSet },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kMiscFuncs, 0);
+    lua_setfield(L_, -2, "misc");
+
+    static const luaL_Reg kGameFlagsFuncs[] = {
+        { "get", Lua_GameFlagsGet },
+        { "set", Lua_GameFlagsSet },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kGameFlagsFuncs, 0);
+    lua_setfield(L_, -2, "game_flags");
+
+    static const luaL_Reg kMirrorFuncs[] = {
+        { "get", Lua_MirrorGet },
+        { "set", Lua_MirrorSet },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kMirrorFuncs, 0);
+    lua_setfield(L_, -2, "mirror");
+
+    static const luaL_Reg kEventsFuncs[] = {
+        { "emit", Lua_EventsEmit },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kEventsFuncs, 0);
+    lua_setfield(L_, -2, "events");
 
     // Readable constant tables (avoid magic numbers like 0x05 in Lua scripts)
     lua_newtable(L_);
@@ -2530,6 +3482,7 @@ void LuaScriptEngine::RegisterApi() {
         { "change_direction",     Lua_PhysicsChangeDirection },
         { "position_next_to_player", Lua_PhysicsPositionNextToPlayer },
         { "get_kick_speed",       Lua_PhysicsGetKickSpeed },
+        { "throw_shell",          Lua_PhysicsThrowShell },
         { "is_player_carrying",   Lua_PhysicsIsPlayerCarrying },
         { "get_carry_flag1",      Lua_PhysicsGetCarryFlag1 },
         { "get_carry_flag2",      Lua_PhysicsGetCarryFlag2 },
@@ -2542,6 +3495,14 @@ void LuaScriptEngine::RegisterApi() {
         { "is_player_on_yoshi",   Lua_PhysicsIsPlayerOnYoshi },
         { "player_hurt",          Lua_PhysicsPlayerHurt },
         { "player_stomp_bounce",  Lua_PhysicsPlayerStompBounce },
+        { "stun_sprite",          Lua_PhysicsStunSprite },
+        { "kick_sprite",          Lua_PhysicsKickSprite },
+        { "carry_sprite",         Lua_PhysicsCarrySprite },
+        { "give_player_star_power", Lua_PhysicsGivePlayerStarPower },
+        { "spawn_player_fireball", Lua_PhysicsSpawnPlayerFireball },
+        { "spawn_score_sprite_at_player_position", Lua_PhysicsSpawnScoreSpriteAtPlayerPosition },
+        { "spawn_sparkles",       Lua_PhysicsSpawnSparkles },
+        { "spawn_normal_sprite_turn_around_smoke", Lua_PhysicsSpawnNormalSpriteTurnAroundSmoke },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
@@ -2586,6 +3547,15 @@ void LuaScriptEngine::SubscribeEngineEvents() {
     });
     EventSystem::SubscribeItemCollected([this](int32 slot, uint8 sprite_id) {
         EmitLuaTwoInts("item_collected", slot, sprite_id);
+    });
+    EventSystem::SubscribeSpriteSpawned([this](int32 slot, uint8 sprite_id) {
+        EmitLuaTwoInts("sprite_spawned", slot, sprite_id);
+    });
+    EventSystem::SubscribeSpriteDestroyed([this](int32 slot, uint8 sprite_id) {
+        EmitLuaTwoInts("sprite_destroyed", slot, sprite_id);
+    });
+    EventSystem::SubscribePlayerPowerupChanged([this]() {
+        EmitLuaVoid("player_powerup_changed");
     });
 }
 
