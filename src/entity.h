@@ -71,6 +71,7 @@ public:
   bool hit_ceiling = false;
   bool is_carried = false;   // Player is carrying this entity (like a shell)
   bool is_kicked = false;    // Entity is flying as a kicked shell
+  bool is_stunned = false;   // Entity was stomped, sitting on ground waiting to be picked up
   std::string texture_id;
   int32 draw_layer = 110;
   bool flip_x = false;
