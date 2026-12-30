@@ -1,0 +1,8 @@
+{
+  "id": "shell_demo",
+  "name": "Shell Demo (componentes per-instance)",
+  "version": "1.0.0",
+  "author": "SMW Modding",
+  "priority": 40,
+  "script": "main.lua"
+}

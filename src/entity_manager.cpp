@@ -6,6 +6,7 @@
 #include "ext_sprite.h"
 #include "funcs.h"
 #include "game_flags.h"
+#include "io.h"
 #include "level_collision.h"
 #include "player.h"
 #include "sprite.h"
@@ -161,6 +162,49 @@ void EntityManager::UpdateCustomSlot(int32 slot) {
   if (game_flags.pause() != 0 || game_flags.sprites_locked() != 0)
     return;
 
+  const uint32 bh = GetEffectiveBehaviors(e);
+
+  // Carryable states: reuse the exact original SMW carried (0x0B) and
+  // kicked (0x0A) routines for position/physics. We sync entity<->slot
+  // around them so the Lua/PNG overlay drawing in UpdateDynamic() sees
+  // the same position/velocity as the vanilla sprite.
+  if ((bh & kBehavior_Carryable) && e->is_carried) {
+    Sprite s(slot);
+    s.current_status() = 0x0B; // SMW carried status
+    e->SyncToSlot();
+    SprStatus0B_Carried(slot); // Original SMW carried logic (position, throw, release)
+    e->SyncFromSlot();
+
+    // After SprStatus0B_Carried, inspect resulting status:
+    uint8 new_status = s.current_status();
+    if (new_status == 0x0A) {
+      // Player threw the entity -> kicked state next frame.
+      e->is_carried = false;
+      e->is_kicked = true;
+      player.carrying_something_flag1() = 0;
+      player.carrying_something_flag2() = 0;
+    } else if (new_status != 0x0B) {
+      // Released, stunned, or otherwise no longer carried.
+      e->is_carried = false;
+      player.carrying_something_flag1() = 0;
+      player.carrying_something_flag2() = 0;
+    }
+    return;
+  }
+
+  if ((bh & kBehavior_Carryable) && e->is_kicked) {
+    Sprite s(slot);
+    s.current_status() = 0x0A; // SMW kicked status
+    e->SyncToSlot();
+    SprStatus0A_Kicked(slot); // Original SMW kicked logic (flight, bounce, stop)
+    e->SyncFromSlot();
+
+    if (s.current_status() != 0x0A) {
+      e->is_kicked = false;
+    }
+    return;
+  }
+
   e->hit_wall = false;
   e->hit_ceiling = false;
   const bool prev_updating = g_updating;
@@ -169,8 +213,6 @@ void EntityManager::UpdateCustomSlot(int32 slot) {
   g_updating = prev_updating;
   if (e->pending_destroy)
     return;
-
-  const uint32 bh = GetEffectiveBehaviors(e);
   if (e->use_physics) {
     e->SyncToSlot();
     Sprite s(slot);
@@ -365,8 +407,19 @@ void EntityManager::UpdateDynamic() {
 
     // Player collision + reusable SMW behaviors (star kill, stomp, hurt)
     Hitbox ehb = e->GetHitbox();
-    if (ehb.Intersects(player_hb)) {
-      if ((bh & kBehavior_StarKillable) && timers.star_power() != 0) {
+    if (ehb.Intersects(player_hb) && !e->is_carried && !e->is_kicked) {
+      // Carryable: player grabs the entity (like a shell) by holding the
+      // run/grab button while not already carrying something.
+      if ((bh & kBehavior_Carryable) &&
+          player.carrying_something_flag1() == 0 &&
+          player.carrying_something_flag2() == 0 &&
+          (io.controller_hold1() & 0x40) != 0 &&
+          !player.riding_yoshi_flag()) {
+        e->is_carried = true;
+        player.carrying_something_flag1() = 1;
+        player.carrying_something_flag2() = 1;
+        e->OnPlayerCollide();
+      } else if ((bh & kBehavior_StarKillable) && timers.star_power() != 0) {
         AudioManager::PlaySfx1(0x13);
         e->Destroy();
       } else if ((bh & kBehavior_Stompable) &&
@@ -380,8 +433,14 @@ void EntityManager::UpdateDynamic() {
           e->Destroy();
         }
       } else if ((bh & kBehavior_HurtsPlayer) && timers.player_hurt() == 0) {
-        // Side/bottom contact -> player takes damage
-        player.Hurt();
+        // Solo dañar si la entidad se mueve lo bastante (caparazón lanzado).
+        // Un caparazón quieto (agarrado o en reposo) no lastima al player.
+        const bool moving_fast =
+            (e->vx > 0.5f || e->vx < -0.5f || e->vy > 0.5f || e->vy < -0.5f);
+        if (moving_fast) {
+          // Side/bottom contact -> player takes damage
+          player.Hurt();
+        }
         e->OnPlayerCollide();
       } else {
         // No reusable behavior matched; still notify the entity

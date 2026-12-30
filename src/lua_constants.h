@@ -206,6 +206,7 @@ static const NamedU32 kBehaviorList[] = {
     { "star_killable",     kBehavior_StarKillable },
     { "fireball_killable", kBehavior_FireballKillable },
     { "shell_killable",    kBehavior_ShellKillable },
+    { "carryable",         kBehavior_Carryable },
     // Convenient presets
     { "enemy_ground",      kBehavior_Gravity | kBehavior_SolidTerrain | kBehavior_WalkPatrol |
                            kBehavior_TurnOnWall | kBehavior_Stompable | kBehavior_HurtsPlayer |
@@ -216,6 +217,9 @@ static const NamedU32 kBehaviorList[] = {
                            kBehavior_ShellKillable },
     { "enemy_flying",      kBehavior_WalkPatrol | kBehavior_Stompable | kBehavior_HurtsPlayer |
                            kBehavior_StarKillable | kBehavior_FireballKillable | kBehavior_ShellKillable },
+    { "shell_vanilla",     kBehavior_Gravity | kBehavior_SolidTerrain | kBehavior_WalkPatrol |
+                           kBehavior_TurnOnWall | kBehavior_TurnOnLedge | kBehavior_Stompable |
+                           kBehavior_HurtsPlayer | kBehavior_ShellKillable | kBehavior_Carryable },
     { "all",               0xFFFFFFFFu },
 };
 

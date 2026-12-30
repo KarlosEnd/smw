@@ -33,6 +33,8 @@ enum EntityBehaviorFlags : uint32 {
                                << 8, // Hit by player fireballs (ExtSprite 0x05)
   kBehavior_ShellKillable = 1u
                             << 9, // Hit by kicked/moving shells (status 9/10)
+  kBehavior_Carryable = 1u
+                        << 10, // Player can pick up and carry this entity
 };
 
 // Base class for all entity types.
@@ -67,6 +69,8 @@ public:
   bool on_ground = false;
   bool hit_wall = false;
   bool hit_ceiling = false;
+  bool is_carried = false;   // Player is carrying this entity (like a shell)
+  bool is_kicked = false;    // Entity is flying as a kicked shell
   std::string texture_id;
   int32 draw_layer = 110;
   bool flip_x = false;

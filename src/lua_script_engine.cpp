@@ -653,6 +653,7 @@ namespace {
         if (s == "star_killable")     return kBehavior_StarKillable;
         if (s == "fireball_killable") return kBehavior_FireballKillable;
         if (s == "shell_killable")    return kBehavior_ShellKillable;
+        if (s == "carryable")         return kBehavior_Carryable;
         return kBehavior_None;
     }
 
@@ -1955,7 +1956,13 @@ void ApplyAnimationFrame(Entity* e) {
     }
 
     int Lua_CameraShake(lua_State* L) {
-        timers.shake_layer1() = static_cast<uint8>(std::clamp<lua_Integer>(luaL_checkinteger(L, 1), 0, 255));
+        int new_val = static_cast<int>(std::clamp<lua_Integer>(luaL_checkinteger(L, 1), 0, 255));
+        // Solo activar screen shake si no hay uno en curso. Evita que llamadas
+        // cada frame (p. ej. on_entity_collide en solapamiento continuo con
+        // Yoshi u otro sprite) mantengan timers.shake_layer1() resetado
+        // perpetuamente, lo que desplazaría la capa 1 constantemente.
+        if (timers.shake_layer1() == 0)
+            timers.shake_layer1() = static_cast<uint8>(new_val);
         return 0;
     }
 

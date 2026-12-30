@@ -66,7 +66,7 @@ smw.entities.register("koopa_anim", {
 
     on_update = function(id, ent)
         -- Ajustar velocidad de animacion segun velocidad de movimiento
-        local vx = smw.entities.get(id, "vx") or 0
+        local vx = ent.vx or 0
         local speed = math.abs(vx) * 2.0 + 1.0
         smw.animations.set_speed(id, speed)
     end,
