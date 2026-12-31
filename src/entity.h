@@ -62,6 +62,14 @@ public:
   float vy = 0.0f;
   float width = 16.0f;
   float height = 16.0f;
+  // Custom hitbox for collision detection. When hitbox_w/hitbox_h are > 0,
+  // GetHitbox() uses them instead of width/height. Offsets are relative to
+  // the entity's x/y position. This allows mods to create sprites of any size
+  // (e.g. 32x32 Bowser, 8x8 coins) without being limited to 16x16.
+  float hitbox_w = 0.0f;   // 0 = use width
+  float hitbox_h = 0.0f;   // 0 = use height
+  float hitbox_ox = 0.0f;  // X offset from entity position
+  float hitbox_oy = 0.0f;  // Y offset from entity position
   bool use_physics = true;
   bool use_gravity = false;
   float gravity = 0.25f;
@@ -90,11 +98,16 @@ public:
   void Destroy() { pending_destroy = true; }
 
   // Engine-agnostic AABB hitbox (for legacy slots uses SMW clipping table;
-  // for dynamic entities uses native x/y/width/height).
+  // for dynamic entities uses native x/y/width/height, or custom hitbox
+  // dimensions if hitbox_w/hitbox_h are set > 0).
   virtual Hitbox GetHitbox() const {
     if (is_dynamic || slot >= SpritePool::Count()) {
-      return Hitbox{static_cast<int32>(x), static_cast<int32>(y),
-                    static_cast<int32>(width), static_cast<int32>(height)};
+      float hw = hitbox_w > 0.0f ? hitbox_w : width;
+      float hh = hitbox_h > 0.0f ? hitbox_h : height;
+      float hx = x + hitbox_ox;
+      float hy = y + hitbox_oy;
+      return Hitbox{static_cast<int32>(hx), static_cast<int32>(hy),
+                    static_cast<int32>(hw), static_cast<int32>(hh)};
     }
     CollInfo ci{};
     Hitbox::GetSpriteClippingA(slot, &ci);

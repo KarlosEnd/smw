@@ -1324,6 +1324,10 @@ void ApplyAnimationFrame(Entity* e) {
         lua_pushnumber(L, e->vy);                   lua_setfield(L, -2, "vy");
         lua_pushnumber(L, e->width);                lua_setfield(L, -2, "width");
         lua_pushnumber(L, e->height);               lua_setfield(L, -2, "height");
+        lua_pushnumber(L, e->hitbox_w);             lua_setfield(L, -2, "hitbox_w");
+        lua_pushnumber(L, e->hitbox_h);             lua_setfield(L, -2, "hitbox_h");
+        lua_pushnumber(L, e->hitbox_ox);            lua_setfield(L, -2, "hitbox_ox");
+        lua_pushnumber(L, e->hitbox_oy);            lua_setfield(L, -2, "hitbox_oy");
         lua_pushboolean(L, e->use_physics ? 1 : 0); lua_setfield(L, -2, "use_physics");
         lua_pushboolean(L, e->use_gravity ? 1 : 0); lua_setfield(L, -2, "use_gravity");
         lua_pushnumber(L, e->gravity);              lua_setfield(L, -2, "gravity");
@@ -2078,6 +2082,10 @@ void ApplyAnimationFrame(Entity* e) {
         else if (std::strcmp(key, "vy") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->vy));
         else if (std::strcmp(key, "width") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->width));
         else if (std::strcmp(key, "height") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->height));
+        else if (std::strcmp(key, "hitbox_w") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->hitbox_w));
+        else if (std::strcmp(key, "hitbox_h") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->hitbox_h));
+        else if (std::strcmp(key, "hitbox_ox") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->hitbox_ox));
+        else if (std::strcmp(key, "hitbox_oy") == 0) lua_pushnumber(L, static_cast<lua_Number>(e->hitbox_oy));
         else if (std::strcmp(key, "texture") == 0) lua_pushstring(L, e->texture_id.c_str());
         else if (std::strcmp(key, "layer") == 0) lua_pushinteger(L, static_cast<lua_Integer>(e->draw_layer));
         else if (std::strcmp(key, "use_physics") == 0) lua_pushboolean(L, e->use_physics ? 1 : 0);
@@ -2246,6 +2254,10 @@ void ApplyAnimationFrame(Entity* e) {
         else if (std::strcmp(key, "vy") == 0) { e->vy = static_cast<float>(luaL_checknumber(L, 3)); sync_slot = true; }
         else if (std::strcmp(key, "width") == 0) { e->width = static_cast<float>(luaL_checknumber(L, 3)); sync_slot = true; }
         else if (std::strcmp(key, "height") == 0) { e->height = static_cast<float>(luaL_checknumber(L, 3)); sync_slot = true; }
+        else if (std::strcmp(key, "hitbox_w") == 0) { e->hitbox_w = static_cast<float>(luaL_checknumber(L, 3)); }
+        else if (std::strcmp(key, "hitbox_h") == 0) { e->hitbox_h = static_cast<float>(luaL_checknumber(L, 3)); }
+        else if (std::strcmp(key, "hitbox_ox") == 0) { e->hitbox_ox = static_cast<float>(luaL_checknumber(L, 3)); }
+        else if (std::strcmp(key, "hitbox_oy") == 0) { e->hitbox_oy = static_cast<float>(luaL_checknumber(L, 3)); }
         else if (std::strcmp(key, "texture") == 0) e->texture_id = luaL_checkstring(L, 3);
         else if (std::strcmp(key, "layer") == 0) e->draw_layer = static_cast<int32>(luaL_checkinteger(L, 3));
         else if (std::strcmp(key, "use_physics") == 0) e->use_physics = lua_toboolean(L, 3) != 0;
