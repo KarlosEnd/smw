@@ -4,6 +4,8 @@
 #include "entity.h"
 #include "event_system.h"
 #include "ext_sprite.h"
+#include "cluster_sprite.h"
+#include "overworld_sprite.h"
 #include "funcs.h"
 #include "game_flags.h"
 #include "yoshi.h"
