@@ -88,6 +88,13 @@ public:
     size_t TextureCount() const { return textures_.size(); }
     void ClearTextures();
 
+    // Establece/limpia el override de textura PNG para un sprite vanilla (ID 0x00-0xFF).
+    // Cuando el sprite con ese sprite_id está activo en pantalla, se dibuja la textura
+    // PNG en lugar de los tiles OAM legacy.
+    void SetSpriteOverride(uint8 sprite_id, const std::string& texture_id);
+    void ClearSpriteOverride(uint8 sprite_id);
+    const char* GetSpriteOverride(uint8 sprite_id) const;
+
     // Draw a cached texture scaled/positioned into an ARGB8888 destination buffer.
     static void BlitTextureARGB(uint8* dst_pixels, int dst_pitch, int dst_w, int dst_h,
                                 const Texture& tex, int x, int y, int w, int h,

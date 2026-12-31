@@ -685,6 +685,27 @@ void HybridRenderBackend::SubmitSpriteOverlay(const SpriteDrawCmd& cmd) {
     pending_overlays_.push_back(cmd);
 }
 
+void HybridRenderBackend::SetSpriteOverride(uint8 sprite_id, const std::string& texture_id) {
+    if (sprite_overrides_[sprite_id] != texture_id) {
+        if (sprite_overrides_[sprite_id].empty() && !texture_id.empty())
+            ++sprite_override_count_;
+        else if (!sprite_overrides_[sprite_id].empty() && texture_id.empty())
+            --sprite_override_count_;
+        sprite_overrides_[sprite_id] = texture_id;
+    }
+}
+
+void HybridRenderBackend::ClearSpriteOverride(uint8 sprite_id) {
+    if (!sprite_overrides_[sprite_id].empty()) {
+        sprite_overrides_[sprite_id] = "";
+        --sprite_override_count_;
+    }
+}
+
+const char* HybridRenderBackend::GetSpriteOverride(uint8 sprite_id) const {
+    return sprite_overrides_[sprite_id].c_str();
+}
+
 void HybridRenderBackend::FlushOverlays(uint8* dst_pixels, int dst_pitch,
                                         int dst_w, int dst_h, int render_scale) {
     if (pending_overlays_.empty())

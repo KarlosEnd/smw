@@ -2668,6 +2668,30 @@ void ApplyAnimationFrame(Entity* e) {
         return 1;
     }
 
+    // smw.graphics.* bindings
+    int Lua_GraphicsSetSpriteOverride(lua_State* L) {
+        uint8 sprite_id = static_cast<uint8>(luaL_checkinteger(L, 1));
+        const char* texture_id = luaL_checkstring(L, 2);
+        HybridRenderBackend::Instance().SetSpriteOverride(sprite_id, texture_id);
+        return 0;
+    }
+
+    int Lua_GraphicsClearSpriteOverride(lua_State* L) {
+        uint8 sprite_id = static_cast<uint8>(luaL_checkinteger(L, 1));
+        HybridRenderBackend::Instance().ClearSpriteOverride(sprite_id);
+        return 0;
+    }
+
+    int Lua_GraphicsGetSpriteOverride(lua_State* L) {
+        uint8 sprite_id = static_cast<uint8>(luaL_checkinteger(L, 1));
+        const char* tex = HybridRenderBackend::Instance().GetSpriteOverride(sprite_id);
+        if (tex && tex[0] != '\0')
+            lua_pushstring(L, tex);
+        else
+            lua_pushnil(L);
+        return 1;
+    }
+
     // -------------------------------------------------------------------------
     // smw.animations.* bindings (Fase 1: animaciones automaticas estilo Unity)
     // -------------------------------------------------------------------------
@@ -4269,6 +4293,17 @@ void LuaScriptEngine::RegisterApi() {
     lua_newtable(L_);
     luaL_setfuncs(L_, kYoshiFuncs, 0);
     lua_setfield(L_, -2, "yoshi");
+
+    // smw.graphics.* — overrides de texturas PNG para sprites vanilla.
+    static const luaL_Reg kGraphicsFuncs[] = {
+        { "set_sprite_override", Lua_GraphicsSetSpriteOverride },
+        { "clear_sprite_override", Lua_GraphicsClearSpriteOverride },
+        { "get_sprite_override", Lua_GraphicsGetSpriteOverride },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kGraphicsFuncs, 0);
+    lua_setfield(L_, -2, "graphics");
 
     lua_setglobal(L_, "smw");
 }
