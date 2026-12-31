@@ -2511,6 +2511,21 @@ void ApplyAnimationFrame(Entity* e) {
         return 1;
     }
 
+    int Lua_PhysicsSpawnClusterSprite(lua_State* L) {
+        uint8 sprite_id = static_cast<uint8>(luaL_checkinteger(L, 1));
+        int16 x = static_cast<int16>(luaL_checkinteger(L, 2));
+        int16 y = static_cast<int16>(luaL_checkinteger(L, 3));
+        int8 xspeed = static_cast<int8>(luaL_checkinteger(L, 4));
+        int8 yspeed = static_cast<int8>(luaL_checkinteger(L, 5));
+        uint8 slot = EntityManager::SpawnClusterSprite(sprite_id, x, y, xspeed, yspeed);
+        if (slot == 0xFF) {
+            lua_pushnil(L);
+        } else {
+            lua_pushinteger(L, static_cast<lua_Integer>(slot));
+        }
+        return 1;
+    }
+
     int Lua_PhysicsDamageSpriteByShell(lua_State* L) {
         int32 shell_slot = static_cast<int32>(luaL_checkinteger(L, 1));
         int32 target_slot = static_cast<int32>(luaL_checkinteger(L, 2));
@@ -4099,6 +4114,7 @@ void LuaScriptEngine::RegisterApi() {
         { "spawn_sparkles",       Lua_PhysicsSpawnSparkles },
         { "spawn_normal_sprite_turn_around_smoke", Lua_PhysicsSpawnNormalSpriteTurnAroundSmoke },
         { "spawn_ext_sprite",       Lua_PhysicsSpawnExtSprite },
+        { "spawn_cluster_sprite",   Lua_PhysicsSpawnClusterSprite },
         { "damage_sprite_by_shell",    Lua_PhysicsDamageSpriteByShell },
         { "bounce_sprite_off",         Lua_PhysicsBounceSpriteOff },
         { nullptr, nullptr }

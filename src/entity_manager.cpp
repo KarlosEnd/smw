@@ -1019,6 +1019,29 @@ uint8 EntityManager::SpawnExtSprite(uint8 sprite_id, int16 x, int16 y, int8 xspe
   return 0xFF; // No hay slots libres
 }
 
+uint8 EntityManager::SpawnClusterSprite(uint8 sprite_id, int16 x, int16 y, int8 xspeed, int8 yspeed) {
+  // Busca un slot libre de cluster sprite (spriteid == 0)
+  for (uint8 k = 0; k < 20; ++k) {
+    ClusterSprite cs(k);
+    if (cs.spriteid() == 0) {
+      cs.spriteid() = sprite_id;
+      cs.set_xpos(static_cast<uint16>(x));
+      cs.set_ypos(static_cast<uint16>(y));
+      // Los cluster sprites usan tables específicas para velocidad/estado
+      cs.table0f4a() = 0;
+      cs.table0f72() = static_cast<uint8>(xspeed);
+      cs.table0f86() = static_cast<uint8>(yspeed);
+      cs.table0f9a() = 0;
+      cs.table1e52() = 0;
+      cs.table1e66() = 0;
+      cs.table1e7a() = 0;
+      cs.table1e8e() = 0;
+      return k;
+    }
+  }
+  return 0xFF; // No hay slots libres
+}
+
 void EntityManager::StunSprite(int32 slot) {
   SprStatus09_Stunned(slot);
 }
