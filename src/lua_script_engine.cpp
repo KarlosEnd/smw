@@ -21,6 +21,7 @@
 #include "sprite.h"
 #include "timers.h"
 #include "variables.h"
+#include "yoshi.h"
 
 #include <algorithm>
 #include <cctype>
@@ -2549,6 +2550,76 @@ void ApplyAnimationFrame(Entity* e) {
         return 1;
     }
 
+    int Lua_YoshiGetColor(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(yoshi.current_yoshi_color()));
+        return 1;
+    }
+
+    int Lua_YoshiSetColor(lua_State* L) {
+        yoshi.current_yoshi_color() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+
+    int Lua_YoshiGetX(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(yoshi.xpos()));
+        return 1;
+    }
+
+    int Lua_YoshiGetY(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(yoshi.ypos()));
+        return 1;
+    }
+
+    int Lua_YoshiGetHasWings(lua_State* L) {
+        lua_pushboolean(L, yoshi.yoshi_has_wings() ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_YoshiSetHasWings(lua_State* L) {
+        yoshi.yoshi_has_wings() = lua_toboolean(L, 1) ? 1 : 0;
+        return 0;
+    }
+
+    int Lua_YoshiGetStrayFlag(lua_State* L) {
+        lua_pushboolean(L, yoshi.stray_yoshi_flag() ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_YoshiGetStompGroundFlag(lua_State* L) {
+        lua_pushboolean(L, yoshi.stomp_ground_flag() ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_YoshiGetDuckingFlag(lua_State* L) {
+        lua_pushboolean(L, yoshi.ducking_flag() ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_YoshiGetEggLayTimer(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(yoshi.egg_lay_timer()));
+        return 1;
+    }
+
+    int Lua_YoshiGetBerryBeingEaten(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(yoshi.berry_being_eaten()));
+        return 1;
+    }
+
+    int Lua_YoshiGetLaidEggContents(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(yoshi.laid_egg_contents()));
+        return 1;
+    }
+
+    int Lua_YoshiGetInPipe(lua_State* L) {
+        lua_pushboolean(L, yoshi.in_pipe() ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_YoshiGetCarryOverLevelsFlag(lua_State* L) {
+        lua_pushboolean(L, yoshi.carry_over_levels_flag() ? 1 : 0);
+        return 1;
+    }
+
     // -------------------------------------------------------------------------
     // smw.animations.* bindings (Fase 1: animaciones automaticas estilo Unity)
     // -------------------------------------------------------------------------
@@ -4127,6 +4198,20 @@ void LuaScriptEngine::RegisterApi() {
     static const luaL_Reg kYoshiFuncs[] = {
         { "get_swallow_timer", Lua_YoshiGetSwallowTimer },
         { "get_key_in_mouth",  Lua_YoshiGetKeyInMouth },
+        { "get_color",         Lua_YoshiGetColor },
+        { "set_color",         Lua_YoshiSetColor },
+        { "get_x",             Lua_YoshiGetX },
+        { "get_y",             Lua_YoshiGetY },
+        { "get_has_wings",     Lua_YoshiGetHasWings },
+        { "set_has_wings",     Lua_YoshiSetHasWings },
+        { "get_stray_flag",    Lua_YoshiGetStrayFlag },
+        { "get_stomp_ground",  Lua_YoshiGetStompGroundFlag },
+        { "get_ducking",       Lua_YoshiGetDuckingFlag },
+        { "get_egg_lay_timer", Lua_YoshiGetEggLayTimer },
+        { "get_berry_eaten",   Lua_YoshiGetBerryBeingEaten },
+        { "get_egg_contents",  Lua_YoshiGetLaidEggContents },
+        { "get_in_pipe",       Lua_YoshiGetInPipe },
+        { "get_carry_over",    Lua_YoshiGetCarryOverLevelsFlag },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
