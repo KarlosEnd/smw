@@ -1000,6 +1000,25 @@ void EntityManager::PlayerStompBounce() {
   player.yspeed() = static_cast<uint8>(static_cast<int8>(-0x3C));
 }
 
+uint8 EntityManager::SpawnExtSprite(uint8 sprite_id, int16 x, int16 y, int8 xspeed, int8 yspeed) {
+  // Busca un slot libre de ext sprite (spriteid == 0)
+  for (uint8 k = 0; k < 10; ++k) {
+    ExtSprite es(k);
+    if (es.spriteid() == 0) {
+      es.spriteid() = sprite_id;
+      es.set_xpos(static_cast<uint16>(x));
+      es.set_ypos(static_cast<uint16>(y));
+      es.xspeed() = static_cast<uint8>(xspeed);
+      es.yspeed() = static_cast<uint8>(yspeed);
+      es.decrementing_table176f() = 0;
+      es.table1765() = 0;
+      es.table1779() = 0;
+      return k;
+    }
+  }
+  return 0xFF; // No hay slots libres
+}
+
 void EntityManager::StunSprite(int32 slot) {
   SprStatus09_Stunned(slot);
 }

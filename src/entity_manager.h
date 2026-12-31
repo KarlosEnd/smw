@@ -230,6 +230,10 @@ public:
     static void SpawnSparkles(int32 slot);        // SpawnSparklesSpriteEntry
     static void SpawnNormalSpriteTurnAroundSmoke(int32 slot); // SpawnNormalSpriteTurnAroundSmoke
 
+    // Spawnea un ext sprite (slots 0-9, extensos de SMW) en un slot libre.
+    // Retorna el índice del slot (0-9) o 0xFF si no hay slots libres.
+    static uint8 SpawnExtSprite(uint8 sprite_id, int16 x, int16 y, int8 xspeed, int8 yspeed);
+
     // Daño vanilla de shell a sprite (usa sub_1A685 de SMW original).
     static void DamageSpriteByShell(int32 shell_slot, int32 target_slot);
 
