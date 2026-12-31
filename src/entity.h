@@ -15,6 +15,12 @@
 extern void (*kUnk_1817d[201])(int32 k);
 extern void (*kSprStatus08SpriteNormalPtrs[201])(int32 k);
 
+// Variables globales de scratch RAM del bucle de sprites (definidas en entity.cpp).
+// Necesarias para ejecutar rutinas de colisión vanilla fuera del contexto
+// normal de ProcessNormalSprites().
+extern int32 g_spr_current_slotid_i32;
+extern int32 g_spr_second_tracked_sprite_index_i32;
+
 // Reusable built-in SMW behavior flags for dynamic entities (Etapa B).
 enum EntityBehaviorFlags : uint32 {
   kBehavior_None = 0,

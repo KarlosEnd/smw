@@ -242,6 +242,11 @@ public:
     // Retorna el índice del slot (0-15) o 0xFF si no hay slots libres.
     static uint8 SpawnOverworldSprite(uint8 sprite_id, int16 x, int16 y, int8 xspeed, int8 yspeed);
 
+    // Ejecuta la colisión sprite-to-sprite vanilla (CheckNormalSpriteToNormalSpriteColl_01A6D9)
+    // entre dos slots. Configura el contexto de scratch RAM necesario y llama a la
+    // rutina original de SMW. Útil para comportamientos de stacking, empuje, etc.
+    static bool CheckSpriteToSpriteCollision(int32 slot1, int32 slot2);
+
     // Daño vanilla de shell a sprite (usa sub_1A685 de SMW original).
     static void DamageSpriteByShell(int32 shell_slot, int32 target_slot);
 

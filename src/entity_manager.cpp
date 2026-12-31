@@ -1068,6 +1068,31 @@ uint8 EntityManager::SpawnOverworldSprite(uint8 sprite_id, int16 x, int16 y, int
   return 0xFF; // No hay slots libres
 }
 
+bool EntityManager::CheckSpriteToSpriteCollision(int32 slot1, int32 slot2) {
+  if (slot1 < 0 || slot2 < 0)
+    return false;
+  if (static_cast<size_t>(slot1) >= SpritePool::Count() ||
+      static_cast<size_t>(slot2) >= SpritePool::Count())
+    return false;
+
+  // Configurar el contexto de scratch RAM que las rutinas vanilla esperan.
+  // g_spr_current_slotid_i32 debe apuntar al primer sprite para que las
+  // funciones de colisión usen las tablas correctas.
+  int32 saved_current = g_spr_current_slotid_i32;
+  int32 saved_second = g_spr_second_tracked_sprite_index_i32;
+  g_spr_current_slotid_i32 = slot1;
+  g_spr_second_tracked_sprite_index_i32 = slot2;
+
+  // Ejecutar la rutina vanilla de colisión sprite-to-sprite.
+  CheckNormalSpriteToNormalSpriteColl_01A6D9(slot1, slot2);
+
+  // Restaurar el contexto.
+  g_spr_current_slotid_i32 = saved_current;
+  g_spr_second_tracked_sprite_index_i32 = saved_second;
+
+  return true;
+}
+
 void EntityManager::StunSprite(int32 slot) {
   SprStatus09_Stunned(slot);
 }

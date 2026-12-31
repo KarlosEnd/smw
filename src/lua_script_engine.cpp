@@ -2575,6 +2575,14 @@ void ApplyAnimationFrame(Entity* e) {
         return 1;
     }
 
+    int Lua_PhysicsCheckSpriteToSpriteCollision(lua_State* L) {
+        int32 slot1 = static_cast<int32>(luaL_checkinteger(L, 1));
+        int32 slot2 = static_cast<int32>(luaL_checkinteger(L, 2));
+        bool result = EntityManager::CheckSpriteToSpriteCollision(slot1, slot2);
+        lua_pushboolean(L, result ? 1 : 0);
+        return 1;
+    }
+
     int Lua_PhysicsDamageSpriteByShell(lua_State* L) {
         int32 shell_slot = static_cast<int32>(luaL_checkinteger(L, 1));
         int32 target_slot = static_cast<int32>(luaL_checkinteger(L, 2));
@@ -4262,6 +4270,7 @@ void LuaScriptEngine::RegisterApi() {
         { "spawn_ext_sprite",       Lua_PhysicsSpawnExtSprite },
         { "spawn_cluster_sprite",   Lua_PhysicsSpawnClusterSprite },
         { "spawn_overworld_sprite", Lua_PhysicsSpawnOverworldSprite },
+        { "check_sprite_collision", Lua_PhysicsCheckSpriteToSpriteCollision },
         { "damage_sprite_by_shell",    Lua_PhysicsDamageSpriteByShell },
         { "bounce_sprite_off",         Lua_PhysicsBounceSpriteOff },
         { nullptr, nullptr }
