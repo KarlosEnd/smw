@@ -1,2 +1,6 @@
-C:\smw\smw pc port\smw\src\entity_manager.cpp(709,25): error C2065: 'LUA_REGISTRYINDEX': identificador no declarado [C:\smw\smw pc port\smw\src\smw.vcxproj]
-C:\smw\smw pc port\smw\src\entity_manager.cpp(709,11): error C3861: 'luaL_unref': no se encontró el identificador [C:\smw\smw pc port\smw\src\smw.vcxproj]
+C:\smw\smw pc port\smw\src\lua_script_engine.cpp(2378,57): error C2065: 'game_flags': identificador no declarado [C:\smw\smw pc port\smw\src\smw.vcxproj]
+C:\smw\smw pc port\smw\src\lua_script_engine.cpp(2378,13): error C2660: 'lua_pushinteger': la función no acepta 1 argumentos [C:\smw\smw pc port\smw\src\smw.vcxproj]
+C:\smw\smw pc port\smw\src\lua_script_engine.cpp(2380,57): error C2065: 'game_flags': identificador no declarado [C:\smw\smw pc port\smw\src\smw.vcxproj]
+C:\smw\smw pc port\smw\src\lua_script_engine.cpp(2380,13): error C2660: 'lua_pushinteger': la función no acepta 1 argumentos [C:\smw\smw pc port\smw\src\smw.vcxproj]
+C:\smw\smw pc port\smw\src\lua_script_engine.cpp(2391,13): error C2065: 'game_flags': identificador no declarado [C:\smw\smw pc port\smw\src\smw.vcxproj]
+C:\smw\smw pc port\smw\src\lua_script_engine.cpp(2393,13): error C2065: 'game_flags': identificador no declarado [C:\smw\smw pc port\smw\src\smw.vcxproj]

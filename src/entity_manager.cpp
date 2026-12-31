@@ -6,6 +6,7 @@
 #include "ext_sprite.h"
 #include "funcs.h"
 #include "game_flags.h"
+#include "yoshi.h"
 #include "io.h"
 #include "level_collision.h"
 #include "player.h"
@@ -942,4 +943,52 @@ void EntityManager::PlayerHurt() {
 
 void EntityManager::PlayerStompBounce() {
   player.yspeed() = static_cast<uint8>(static_cast<int8>(-0x3C));
+}
+
+void EntityManager::StunSprite(int32 slot) {
+  SprStatus09_Stunned(slot);
+}
+
+void EntityManager::KickSprite(int32 slot) {
+  SprStatus0A_Kicked(slot);
+}
+
+void EntityManager::CarrySprite(int32 slot) {
+  SprStatus0B_Carried(slot);
+}
+
+void EntityManager::GivePlayerStarPower() {
+  ::GivePlayerStarPower();
+}
+
+void EntityManager::SpawnPlayerFireball() {
+  ::SpawnPlayerFireball();
+}
+
+void EntityManager::SpawnScoreSpriteAtPlayerPosition(uint8 type) {
+  ::SpawnScoreSpriteAtPlayerPosition(type);
+}
+
+void EntityManager::SpawnSparkles(int32 slot) {
+  SpawnSparklesSpriteEntry(slot);
+}
+
+void EntityManager::SpawnNormalSpriteTurnAroundSmoke(int32 slot) {
+  ::SpawnNormalSpriteTurnAroundSmoke(slot);
+}
+
+void EntityManager::DamageSpriteByShell(int32 shell_slot, int32 target_slot) {
+  sub_1A685(shell_slot, target_slot);
+}
+
+void EntityManager::BounceSpriteOff(int32 slot) {
+  ChangeNormalSpriteDirection_FlipXSpeedAndDirection(slot);
+}
+
+uint8 EntityManager::YoshiGetSwallowTimer() {
+  return yoshi.swallow_timer();
+}
+
+uint8 EntityManager::YoshiGetKeyInMouth() {
+  return yoshi.key_in_mouth_flag();
 }

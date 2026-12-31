@@ -1,0 +1,8 @@
+{
+  "id": "player_hud",
+  "name": "Player Status HUD",
+  "version": "1.0.0",
+  "author": "SMW PC Port",
+  "script": "main.lua",
+  "priority": 90
+}

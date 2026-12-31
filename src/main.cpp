@@ -652,9 +652,11 @@ error_reading:;
       }
       case SDL_KEYDOWN:
         HandleInput(event.key.keysym.sym, event.key.keysym.mod, true);
+        LuaScriptEngine::Instance().SetKeyState(static_cast<uint16_t>(event.key.keysym.scancode), true);
         break;
       case SDL_KEYUP:
         HandleInput(event.key.keysym.sym, event.key.keysym.mod, false);
+        LuaScriptEngine::Instance().SetKeyState(static_cast<uint16_t>(event.key.keysym.scancode), false);
         break;
       case SDL_QUIT:
         running = false;

@@ -208,4 +208,24 @@ public:
     static bool IsPlayerOnYoshi();
     static void PlayerHurt();
     static void PlayerStompBounce();    // player.yspeed = -0x3C
+
+    // Rutinas originales de SMW (bank 01) expuestas a Lua.
+    static void StunSprite(int32 slot);           // SprStatus09_Stunned
+    static void KickSprite(int32 slot);           // SprStatus0A_Kicked
+    static void CarrySprite(int32 slot);          // SprStatus0B_Carried
+    static void GivePlayerStarPower();            // GivePlayerStarPower
+    static void SpawnPlayerFireball();            // SpawnPlayerFireball
+    static void SpawnScoreSpriteAtPlayerPosition(uint8 type);  // SpawnScoreSpriteAtPlayerPosition
+    static void SpawnSparkles(int32 slot);        // SpawnSparklesSpriteEntry
+    static void SpawnNormalSpriteTurnAroundSmoke(int32 slot); // SpawnNormalSpriteTurnAroundSmoke
+
+    // Daño vanilla de shell a sprite (usa sub_1A685 de SMW original).
+    static void DamageSpriteByShell(int32 shell_slot, int32 target_slot);
+
+    // Rebote de sprite contra obstáculo (usa ChangeNormalSpriteDirection_FlipXSpeedAndDirection).
+    static void BounceSpriteOff(int32 slot);
+
+    // Estado de Yoshi (backup directo de g_ram).
+    static uint8 YoshiGetSwallowTimer();
+    static uint8 YoshiGetKeyInMouth();
 };

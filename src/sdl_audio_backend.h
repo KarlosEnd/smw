@@ -52,6 +52,38 @@ public:
     // IAudioBackend overrides
     bool PlaySfx(uint8 channel, uint8 id) override;
     bool PlayMusic(uint8 id) override;
+    void SetSfxVolume(uint8 channel, uint8 volume) override;
+    void SetMusicVolume(uint8 volume) override;
+    void PauseMusic() override;
+    void ResumeMusic() override;
+
+    // -------------------------------------------------------------------------
+    // Extensión Fase 5: AudioClip / AudioSource / AudioListener
+    // Clips con nombre, fuentes de audio posicionales (con atenuación por
+    // distancia al oyente) y reproducción de one-shots solapados.
+    // -------------------------------------------------------------------------
+
+    // Carga un WAV con un nombre arbitrario (usado por AudioSource).
+    bool LoadNamedClip(const std::string& name, const std::string& path);
+
+    // Crea una fuente de audio y devuelve su id (índice en la tabla interna).
+    int CreateSource();
+
+    // Configuración de una fuente. Devuelve false si el id no existe.
+    bool SourceSetClip(int id, const std::string& name);
+    bool SourcePlay(int id);
+    bool SourceStop(int id);
+    bool SourceSetVolume(int id, float volume);   // 0.0 .. 1.0
+    bool SourceSetLoop(int id, bool loop);
+    bool SourceAttach(int id, int entity_id);     // id de entidad dinámica; -1 = mundo/desasociar
+    bool SourceSetPosition(int id, float x, float y);
+    // Reproduce un one-shot superpuesto (no interrumpe lo que suene en la fuente).
+    bool SourcePlayOneShot(int id, const std::string& name);
+
+    // Oyente: posición en el mundo y seguimiento automático al jugador.
+    void ListenerSet(float x, float y);
+    void ListenerFollowPlayer(bool follow);
+    void ListenerGet(float& x, float& y);
 
     // Mix active custom WAV voices into the interleaved S16 output buffer.
     void MixIntoBuffer(int16* buffer, int frames, int channels);
@@ -68,9 +100,37 @@ private:
 
     int target_freq_ = 44100;
     int target_channels_ = 2;
+    uint8 sfx_volume_[4] = { 255, 255, 255, 255 };
+    uint8 music_volume_ = 255;
+    bool music_paused_ = false;
     std::unordered_map<uint32, SoundClip> sfx_clips_;
     std::unordered_map<uint8, SoundClip> music_clips_;
     std::vector<ActiveVoice> active_sfx_;
     ActiveVoice active_music_;
     std::mutex mutex_;
+
+    // Extensión Fase 5.
+    struct AudioSource {
+        int id = -1;
+        std::string clip_name;
+        float volume = 1.0f;     // 0.0 .. 1.0
+        bool loop = false;
+        bool playing = false;
+        size_t pos = 0;
+        int attached_entity = -1; // id de entidad dinámica (EntityManager); -1 = mundo
+        float x = 0.0f, y = 0.0f; // posición en el mundo (cuando no está adjunta)
+    };
+    struct OneShotVoice {
+        const SoundClip* clip = nullptr;
+        size_t pos = 0;
+        float volume = 1.0f;
+        float x = 0.0f, y = 0.0f;
+    };
+
+    std::unordered_map<std::string, SoundClip> named_clips_;
+    std::vector<AudioSource> sources_;
+    std::vector<OneShotVoice> one_shots_;
+    float listener_x_ = 0.0f;
+    float listener_y_ = 0.0f;
+    bool listener_follow_player_ = false;
 };

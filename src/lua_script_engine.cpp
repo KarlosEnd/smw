@@ -7,6 +7,7 @@
 #include "entity_manager.h"
 #include "event_system.h"
 #include "game.h"
+#include "game_flags.h"
 #include "hybrid_render_backend.h"
 #include "io.h"
 #include "level_collision.h"
@@ -26,6 +27,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <set>
 #include <unordered_map>
 
 extern "C" {
@@ -598,6 +600,460 @@ namespace {
 
     int Lua_PlayerHurt(lua_State* /*L*/) { player.Hurt(); return 0; }
     int Lua_PlayerKill(lua_State* /*L*/) { player.Kill(); return 0; }
+
+    int Lua_PlayerGetPowerUp(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.current_power_up()));
+        return 1;
+    }
+    int Lua_PlayerSetPowerUp(lua_State* L) {
+        player.current_power_up() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetState(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.current_state()));
+        return 1;
+    }
+    int Lua_PlayerSetState(lua_State* L) {
+        player.current_state() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetX(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.xpos()));
+        return 1;
+    }
+    int Lua_PlayerSetX(lua_State* L) {
+        player.xpos() = static_cast<uint16>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetY(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.ypos()));
+        return 1;
+    }
+    int Lua_PlayerSetY(lua_State* L) {
+        player.ypos() = static_cast<uint16>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetXSpeed(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.xspeed()));
+        return 1;
+    }
+    int Lua_PlayerSetXSpeed(lua_State* L) {
+        player.xspeed() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetYSpeed(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.yspeed()));
+        return 1;
+    }
+    int Lua_PlayerSetYSpeed(lua_State* L) {
+        player.yspeed() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetFacing(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.facing_direction()));
+        return 1;
+    }
+    int Lua_PlayerSetFacing(lua_State* L) {
+        player.facing_direction() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetLives(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.current_life_count()));
+        return 1;
+    }
+    int Lua_PlayerSetLives(lua_State* L) {
+        player.current_life_count() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerGetCoins(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(player.current_coin_count()));
+        return 1;
+    }
+    int Lua_PlayerSetCoins(lua_State* L) {
+        player.current_coin_count() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_PlayerIsOnYoshi(lua_State* L) {
+        lua_pushboolean(L, player.riding_yoshi_flag() != 0 ? 1 : 0);
+        return 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.sprite.* bindings (acceso total a SpriteSlot desde Lua)
+    // -------------------------------------------------------------------------
+
+    // Devuelve false (y empuja nil) cuando el slot no existe.
+    static bool SpriteSlotExists(lua_State* L, int32 slot) {
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) {
+            lua_pushnil(L);
+            return false;
+        }
+        return true;
+    }
+
+    // Escribe un valor entero en un campo de SpriteSlot por nombre.
+    // Soporta todos los campos uint8, "x"/"y" (uint16 combinados) y
+    // "bits1656|bits1662|bits166e|bits167a|bits1686|bits190f" (property bits).
+    static bool SpriteSlotSetField(SpriteSlot& s, const char* key, double v) {
+        auto u8 = [&](uint8 SpriteSlot::* ptr) {
+            s.*ptr = static_cast<uint8>(v);
+        };
+        if (std::strcmp(key, "spriteid") == 0)          { u8(&SpriteSlot::spriteid); return true; }
+        if (std::strcmp(key, "yspeed") == 0)           { u8(&SpriteSlot::yspeed); return true; }
+        if (std::strcmp(key, "xspeed") == 0)           { u8(&SpriteSlot::xspeed); return true; }
+        if (std::strcmp(key, "table00c2") == 0)        { u8(&SpriteSlot::table00c2); return true; }
+        if (std::strcmp(key, "ypos_lo") == 0)          { u8(&SpriteSlot::ypos_lo); return true; }
+        if (std::strcmp(key, "xpos_lo") == 0)          { u8(&SpriteSlot::xpos_lo); return true; }
+        if (std::strcmp(key, "ypos_hi") == 0)          { u8(&SpriteSlot::ypos_hi); return true; }
+        if (std::strcmp(key, "xpos_hi") == 0)          { u8(&SpriteSlot::xpos_hi); return true; }
+        if (std::strcmp(key, "sub_ypos") == 0)         { u8(&SpriteSlot::sub_ypos); return true; }
+        if (std::strcmp(key, "sub_xpos") == 0)         { u8(&SpriteSlot::sub_xpos); return true; }
+        if (std::strcmp(key, "current_status") == 0 ||
+            std::strcmp(key, "status") == 0)           { u8(&SpriteSlot::current_status); return true; }
+        if (std::strcmp(key, "table1504") == 0)        { u8(&SpriteSlot::table1504); return true; }
+        if (std::strcmp(key, "table1510") == 0)        { u8(&SpriteSlot::table1510); return true; }
+        if (std::strcmp(key, "table151c") == 0)        { u8(&SpriteSlot::table151c); return true; }
+        if (std::strcmp(key, "table1528") == 0)        { u8(&SpriteSlot::table1528); return true; }
+        if (std::strcmp(key, "table1534") == 0)        { u8(&SpriteSlot::table1534); return true; }
+        if (std::strcmp(key, "decrementing_table1540") == 0) { u8(&SpriteSlot::decrementing_table1540); return true; }
+        if (std::strcmp(key, "decrementing_table154c") == 0) { u8(&SpriteSlot::decrementing_table154c); return true; }
+        if (std::strcmp(key, "decrementing_table1558") == 0) { u8(&SpriteSlot::decrementing_table1558); return true; }
+        if (std::strcmp(key, "decrementing_table1564") == 0) { u8(&SpriteSlot::decrementing_table1564); return true; }
+        if (std::strcmp(key, "table1570") == 0)        { u8(&SpriteSlot::table1570); return true; }
+        if (std::strcmp(key, "table157c") == 0)        { u8(&SpriteSlot::table157c); return true; }
+        if (std::strcmp(key, "table1588") == 0)        { u8(&SpriteSlot::table1588); return true; }
+        if (std::strcmp(key, "table1594") == 0)        { u8(&SpriteSlot::table1594); return true; }
+        if (std::strcmp(key, "xoffscreen_flag") == 0)  { u8(&SpriteSlot::xoffscreen_flag); return true; }
+        if (std::strcmp(key, "decrementing_table15ac") == 0) { u8(&SpriteSlot::decrementing_table15ac); return true; }
+        if (std::strcmp(key, "slope_surface_its_on") == 0) { u8(&SpriteSlot::slope_surface_its_on); return true; }
+        if (std::strcmp(key, "table15c4") == 0)        { u8(&SpriteSlot::table15c4); return true; }
+        if (std::strcmp(key, "table15d0") == 0)        { u8(&SpriteSlot::table15d0); return true; }
+        if (std::strcmp(key, "no_level_collision_flag") == 0) { u8(&SpriteSlot::no_level_collision_flag); return true; }
+        if (std::strcmp(key, "oamindex") == 0)         { u8(&SpriteSlot::oamindex); return true; }
+        if (std::strcmp(key, "table15f6") == 0)        { u8(&SpriteSlot::table15f6); return true; }
+        if (std::strcmp(key, "table1602") == 0)        { u8(&SpriteSlot::table1602); return true; }
+        if (std::strcmp(key, "table160e") == 0)        { u8(&SpriteSlot::table160e); return true; }
+        if (std::strcmp(key, "load_status_table_index") == 0) { u8(&SpriteSlot::load_status_table_index); return true; }
+        if (std::strcmp(key, "table1626") == 0)        { u8(&SpriteSlot::table1626); return true; }
+        if (std::strcmp(key, "table1632") == 0)        { u8(&SpriteSlot::table1632); return true; }
+        if (std::strcmp(key, "decrementing_table163e") == 0) { u8(&SpriteSlot::decrementing_table163e); return true; }
+        if (std::strcmp(key, "table164a") == 0)        { u8(&SpriteSlot::table164a); return true; }
+        if (std::strcmp(key, "property_bits1656") == 0 || std::strcmp(key, "bits1656") == 0) { u8(&SpriteSlot::property_bits1656); return true; }
+        if (std::strcmp(key, "property_bits1662") == 0 || std::strcmp(key, "bits1662") == 0) { u8(&SpriteSlot::property_bits1662); return true; }
+        if (std::strcmp(key, "property_bits166e") == 0 || std::strcmp(key, "bits166e") == 0) { u8(&SpriteSlot::property_bits166e); return true; }
+        if (std::strcmp(key, "property_bits167a") == 0 || std::strcmp(key, "bits167a") == 0) { u8(&SpriteSlot::property_bits167a); return true; }
+        if (std::strcmp(key, "property_bits1686") == 0 || std::strcmp(key, "bits1686") == 0) { u8(&SpriteSlot::property_bits1686); return true; }
+        if (std::strcmp(key, "yoffscreen_flag") == 0)  { u8(&SpriteSlot::yoffscreen_flag); return true; }
+        if (std::strcmp(key, "table187b") == 0)        { u8(&SpriteSlot::table187b); return true; }
+        if (std::strcmp(key, "property_bits190f") == 0 || std::strcmp(key, "bits190f") == 0) { u8(&SpriteSlot::property_bits190f); return true; }
+        if (std::strcmp(key, "x") == 0) { int32_t iv = static_cast<int32_t>(v); s.xpos_lo = static_cast<uint8>(iv & 0xFFu); s.xpos_hi = static_cast<uint8>((iv >> 8) & 0xFFu); return true; }
+        if (std::strcmp(key, "y") == 0) { int32_t iv = static_cast<int32_t>(v); s.ypos_lo = static_cast<uint8>(iv & 0xFFu); s.ypos_hi = static_cast<uint8>((iv >> 8) & 0xFFu); return true; }
+        return false;
+    }
+
+    // Lee un campo de SpriteSlot por nombre y lo empuja en la pila de Lua.
+    static bool SpriteSlotGetField(lua_State* L, const SpriteSlot& s, const char* key) {
+        auto push = [&](uint8 SpriteSlot::* ptr) {
+            lua_pushinteger(L, static_cast<lua_Integer>(s.*ptr));
+        };
+        if (std::strcmp(key, "spriteid") == 0)          { push(&SpriteSlot::spriteid); return true; }
+        if (std::strcmp(key, "yspeed") == 0)           { push(&SpriteSlot::yspeed); return true; }
+        if (std::strcmp(key, "xspeed") == 0)           { push(&SpriteSlot::xspeed); return true; }
+        if (std::strcmp(key, "table00c2") == 0)        { push(&SpriteSlot::table00c2); return true; }
+        if (std::strcmp(key, "ypos_lo") == 0)          { push(&SpriteSlot::ypos_lo); return true; }
+        if (std::strcmp(key, "xpos_lo") == 0)          { push(&SpriteSlot::xpos_lo); return true; }
+        if (std::strcmp(key, "ypos_hi") == 0)          { push(&SpriteSlot::ypos_hi); return true; }
+        if (std::strcmp(key, "xpos_hi") == 0)          { push(&SpriteSlot::xpos_hi); return true; }
+        if (std::strcmp(key, "sub_ypos") == 0)         { push(&SpriteSlot::sub_ypos); return true; }
+        if (std::strcmp(key, "sub_xpos") == 0)         { push(&SpriteSlot::sub_xpos); return true; }
+        if (std::strcmp(key, "current_status") == 0 ||
+            std::strcmp(key, "status") == 0)           { push(&SpriteSlot::current_status); return true; }
+        if (std::strcmp(key, "table1504") == 0)        { push(&SpriteSlot::table1504); return true; }
+        if (std::strcmp(key, "table1510") == 0)        { push(&SpriteSlot::table1510); return true; }
+        if (std::strcmp(key, "table151c") == 0)        { push(&SpriteSlot::table151c); return true; }
+        if (std::strcmp(key, "table1528") == 0)        { push(&SpriteSlot::table1528); return true; }
+        if (std::strcmp(key, "table1534") == 0)        { push(&SpriteSlot::table1534); return true; }
+        if (std::strcmp(key, "decrementing_table1540") == 0) { push(&SpriteSlot::decrementing_table1540); return true; }
+        if (std::strcmp(key, "decrementing_table154c") == 0) { push(&SpriteSlot::decrementing_table154c); return true; }
+        if (std::strcmp(key, "decrementing_table1558") == 0) { push(&SpriteSlot::decrementing_table1558); return true; }
+        if (std::strcmp(key, "decrementing_table1564") == 0) { push(&SpriteSlot::decrementing_table1564); return true; }
+        if (std::strcmp(key, "table1570") == 0)        { push(&SpriteSlot::table1570); return true; }
+        if (std::strcmp(key, "table157c") == 0)        { push(&SpriteSlot::table157c); return true; }
+        if (std::strcmp(key, "table1588") == 0)        { push(&SpriteSlot::table1588); return true; }
+        if (std::strcmp(key, "table1594") == 0)        { push(&SpriteSlot::table1594); return true; }
+        if (std::strcmp(key, "xoffscreen_flag") == 0)  { push(&SpriteSlot::xoffscreen_flag); return true; }
+        if (std::strcmp(key, "decrementing_table15ac") == 0) { push(&SpriteSlot::decrementing_table15ac); return true; }
+        if (std::strcmp(key, "slope_surface_its_on") == 0) { push(&SpriteSlot::slope_surface_its_on); return true; }
+        if (std::strcmp(key, "table15c4") == 0)        { push(&SpriteSlot::table15c4); return true; }
+        if (std::strcmp(key, "table15d0") == 0)        { push(&SpriteSlot::table15d0); return true; }
+        if (std::strcmp(key, "no_level_collision_flag") == 0) { push(&SpriteSlot::no_level_collision_flag); return true; }
+        if (std::strcmp(key, "oamindex") == 0)         { push(&SpriteSlot::oamindex); return true; }
+        if (std::strcmp(key, "table15f6") == 0)        { push(&SpriteSlot::table15f6); return true; }
+        if (std::strcmp(key, "table1602") == 0)        { push(&SpriteSlot::table1602); return true; }
+        if (std::strcmp(key, "table160e") == 0)        { push(&SpriteSlot::table160e); return true; }
+        if (std::strcmp(key, "load_status_table_index") == 0) { push(&SpriteSlot::load_status_table_index); return true; }
+        if (std::strcmp(key, "table1626") == 0)        { push(&SpriteSlot::table1626); return true; }
+        if (std::strcmp(key, "table1632") == 0)        { push(&SpriteSlot::table1632); return true; }
+        if (std::strcmp(key, "decrementing_table163e") == 0) { push(&SpriteSlot::decrementing_table163e); return true; }
+        if (std::strcmp(key, "table164a") == 0)        { push(&SpriteSlot::table164a); return true; }
+        if (std::strcmp(key, "property_bits1656") == 0 || std::strcmp(key, "bits1656") == 0) { push(&SpriteSlot::property_bits1656); return true; }
+        if (std::strcmp(key, "property_bits1662") == 0 || std::strcmp(key, "bits1662") == 0) { push(&SpriteSlot::property_bits1662); return true; }
+        if (std::strcmp(key, "property_bits166e") == 0 || std::strcmp(key, "bits166e") == 0) { push(&SpriteSlot::property_bits166e); return true; }
+        if (std::strcmp(key, "property_bits167a") == 0 || std::strcmp(key, "bits167a") == 0) { push(&SpriteSlot::property_bits167a); return true; }
+        if (std::strcmp(key, "property_bits1686") == 0 || std::strcmp(key, "bits1686") == 0) { push(&SpriteSlot::property_bits1686); return true; }
+        if (std::strcmp(key, "yoffscreen_flag") == 0)  { push(&SpriteSlot::yoffscreen_flag); return true; }
+        if (std::strcmp(key, "table187b") == 0)        { push(&SpriteSlot::table187b); return true; }
+        if (std::strcmp(key, "property_bits190f") == 0 || std::strcmp(key, "bits190f") == 0) { push(&SpriteSlot::property_bits190f); return true; }
+        if (std::strcmp(key, "x") == 0) {
+            lua_pushinteger(L, static_cast<lua_Integer>(s.xpos_lo | (s.xpos_hi << 8)));
+            return true;
+        }
+        if (std::strcmp(key, "y") == 0) {
+            lua_pushinteger(L, static_cast<lua_Integer>(s.ypos_lo | (s.ypos_hi << 8)));
+            return true;
+        }
+        return false;
+    }
+
+    static int Lua_SpriteGet(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) return 1;
+        Sprite s(slot);
+        lua_createtable(L, 0, 44);
+        lua_pushinteger(L, s.spriteid());               lua_setfield(L, -2, "spriteid");
+        lua_pushinteger(L, s.yspeed());                 lua_setfield(L, -2, "yspeed");
+        lua_pushinteger(L, s.xspeed());                 lua_setfield(L, -2, "xspeed");
+        lua_pushinteger(L, s.table00c2());              lua_setfield(L, -2, "table00c2");
+        lua_pushinteger(L, s.ypos_lo());                lua_setfield(L, -2, "ypos_lo");
+        lua_pushinteger(L, s.xpos_lo());                lua_setfield(L, -2, "xpos_lo");
+        lua_pushinteger(L, s.ypos_hi());                lua_setfield(L, -2, "ypos_hi");
+        lua_pushinteger(L, s.xpos_hi());                lua_setfield(L, -2, "xpos_hi");
+        lua_pushinteger(L, s.sub_ypos());               lua_setfield(L, -2, "sub_ypos");
+        lua_pushinteger(L, s.sub_xpos());               lua_setfield(L, -2, "sub_xpos");
+        lua_pushinteger(L, s.current_status());         lua_setfield(L, -2, "current_status");
+        lua_pushinteger(L, s.current_status());         lua_setfield(L, -2, "status");
+        lua_pushinteger(L, s.table1504());              lua_setfield(L, -2, "table1504");
+        lua_pushinteger(L, s.table1510());              lua_setfield(L, -2, "table1510");
+        lua_pushinteger(L, s.table151c());              lua_setfield(L, -2, "table151c");
+        lua_pushinteger(L, s.table1528());              lua_setfield(L, -2, "table1528");
+        lua_pushinteger(L, s.table1534());              lua_setfield(L, -2, "table1534");
+        lua_pushinteger(L, s.decrementing_table1540()); lua_setfield(L, -2, "decrementing_table1540");
+        lua_pushinteger(L, s.decrementing_table154c()); lua_setfield(L, -2, "decrementing_table154c");
+        lua_pushinteger(L, s.decrementing_table1558()); lua_setfield(L, -2, "decrementing_table1558");
+        lua_pushinteger(L, s.decrementing_table1564()); lua_setfield(L, -2, "decrementing_table1564");
+        lua_pushinteger(L, s.table1570());              lua_setfield(L, -2, "table1570");
+        lua_pushinteger(L, s.table157c());              lua_setfield(L, -2, "table157c");
+        lua_pushinteger(L, s.table1588());              lua_setfield(L, -2, "table1588");
+        lua_pushinteger(L, s.table1594());              lua_setfield(L, -2, "table1594");
+        lua_pushinteger(L, s.xoffscreen_flag());        lua_setfield(L, -2, "xoffscreen_flag");
+        lua_pushinteger(L, s.decrementing_table15ac()); lua_setfield(L, -2, "decrementing_table15ac");
+        lua_pushinteger(L, s.slope_surface_its_on());   lua_setfield(L, -2, "slope_surface_its_on");
+        lua_pushinteger(L, s.table15c4());              lua_setfield(L, -2, "table15c4");
+        lua_pushinteger(L, s.table15d0());              lua_setfield(L, -2, "table15d0");
+        lua_pushinteger(L, s.no_level_collision_flag());lua_setfield(L, -2, "no_level_collision_flag");
+        lua_pushinteger(L, s.oamindex());               lua_setfield(L, -2, "oamindex");
+        lua_pushinteger(L, s.table15f6());              lua_setfield(L, -2, "table15f6");
+        lua_pushinteger(L, s.table1602());              lua_setfield(L, -2, "table1602");
+        lua_pushinteger(L, s.table160e());              lua_setfield(L, -2, "table160e");
+        lua_pushinteger(L, s.load_status_table_index());lua_setfield(L, -2, "load_status_table_index");
+        lua_pushinteger(L, s.table1626());              lua_setfield(L, -2, "table1626");
+        lua_pushinteger(L, s.table1632());              lua_setfield(L, -2, "table1632");
+        lua_pushinteger(L, s.decrementing_table163e()); lua_setfield(L, -2, "decrementing_table163e");
+        lua_pushinteger(L, s.table164a());              lua_setfield(L, -2, "table164a");
+        lua_pushinteger(L, s.property_bits1656());      lua_setfield(L, -2, "property_bits1656");
+        lua_pushinteger(L, s.property_bits1662());      lua_setfield(L, -2, "property_bits1662");
+        lua_pushinteger(L, s.property_bits166e());      lua_setfield(L, -2, "property_bits166e");
+        lua_pushinteger(L, s.property_bits167a());      lua_setfield(L, -2, "property_bits167a");
+        lua_pushinteger(L, s.property_bits1686());      lua_setfield(L, -2, "property_bits1686");
+        lua_pushinteger(L, s.yoffscreen_flag());        lua_setfield(L, -2, "yoffscreen_flag");
+        lua_pushinteger(L, s.table187b());              lua_setfield(L, -2, "table187b");
+        lua_pushinteger(L, s.property_bits190f());      lua_setfield(L, -2, "property_bits190f");
+        // Campos combinados (uint16).
+        lua_pushinteger(L, static_cast<lua_Integer>(s.xpos())); lua_setfield(L, -2, "x");
+        lua_pushinteger(L, static_cast<lua_Integer>(s.ypos())); lua_setfield(L, -2, "y");
+        return 1;
+    }
+
+    static int Lua_SpriteSet(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        const char* key = luaL_checkstring(L, 2);
+        double v = luaL_checknumber(L, 3);
+        SpriteSlot& s = g_sprite_slots[slot];
+        lua_pushboolean(L, SpriteSlotSetField(s, key, v) ? 1 : 0);
+        return 1;
+    }
+
+    static int Lua_SpriteX(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) return 1;
+        lua_pushinteger(L, static_cast<lua_Integer>(Sprite(slot).xpos()));
+        return 1;
+    }
+    static int Lua_SpriteSetX(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        Sprite s(slot);
+        s.set_xpos(static_cast<uint16>(luaL_checkinteger(L, 2)));
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    static int Lua_SpriteY(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) return 1;
+        lua_pushinteger(L, static_cast<lua_Integer>(Sprite(slot).ypos()));
+        return 1;
+    }
+    static int Lua_SpriteSetY(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        Sprite s(slot);
+        s.set_ypos(static_cast<uint16>(luaL_checkinteger(L, 2)));
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    static int Lua_SpriteXSpeed(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) return 1;
+        lua_pushinteger(L, static_cast<lua_Integer>(static_cast<int8>(Sprite(slot).xspeed())));
+        return 1;
+    }
+    static int Lua_SpriteSetXSpeed(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        Sprite(slot).xspeed() = static_cast<uint8>(luaL_checkinteger(L, 2));
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    static int Lua_SpriteYSpeed(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) return 1;
+        lua_pushinteger(L, static_cast<lua_Integer>(static_cast<int8>(Sprite(slot).yspeed())));
+        return 1;
+    }
+    static int Lua_SpriteSetYSpeed(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        Sprite(slot).yspeed() = static_cast<uint8>(luaL_checkinteger(L, 2));
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    static int Lua_SpriteStatus(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) return 1;
+        lua_pushinteger(L, static_cast<lua_Integer>(Sprite(slot).current_status()));
+        return 1;
+    }
+    static int Lua_SpriteSetStatus(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        Sprite(slot).current_status() = static_cast<uint8>(luaL_checkinteger(L, 2));
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    static int Lua_SpriteSpriteId(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) return 1;
+        lua_pushinteger(L, static_cast<lua_Integer>(Sprite(slot).spriteid()));
+        return 1;
+    }
+    static int Lua_SpriteSetSpriteId(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        Sprite(slot).spriteid() = static_cast<uint8>(luaL_checkinteger(L, 2));
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    static int Lua_SpriteProperty(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) return 1;
+        const char* name = luaL_checkstring(L, 2);
+        Sprite s(slot);
+        lua_Integer v = 0;
+        if (std::strcmp(name, "bits1656") == 0) v = s.property_bits1656();
+        else if (std::strcmp(name, "bits1662") == 0) v = s.property_bits1662();
+        else if (std::strcmp(name, "bits166e") == 0) v = s.property_bits166e();
+        else if (std::strcmp(name, "bits167a") == 0) v = s.property_bits167a();
+        else if (std::strcmp(name, "bits1686") == 0) v = s.property_bits1686();
+        else if (std::strcmp(name, "bits190f") == 0) v = s.property_bits190f();
+        else { lua_pushnil(L); return 1; }
+        lua_pushinteger(L, v);
+        return 1;
+    }
+    static int Lua_SpriteSetProperty(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        const char* name = luaL_checkstring(L, 2);
+        lua_Integer v = luaL_checkinteger(L, 3);
+        Sprite s(slot);
+        bool ok = false;
+        if (std::strcmp(name, "bits1656") == 0) { s.property_bits1656() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "bits1662") == 0) { s.property_bits1662() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "bits166e") == 0) { s.property_bits166e() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "bits167a") == 0) { s.property_bits167a() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "bits1686") == 0) { s.property_bits1686() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "bits190f") == 0) { s.property_bits190f() = static_cast<uint8>(v); ok = true; }
+        lua_pushboolean(L, ok ? 1 : 0);
+        return 1;
+    }
+    static int Lua_SpriteSpawn(lua_State* L) {
+        uint8 sprite_id = static_cast<uint8>(luaL_checkinteger(L, 1));
+        uint16 px = static_cast<uint16>(luaL_optinteger(L, 2, 0));
+        uint16 py = static_cast<uint16>(luaL_optinteger(L, 3, 0));
+
+        int32 k = SpritePool::AllocateSlot(true);
+        if (k < 0) {
+            lua_pushnil(L);
+            return 1;
+        }
+        Sprite s(k);
+        s.spriteid() = sprite_id;
+        s.current_status() = 1; // Se inicializa en el próximo frame
+        s.set_xpos(px);
+        s.set_ypos(py);
+        s.xspeed() = 0;
+        s.yspeed() = 0;
+        InitializeNormalSpriteRAMTables(k);
+        AssignEntityForSlot(k, sprite_id);
+        lua_pushinteger(L, k);
+        return 1;
+    }
+    static int Lua_SpriteKill(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        Sprite(slot).current_status() = 0;
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    static int Lua_SpriteStun(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        Sprite s(slot);
+        s.current_status() = 9;        // Aturdido
+        s.decrementing_table1540() = 8; // Timer de aturdido (8 frames)
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    static int Lua_SpriteIsActive(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        lua_pushboolean(L, Sprite(slot).current_status() != 0 ? 1 : 0);
+        return 1;
+    }
+    static int Lua_SpriteList(lua_State* L) {
+        lua_createtable(L, 0, 0);
+        int32 n = 0;
+        for (size_t i = 0; i < SpritePool::Count(); ++i) {
+            if (g_sprite_slots[i].current_status != 0) {
+                lua_pushinteger(L, static_cast<lua_Integer>(i));
+                lua_rawseti(L, -2, ++n);
+            }
+        }
+        return 1;
+    }
 
     // -------------------------------------------------------------------------
     // smw.save.* & smw.entities.* bindings
@@ -1733,10 +2189,10 @@ void ApplyAnimationFrame(Entity* e) {
             Sprite s(id);
             if (std::strcmp(key, "x") == 0) s.set_xpos(static_cast<uint16>(luaL_checknumber(L, 3)));
             else if (std::strcmp(key, "y") == 0) s.set_ypos(static_cast<uint16>(luaL_checknumber(L, 3)));
-            else if (std::strcmp(key, "vx") == 0) s.xspeed() = static_cast<uint8>(static_cast<int8>(luaL_checkinteger(L, 3)));
-            else if (std::strcmp(key, "vy") == 0) s.yspeed() = static_cast<uint8>(static_cast<int8>(luaL_checkinteger(L, 3)));
-            else if (std::strcmp(key, "status") == 0) s.current_status() = static_cast<uint8>(luaL_checkinteger(L, 3));
-            else if (std::strcmp(key, "sprite_id") == 0) s.spriteid() = static_cast<uint8>(luaL_checkinteger(L, 3));
+            else if (std::strcmp(key, "vx") == 0) s.xspeed() = static_cast<uint8>(static_cast<int8>(luaL_checknumber(L, 3)));
+            else if (std::strcmp(key, "vy") == 0) s.yspeed() = static_cast<uint8>(static_cast<int8>(luaL_checknumber(L, 3)));
+            else if (std::strcmp(key, "status") == 0) s.current_status() = static_cast<uint8>(luaL_checknumber(L, 3));
+            else if (std::strcmp(key, "sprite_id") == 0) s.spriteid() = static_cast<uint8>(luaL_checknumber(L, 3));
             else if (std::strcmp(key, "persistent") == 0) EntityManager::SetSlotPersistent(id, lua_toboolean(L, 3) != 0);
             return 0;
         }
@@ -1939,6 +2395,75 @@ void ApplyAnimationFrame(Entity* e) {
     int Lua_PhysicsPlayerStompBounce(lua_State* L) {
         EntityManager::PlayerStompBounce();
         return 0;
+    }
+
+    int Lua_PhysicsStunSprite(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::StunSprite(slot);
+        return 0;
+    }
+
+    int Lua_PhysicsKickSprite(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::KickSprite(slot);
+        return 0;
+    }
+
+    int Lua_PhysicsCarrySprite(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::CarrySprite(slot);
+        return 0;
+    }
+
+    int Lua_PhysicsGivePlayerStarPower(lua_State* L) {
+        EntityManager::GivePlayerStarPower();
+        return 0;
+    }
+
+    int Lua_PhysicsSpawnPlayerFireball(lua_State* L) {
+        EntityManager::SpawnPlayerFireball();
+        return 0;
+    }
+
+    int Lua_PhysicsSpawnScoreSpriteAtPlayerPosition(lua_State* L) {
+        uint8 type = static_cast<uint8>(luaL_checkinteger(L, 1));
+        EntityManager::SpawnScoreSpriteAtPlayerPosition(type);
+        return 0;
+    }
+
+    int Lua_PhysicsSpawnSparkles(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::SpawnSparkles(slot);
+        return 0;
+    }
+
+    int Lua_PhysicsSpawnNormalSpriteTurnAroundSmoke(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::SpawnNormalSpriteTurnAroundSmoke(slot);
+        return 0;
+    }
+
+    int Lua_PhysicsDamageSpriteByShell(lua_State* L) {
+        int32 shell_slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        int32 target_slot = static_cast<int32>(luaL_checkinteger(L, 2));
+        EntityManager::DamageSpriteByShell(shell_slot, target_slot);
+        return 0;
+    }
+
+    int Lua_PhysicsBounceSpriteOff(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        EntityManager::BounceSpriteOff(slot);
+        return 0;
+    }
+
+    int Lua_YoshiGetSwallowTimer(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::YoshiGetSwallowTimer()));
+        return 1;
+    }
+
+    int Lua_YoshiGetKeyInMouth(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(EntityManager::YoshiGetKeyInMouth()));
+        return 1;
     }
 
     // -------------------------------------------------------------------------
@@ -2180,6 +2705,163 @@ void ApplyAnimationFrame(Entity* e) {
         return 1;
     }
 
+    // Estado de teclado para el evento "key_down" y smw.input.key_down(scancode).
+    std::set<uint16_t> g_keys_down;
+
+    int Lua_InputKeyDown(lua_State* L) {
+        uint16 scancode = static_cast<uint16_t>(luaL_checkinteger(L, 1));
+        lua_pushboolean(L, g_keys_down.count(scancode) ? 1 : 0);
+        return 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.ui.* bindings (elementos de HUD/UI renderizados sobre el juego,
+    // en overlay_render cada frame).
+    // en overlay_render cada frame).
+    // -------------------------------------------------------------------------
+
+    struct UIElement {
+        int id = 0;
+        int type = 0;      // 0 = texto, 1 = rect, 2 = imagen
+        std::string text;
+        std::string texture_id;
+        int x = 0, y = 0;
+        int w = 0, h = 0;
+        uint8 r = 255, g = 255, b = 255, a = 255;
+    };
+
+    std::unordered_map<int, UIElement> g_ui_elements;
+    int g_ui_next_id = 1;
+
+    static UIElement* UIFind(int id) {
+        auto it = g_ui_elements.find(id);
+        return it == g_ui_elements.end() ? nullptr : &it->second;
+    }
+
+    static int UIUpsert(UIElement el) {
+        if (el.id <= 0) {
+            el.id = g_ui_next_id++;
+            g_ui_elements.emplace(el.id, el);
+            return el.id;
+        }
+        if (auto* e = UIFind(el.id)) {
+            *e = el;
+            e->id = el.id;
+        } else {
+            g_ui_elements.emplace(el.id, el);
+        }
+        return el.id;
+    }
+
+    static int Lua_UIText(lua_State* L) {
+        int id = static_cast<int>(luaL_optinteger(L, 1, 0));
+        const char* text = luaL_checkstring(L, 2);
+        int x = static_cast<int>(luaL_checkinteger(L, 3));
+        int y = static_cast<int>(luaL_checkinteger(L, 4));
+        uint8 r = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 5, 255), 0, 255));
+        uint8 g = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 6, 255), 0, 255));
+        uint8 b = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 7, 255), 0, 255));
+        UIElement el;
+        el.type = 0;
+        el.text = text;
+        el.x = x;
+        el.y = y;
+        el.r = r;
+        el.g = g;
+        el.b = b;
+        el.a = 255;
+        el.id = id;
+        lua_pushinteger(L, UIUpsert(el));
+        return 1;
+    }
+
+    static int Lua_UIRect(lua_State* L) {
+        int id = static_cast<int>(luaL_optinteger(L, 1, 0));
+        int x = static_cast<int>(luaL_checkinteger(L, 2));
+        int y = static_cast<int>(luaL_checkinteger(L, 3));
+        int w = static_cast<int>(luaL_checkinteger(L, 4));
+        int h = static_cast<int>(luaL_checkinteger(L, 5));
+        uint8 r = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 6, 0), 0, 255));
+        uint8 g = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 7, 0), 0, 255));
+        uint8 b = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 8, 0), 0, 255));
+        uint8 a = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 9, 255), 0, 255));
+        UIElement el;
+        el.type = 1;
+        el.x = x;
+        el.y = y;
+        el.w = w;
+        el.h = h;
+        el.r = r;
+        el.g = g;
+        el.b = b;
+        el.a = a;
+        el.id = id;
+        lua_pushinteger(L, UIUpsert(el));
+        return 1;
+    }
+
+    static int Lua_UIImage(lua_State* L) {
+        int id = static_cast<int>(luaL_optinteger(L, 1, 0));
+        const char* tex = luaL_checkstring(L, 2);
+        int x = static_cast<int>(luaL_checkinteger(L, 3));
+        int y = static_cast<int>(luaL_checkinteger(L, 4));
+        int w = static_cast<int>(luaL_optinteger(L, 5, 0));
+        int h = static_cast<int>(luaL_optinteger(L, 6, 0));
+        uint8 a = static_cast<uint8>(std::clamp<lua_Integer>(luaL_optinteger(L, 7, 255), 0, 255));
+        UIElement el;
+        el.type = 2;
+        el.texture_id = tex;
+        el.x = x;
+        el.y = y;
+        el.w = w;
+        el.h = h;
+        el.a = a;
+        el.id = id;
+        lua_pushinteger(L, UIUpsert(el));
+        return 1;
+    }
+
+    static int Lua_UIRemove(lua_State* L) {
+        int id = static_cast<int>(luaL_checkinteger(L, 1));
+        lua_pushboolean(L, g_ui_elements.erase(id) ? 1 : 0);
+        return 1;
+    }
+
+    static int Lua_UIClear(lua_State* /*L*/) {
+        g_ui_elements.clear();
+        return 0;
+    }
+
+    static void RenderUIElements() {
+        auto& eng = LuaScriptEngine::Instance();
+        uint8* dst = eng.ScenePixels();
+        if (!dst || g_ui_elements.empty())
+            return;
+        int pitch = eng.ScenePitch();
+        int dw = eng.SceneWidth();
+        int dh = eng.SceneHeight();
+        int scale = eng.SceneScale();
+        for (const auto& kv : g_ui_elements) {
+            const UIElement& el = kv.second;
+            int x = el.x * scale;
+            int y = el.y * scale;
+            if (el.type == 0) {
+                LuaConstants::DrawTextARGB(dst, pitch, dw, dh, el.text.c_str(), x, y, el.r, el.g, el.b, scale);
+            } else if (el.type == 1) {
+                LuaConstants::DrawRectARGB(dst, pitch, dw, dh, x, y, el.w * scale, el.h * scale, el.r, el.g, el.b, el.a);
+            } else if (el.type == 2) {
+                if (el.texture_id.empty())
+                    continue;
+                const auto* tex = HybridRenderBackend::Instance().FindTexture(el.texture_id.c_str());
+                if (!tex)
+                    continue;
+                int w = el.w > 0 ? el.w * scale : static_cast<int>(tex->width) * scale;
+                int h = el.h > 0 ? el.h * scale : static_cast<int>(tex->height) * scale;
+                HybridRenderBackend::BlitTextureARGB(dst, pitch, dw, dh, *tex, x, y, w, h, false, false, el.a);
+            }
+        }
+    }
+
     int Lua_RamReadU8(lua_State* L) {
         uint32 addr = static_cast<uint32>(luaL_checkinteger(L, 1)) & 0x1FFFFu;
         lua_pushinteger(L, g_ram[addr]);
@@ -2205,6 +2887,625 @@ void ApplyAnimationFrame(Entity* e) {
         g_ram[addr] = static_cast<uint8>(v & 0xFF);
         g_ram[addr + 1] = static_cast<uint8>((v >> 8) & 0xFF);
         return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.game.* bindings
+    // -------------------------------------------------------------------------
+    int Lua_GameGetMode(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(Game::CurrentMode()));
+        return 1;
+    }
+    int Lua_GameSetMode(lua_State* L) {
+        GameMode mode = static_cast<GameMode>(static_cast<uint8>(luaL_checkinteger(L, 1)));
+        Game::SetMode(mode);
+        return 0;
+    }
+    int Lua_GameProcessMode(lua_State* L) {
+        Game::ProcessMode();
+        return 0;
+    }
+    int Lua_GameRunOneFrame(lua_State* L) {
+        Game::RunOneFrame();
+        return 0;
+    }
+    int Lua_GamePollInputs(lua_State* L) {
+        Game::PollInputs();
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.game.* — funciones originales de SMW (Fase 2).
+    // Envuelven rutinas de smw_0*.cpp sin modificarlas.
+    // -------------------------------------------------------------------------
+
+    int Lua_GameHurtPlayer(lua_State* /*L*/) {
+        player.Hurt();
+        return 0;
+    }
+
+    int Lua_GameKillPlayer(lua_State* /*L*/) {
+        player.Kill();
+        return 0;
+    }
+
+    int Lua_GameCheckPlayerSpriteCollision(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) {
+            lua_pushinteger(L, 0);
+            return 1;
+        }
+        lua_pushinteger(L, static_cast<lua_Integer>(CheckPlayerToNormalSpriteCollision(slot)));
+        return 1;
+    }
+
+    int Lua_GameStompSprite(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) {
+            lua_pushinteger(L, 0);
+            return 1;
+        }
+        lua_pushinteger(L, static_cast<lua_Integer>(CheckPlayerToNormalSpriteCollision(slot)));
+        return 1;
+    }
+
+    int Lua_GameCheckSpriteSpriteContact(lua_State* L) {
+        int32 a = static_cast<int32>(luaL_checkinteger(L, 1));
+        int32 b = static_cast<int32>(luaL_checkinteger(L, 2));
+        if (a < 0 || a >= static_cast<int32>(SpritePool::Count()) ||
+            b < 0 || b >= static_cast<int32>(SpritePool::Count())) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        CollInfo ca{}, cb{};
+        Hitbox::GetSpriteClippingA(a, &ca);
+        Hitbox::GetSpriteClippingB(b, &cb);
+        Hitbox ha = Hitbox::FromCollInfoA(ca);
+        Hitbox hb = Hitbox::FromCollInfoB(cb);
+        lua_pushboolean(L, ha.Intersects(hb) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_GameSpriteGravity(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) return 0;
+        HandleNormalSpriteGravity(slot);
+        return 0;
+    }
+
+    int Lua_GameSpriteLevelCollision(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) return 0;
+        HandleNormalSpriteLevelCollision(slot);
+        return 0;
+    }
+
+    int Lua_GameSpriteCheckFloor(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) { lua_pushinteger(L, 0); return 1; }
+        lua_pushinteger(L, static_cast<lua_Integer>(CheckNormalSpriteLevelColl_Floor(slot)));
+        return 1;
+    }
+
+    int Lua_GameSpriteCheckCeiling(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) { lua_pushinteger(L, 0); return 1; }
+        lua_pushinteger(L, static_cast<lua_Integer>(CheckNormalSpriteLevelColl_Ceiling(slot)));
+        return 1;
+    }
+
+    int Lua_GameSpriteUpdateX(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) { lua_pushinteger(L, 0); return 1; }
+        lua_pushinteger(L, static_cast<lua_Integer>(UpdateNormalSpritePosition_X(slot)));
+        return 1;
+    }
+
+    int Lua_GameSpriteUpdateY(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) { lua_pushinteger(L, 0); return 1; }
+        lua_pushinteger(L, static_cast<lua_Integer>(UpdateNormalSpritePosition_Y(slot)));
+        return 1;
+    }
+
+    int Lua_GameSpriteChangeDirection(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) return 0;
+        ChangeNormalSpriteDirection(slot);
+        return 0;
+    }
+
+    int Lua_GameSpriteFlipDirection(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || slot >= static_cast<int32>(SpritePool::Count())) return 0;
+        ChangeNormalSpriteDirection_FlipXSpeedAndDirection(slot);
+        return 0;
+    }
+
+    int Lua_GameTimerStarPower(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(timers.star_power()));
+        return 1;
+    }
+    int Lua_GameSetTimerStarPower(lua_State* L) {
+        timers.star_power() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_GameTimerPlayerHurt(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(timers.player_hurt()));
+        return 1;
+    }
+    int Lua_GameSetTimerPlayerHurt(lua_State* L) {
+        timers.player_hurt() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_GameTimerEndLevel(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(timers.end_level()));
+        return 1;
+    }
+    int Lua_GameSetTimerEndLevel(lua_State* L) {
+        timers.end_level() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+
+    int Lua_GameSpritesLocked(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(game_flags.sprites_locked()));
+        return 1;
+    }
+    int Lua_GameSetSpritesLocked(lua_State* L) {
+        game_flags.sprites_locked() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+    int Lua_GamePause(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(game_flags.pause()));
+        return 1;
+    }
+    int Lua_GameSetPause(lua_State* L) {
+        game_flags.pause() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+
+    int Lua_GameConsecutiveEnemiesStomped(lua_State* L) {
+        lua_pushinteger(L, static_cast<lua_Integer>(counters.consecutive_enemies_stomped()));
+        return 1;
+    }
+    int Lua_GameSetConsecutiveEnemiesStomped(lua_State* L) {
+        counters.consecutive_enemies_stomped() = static_cast<uint8>(luaL_checkinteger(L, 1));
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.prefabs.* — prefabs basados en sprites vanilla (Fase 4).
+    // Un prefab guarda sprite_id + comportamiento; spawn_vanilla crea el slot
+    // de sprite vanilla (código original de SMW) y retorna el número de slot.
+    // -------------------------------------------------------------------------
+
+    struct PrefabDef {
+        uint8 sprite_id = 0xFF;
+        uint32 behaviors = kBehavior_None;
+        std::vector<std::string> components;
+    };
+
+    std::unordered_map<std::string, PrefabDef> g_prefabs;
+
+    static uint32 PrefabAutoBehaviors(uint8 sprite_id) {
+        if (sprite_id >= 0x00 && sprite_id <= 0x03)
+            return kBehavior_Gravity | kBehavior_WalkPatrol | kBehavior_TurnOnWall | kBehavior_TurnOnLedge; // Koopas
+        if (sprite_id >= 0x04 && sprite_id <= 0x07)
+            return kBehavior_ShellKillable | kBehavior_Carryable; // Caparazones
+        if (sprite_id >= 0x08 && sprite_id <= 0x3F)
+            return kBehavior_Gravity | kBehavior_SolidTerrain | kBehavior_Stompable | kBehavior_HurtsPlayer |
+                   kBehavior_StarKillable | kBehavior_FireballKillable | kBehavior_ShellKillable; // Enemigos
+        return kBehavior_None;
+    }
+
+    int Lua_PrefabsDefineVanilla(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        luaL_checktype(L, 2, LUA_TTABLE);
+
+        PrefabDef def;
+        bool behaviors_explicit = false;
+
+        lua_getfield(L, 2, "sprite_id");
+        if (lua_isinteger(L, -1)) {
+            def.sprite_id = static_cast<uint8>(lua_tointeger(L, -1));
+        } else if (lua_isstring(L, -1)) {
+            uint8 sid = 0;
+            if (!LuaConstants::FindSprite(lua_tostring(L, -1), sid)) {
+                lua_pushnil(L);
+                lua_pushstring(L, "prefabs.define_vanilla: sprite desconocido");
+                return 2;
+            }
+            def.sprite_id = sid;
+        } else {
+            lua_pushnil(L);
+            lua_pushstring(L, "prefabs.define_vanilla: sprite_id requerido");
+            return 2;
+        }
+        lua_pop(L, 1);
+
+        uint32 behaviors = kBehavior_None;
+        lua_getfield(L, 2, "behaviors");
+        if (!lua_isnil(L, -1)) {
+            behaviors = ResolveBehaviorMaskArg(L, -1);
+            behaviors_explicit = true;
+        }
+        lua_pop(L, 1);
+
+        lua_getfield(L, 2, "components");
+        if (!lua_isnil(L, -1) && lua_istable(L, -1)) {
+            size_t len = lua_rawlen(L, -1);
+            for (size_t i = 1; i <= len; ++i) {
+                lua_rawgeti(L, -1, static_cast<lua_Integer>(i));
+                if (lua_isstring(L, -1)) {
+                    const char* cname = lua_tostring(L, -1);
+                    def.components.push_back(cname);
+                    behaviors |= BehaviorMaskFromName(cname);
+                }
+                lua_pop(L, 1);
+            }
+        }
+        lua_pop(L, 1);
+
+        if (!behaviors_explicit)
+            behaviors = PrefabAutoBehaviors(def.sprite_id);
+        def.behaviors = behaviors;
+
+        g_prefabs[name] = def;
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int Lua_PrefabsSpawnVanilla(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        auto it = g_prefabs.find(name);
+        if (it == g_prefabs.end()) {
+            lua_pushnil(L);
+            lua_pushstring(L, "prefab no definido: ");
+            lua_pushstring(L, name);
+            lua_concat(L, 2);
+            return 2;
+        }
+        const PrefabDef& def = it->second;
+
+        float px = static_cast<float>(luaL_optnumber(L, 2, 0.0f));
+        float py = static_cast<float>(luaL_optnumber(L, 3, 0.0f));
+
+        int32 k = SpritePool::AllocateSlot(true);
+        if (k < 0) {
+            lua_pushnil(L);
+            return 1;
+        }
+        Sprite s(k);
+        s.spriteid() = def.sprite_id;
+        s.current_status() = 1; // Se inicializa en el próximo frame
+        s.set_xpos(static_cast<uint16>(px));
+        s.set_ypos(static_cast<uint16>(py));
+        s.xspeed() = 0;
+        s.yspeed() = 0;
+        InitializeNormalSpriteRAMTables(k);
+        AssignEntityForSlot(k, def.sprite_id);
+
+        if (active_entities[k])
+            active_entities[k]->behaviors = def.behaviors;
+
+        lua_pushinteger(L, k);
+        return 1;
+    }
+
+    int Lua_PrefabsList(lua_State* L) {
+        lua_createtable(L, 0, 0);
+        int32 n = 0;
+        for (const auto& kv : g_prefabs) {
+            lua_pushstring(L, kv.first.c_str());
+            lua_rawseti(L, -2, ++n);
+        }
+        return 1;
+    }
+
+    int Lua_PrefabsGet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        auto it = g_prefabs.find(name);
+        if (it == g_prefabs.end()) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const PrefabDef& def = it->second;
+        lua_createtable(L, 0, 3);
+        lua_pushinteger(L, static_cast<lua_Integer>(def.sprite_id));
+        lua_setfield(L, -2, "sprite_id");
+        lua_pushinteger(L, static_cast<lua_Integer>(def.behaviors));
+        lua_setfield(L, -2, "behaviors");
+        lua_createtable(L, static_cast<int>(def.components.size()), 0);
+        for (size_t i = 0; i < def.components.size(); ++i) {
+            lua_pushstring(L, def.components[i].c_str());
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "components");
+        return 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.timers.* bindings
+    // -------------------------------------------------------------------------
+    int Lua_TimersGetAll(lua_State* L) {
+        lua_newtable(L);
+        lua_pushinteger(L, static_cast<lua_Integer>(timers.star_power()));
+        lua_setfield(L, -2, "star_power");
+        lua_pushinteger(L, static_cast<lua_Integer>(timers.shake_layer1()));
+        lua_setfield(L, -2, "shake_layer1");
+        lua_pushinteger(L, static_cast<lua_Integer>(timers.end_level()));
+        lua_setfield(L, -2, "end_level");
+        lua_pushinteger(L, static_cast<lua_Integer>(timers.player_hurt()));
+        lua_setfield(L, -2, "player_hurt");
+        lua_pushinteger(L, static_cast<lua_Integer>(timers.give1up()));
+        lua_setfield(L, -2, "give1up");
+        return 1;
+    }
+
+    int Lua_TimerGet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        if (std::string(name) == "star_power") {
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.star_power()));
+        } else if (std::string(name) == "player_hurt") {
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.player_hurt()));
+        } else if (std::string(name) == "shake_layer1") {
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.shake_layer1()));
+        } else if (std::string(name) == "end_level") {
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.end_level()));
+        } else if (std::string(name) == "give1up") {
+            lua_pushinteger(L, static_cast<lua_Integer>(timers.give1up()));
+        } else {
+            lua_pushnil(L);
+        }
+        return 1;
+    }
+
+    int Lua_TimerSet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        uint8 value = static_cast<uint8>(luaL_checkinteger(L, 2)) & 0xFFu;
+        if (std::string(name) == "star_power") {
+            timers.star_power() = value;
+        } else if (std::string(name) == "player_hurt") {
+            timers.player_hurt() = value;
+        } else if (std::string(name) == "shake_layer1") {
+            timers.shake_layer1() = value;
+        } else if (std::string(name) == "end_level") {
+            timers.end_level() = value;
+        } else if (std::string(name) == "give1up") {
+            timers.give1up() = value;
+        } else {
+            return luaL_error(L, "unknown timer: %s", name);
+        }
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.misc.* bindings
+    // -------------------------------------------------------------------------
+    int Lua_MiscGet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        if (std::string(name) == "game_mode") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.game_mode()));
+        } else if (std::string(name) == "screens_in_lvl") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.screens_in_lvl()));
+        } else if (std::string(name) == "level_layout_flags") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.level_layout_flags()));
+        } else if (std::string(name) == "exit_level_action") {
+            lua_pushinteger(L, static_cast<lua_Integer>(misc.exit_level_action()));
+        } else {
+            lua_pushnil(L);
+        }
+        return 1;
+    }
+
+    int Lua_MiscSet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        uint8 value = static_cast<uint8>(luaL_checkinteger(L, 2)) & 0xFFu;
+        if (std::string(name) == "game_mode") {
+            misc.game_mode() = value;
+        } else if (std::string(name) == "screens_in_lvl") {
+            misc.screens_in_lvl() = value;
+        } else if (std::string(name) == "level_layout_flags") {
+            misc.level_layout_flags() = value;
+        } else if (std::string(name) == "exit_level_action") {
+            misc.exit_level_action() = value;
+        } else {
+            return luaL_error(L, "unknown misc field: %s", name);
+        }
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.game_flags.* bindings
+    // -------------------------------------------------------------------------
+    int Lua_GameFlagsGet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        if (std::string(name) == "pause") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.pause()));
+        } else if (std::string(name) == "ice_level") {
+            lua_pushinteger(L, static_cast<lua_Integer>(game_flags.ice_level()));
+        } else {
+            lua_pushnil(L);
+        }
+        return 1;
+    }
+
+    int Lua_GameFlagsSet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        uint8 value = static_cast<uint8>(luaL_checkinteger(L, 2)) & 0xFFu;
+        if (std::string(name) == "pause") {
+            game_flags.pause() = value;
+        } else if (std::string(name) == "ice_level") {
+            game_flags.ice_level() = value;
+        } else {
+            return luaL_error(L, "unknown game flag: %s", name);
+        }
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.mirror.* bindings
+    // -------------------------------------------------------------------------
+    int Lua_MirrorGet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        if (std::string(name) == "current_layer1_xpos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.current_layer1_xpos()));
+        } else if (std::string(name) == "m7_xpos") {
+            lua_pushinteger(L, static_cast<lua_Integer>(mirror.m7_xpos()));
+        } else {
+            lua_pushnil(L);
+        }
+        return 1;
+    }
+
+    int Lua_MirrorSet(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        uint8 value = static_cast<uint8>(luaL_checkinteger(L, 2)) & 0xFFu;
+        if (std::string(name) == "current_layer1_xpos") {
+            mirror.current_layer1_xpos() = value;
+        } else {
+            return luaL_error(L, "unknown mirror field: %s", name);
+        }
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.events.* bindings
+    // -------------------------------------------------------------------------
+    int Lua_EventsEmit(lua_State* L) {
+        const char* event_name = luaL_checkstring(L, 1);
+        LuaScriptEngine::Instance().EmitEvent(event_name);
+        return 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.level.* — escritura de tiles Map16
+    // -------------------------------------------------------------------------
+    int Lua_LevelSetTile(lua_State* L) {
+        int32 wx = static_cast<int32>(luaL_checknumber(L, 1));
+        int32 wy = static_cast<int32>(luaL_checknumber(L, 2));
+        uint16 tile = static_cast<uint16>(luaL_checkinteger(L, 3));
+        bool ok = LevelCollision::SetMap16At(wx, wy, tile);
+        lua_pushboolean(L, ok ? 1 : 0);
+        return 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // smw.audio.* — volumen y pausa
+    // -------------------------------------------------------------------------
+    int Lua_AudioSetSfxVolume(lua_State* L) {
+        uint8 channel = static_cast<uint8>(luaL_checkinteger(L, 1));
+        uint8 volume = static_cast<uint8>(luaL_checkinteger(L, 2));
+        AudioManager::SetSfxVolume(channel, volume);
+        return 0;
+    }
+    int Lua_AudioSetMusicVolume(lua_State* L) {
+        uint8 volume = static_cast<uint8>(luaL_checkinteger(L, 1));
+        AudioManager::SetMusicVolume(volume);
+        return 0;
+    }
+    int Lua_AudioPauseMusic(lua_State* /*L*/) {
+        AudioManager::PauseMusic();
+        return 0;
+    }
+    int Lua_AudioResumeMusic(lua_State* /*L*/) {
+        AudioManager::ResumeMusic();
+        return 0;
+    }
+
+    int Lua_AudioLoadClip(lua_State* L) {
+        const char* name = luaL_checkstring(L, 1);
+        std::string path = ResolveModPath(luaL_checkstring(L, 2));
+        bool ok = SdlAudioBackend::Instance().LoadNamedClip(name, path);
+        lua_pushboolean(L, ok ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_AudioCreateSource(lua_State* L) {
+        lua_pushinteger(L, SdlAudioBackend::Instance().CreateSource());
+        return 1;
+    }
+
+    int Lua_AudioSourceSetClip(lua_State* L) {
+        int id = static_cast<int>(luaL_checkinteger(L, 1));
+        const char* name = luaL_checkstring(L, 2);
+        lua_pushboolean(L, SdlAudioBackend::Instance().SourceSetClip(id, name) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_AudioSourcePlay(lua_State* L) {
+        int id = static_cast<int>(luaL_checkinteger(L, 1));
+        lua_pushboolean(L, SdlAudioBackend::Instance().SourcePlay(id) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_AudioSourceStop(lua_State* L) {
+        int id = static_cast<int>(luaL_checkinteger(L, 1));
+        lua_pushboolean(L, SdlAudioBackend::Instance().SourceStop(id) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_AudioSourceSetVolume(lua_State* L) {
+        int id = static_cast<int>(luaL_checkinteger(L, 1));
+        float volume = static_cast<float>(luaL_checknumber(L, 2)); // 0.0 .. 1.0
+        lua_pushboolean(L, SdlAudioBackend::Instance().SourceSetVolume(id, volume) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_AudioSourceSetLoop(lua_State* L) {
+        int id = static_cast<int>(luaL_checkinteger(L, 1));
+        bool loop = lua_toboolean(L, 2) != 0;
+        lua_pushboolean(L, SdlAudioBackend::Instance().SourceSetLoop(id, loop) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_AudioSourceAttach(lua_State* L) {
+        int id = static_cast<int>(luaL_checkinteger(L, 1));
+        int entity_id = static_cast<int>(luaL_checkinteger(L, 2)); // -1 = mundo / desasociar
+        lua_pushboolean(L, SdlAudioBackend::Instance().SourceAttach(id, entity_id) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_AudioSourceDetach(lua_State* L) {
+        int id = static_cast<int>(luaL_checkinteger(L, 1));
+        lua_pushboolean(L, SdlAudioBackend::Instance().SourceAttach(id, -1) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_AudioSourceSetPosition(lua_State* L) {
+        int id = static_cast<int>(luaL_checkinteger(L, 1));
+        float x = static_cast<float>(luaL_checknumber(L, 2));
+        float y = static_cast<float>(luaL_checknumber(L, 3));
+        lua_pushboolean(L, SdlAudioBackend::Instance().SourceSetPosition(id, x, y) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_AudioSourcePlayOneShot(lua_State* L) {
+        int id = static_cast<int>(luaL_checkinteger(L, 1));
+        const char* name = luaL_checkstring(L, 2);
+        lua_pushboolean(L, SdlAudioBackend::Instance().SourcePlayOneShot(id, name) ? 1 : 0);
+        return 1;
+    }
+
+    int Lua_AudioListenerSet(lua_State* L) {
+        float x = static_cast<float>(luaL_checknumber(L, 1));
+        float y = static_cast<float>(luaL_checknumber(L, 2));
+        SdlAudioBackend::Instance().ListenerSet(x, y);
+        return 0;
+    }
+
+    int Lua_AudioListenerFollowPlayer(lua_State* L) {
+        bool follow = lua_toboolean(L, 1) != 0;
+        SdlAudioBackend::Instance().ListenerFollowPlayer(follow);
+        return 0;
+    }
+
+    int Lua_AudioListenerGet(lua_State* L) {
+        float x = 0.0f, y = 0.0f;
+        SdlAudioBackend::Instance().ListenerGet(x, y);
+        lua_pushnumber(L, x);
+        lua_pushnumber(L, y);
+        return 2;
     }
 }
 
@@ -2317,6 +3618,24 @@ void LuaScriptEngine::RegisterApi() {
         { "play_sfx",   Lua_AudioPlaySfx },
         { "play_music", Lua_AudioPlayMusic },
         { "stop_music", Lua_AudioStopMusic },
+        { "set_sfx_volume",   Lua_AudioSetSfxVolume },
+        { "set_music_volume", Lua_AudioSetMusicVolume },
+        { "pause_music",   Lua_AudioPauseMusic },
+        { "resume_music",  Lua_AudioResumeMusic },
+        { "load_clip",     Lua_AudioLoadClip },
+        { "create_source", Lua_AudioCreateSource },
+        { "source_set_clip",   Lua_AudioSourceSetClip },
+        { "source_play",       Lua_AudioSourcePlay },
+        { "source_stop",       Lua_AudioSourceStop },
+        { "source_set_volume", Lua_AudioSourceSetVolume },
+        { "source_set_loop",   Lua_AudioSourceSetLoop },
+        { "source_attach",     Lua_AudioSourceAttach },
+        { "source_detach",     Lua_AudioSourceDetach },
+        { "source_set_position", Lua_AudioSourceSetPosition },
+        { "source_play_one_shot", Lua_AudioSourcePlayOneShot },
+        { "listener_set",   Lua_AudioListenerSet },
+        { "listener_follow_player", Lua_AudioListenerFollowPlayer },
+        { "listener_get",   Lua_AudioListenerGet },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
@@ -2335,15 +3654,62 @@ void LuaScriptEngine::RegisterApi() {
     lua_setfield(L_, -2, "gfx");
 
     static const luaL_Reg kPlayerFuncs[] = {
-        { "get",  Lua_PlayerGet },
-        { "set",  Lua_PlayerSet },
-        { "hurt", Lua_PlayerHurt },
-        { "kill", Lua_PlayerKill },
+        { "get",          Lua_PlayerGet },
+        { "set",          Lua_PlayerSet },
+        { "hurt",         Lua_PlayerHurt },
+        { "kill",         Lua_PlayerKill },
+        { "get_power_up", Lua_PlayerGetPowerUp },
+        { "set_power_up", Lua_PlayerSetPowerUp },
+        { "get_state",    Lua_PlayerGetState },
+        { "set_state",    Lua_PlayerSetState },
+        { "get_x",        Lua_PlayerGetX },
+        { "set_x",        Lua_PlayerSetX },
+        { "get_y",        Lua_PlayerGetY },
+        { "set_y",        Lua_PlayerSetY },
+        { "get_xspeed",   Lua_PlayerGetXSpeed },
+        { "set_xspeed",   Lua_PlayerSetXSpeed },
+        { "get_yspeed",   Lua_PlayerGetYSpeed },
+        { "set_yspeed",   Lua_PlayerSetYSpeed },
+        { "get_facing",   Lua_PlayerGetFacing },
+        { "set_facing",   Lua_PlayerSetFacing },
+        { "get_lives",    Lua_PlayerGetLives },
+        { "set_lives",    Lua_PlayerSetLives },
+        { "get_coins",    Lua_PlayerGetCoins },
+        { "set_coins",    Lua_PlayerSetCoins },
+        { "is_on_yoshi",  Lua_PlayerIsOnYoshi },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
     luaL_setfuncs(L_, kPlayerFuncs, 0);
     lua_setfield(L_, -2, "player");
+
+    static const luaL_Reg kSpriteFuncs[] = {
+        { "get",          Lua_SpriteGet },
+        { "set",          Lua_SpriteSet },
+        { "x",            Lua_SpriteX },
+        { "set_x",        Lua_SpriteSetX },
+        { "y",            Lua_SpriteY },
+        { "set_y",        Lua_SpriteSetY },
+        { "xspeed",       Lua_SpriteXSpeed },
+        { "set_xspeed",   Lua_SpriteSetXSpeed },
+        { "yspeed",       Lua_SpriteYSpeed },
+        { "set_yspeed",   Lua_SpriteSetYSpeed },
+        { "status",       Lua_SpriteStatus },
+        { "set_status",   Lua_SpriteSetStatus },
+        { "spriteid",     Lua_SpriteSpriteId },
+        { "set_spriteid", Lua_SpriteSetSpriteId },
+        { "property",     Lua_SpriteProperty },
+        { "set_property", Lua_SpriteSetProperty },
+        { "spawn",        Lua_SpriteSpawn },
+        { "kill",         Lua_SpriteKill },
+        { "stun",         Lua_SpriteStun },
+        { "is_active",    Lua_SpriteIsActive },
+        { "list",         Lua_SpriteList },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kSpriteFuncs, 0);
+    lua_setfield(L_, -2, "sprite");
 
     static const luaL_Reg kSaveFuncs[] = {
         { "save_slot", Lua_SaveSlot },
@@ -2433,6 +3799,7 @@ void LuaScriptEngine::RegisterApi() {
         { "complete", Lua_LevelComplete },
         { "get_tile", Lua_LevelGetTile },
         { "is_solid", Lua_LevelIsSolid },
+        { "set_tile", Lua_LevelSetTile },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
@@ -2444,11 +3811,24 @@ void LuaScriptEngine::RegisterApi() {
         { "is_down",    Lua_InputIsDown },
         { "is_pressed", Lua_InputIsPressed },
         { "mouse",      Lua_InputMouse },
+        { "key_down",   Lua_InputKeyDown },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
     luaL_setfuncs(L_, kInputFuncs, 0);
     lua_setfield(L_, -2, "input");
+
+    static const luaL_Reg kUIFuncs[] = {
+        { "text",   Lua_UIText },
+        { "rect",   Lua_UIRect },
+        { "image",  Lua_UIImage },
+        { "remove", Lua_UIRemove },
+        { "clear",  Lua_UIClear },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kUIFuncs, 0);
+    lua_setfield(L_, -2, "ui");
 
     static const luaL_Reg kRamFuncs[] = {
         { "read_u8",   Lua_RamReadU8 },
@@ -2460,6 +3840,105 @@ void LuaScriptEngine::RegisterApi() {
     lua_newtable(L_);
     luaL_setfuncs(L_, kRamFuncs, 0);
     lua_setfield(L_, -2, "ram");
+
+    // smw.game.* — estado y bucle del juego
+    static const luaL_Reg kGameFuncs[] = {
+        { "get_mode",                 Lua_GameGetMode },
+        { "set_mode",                 Lua_GameSetMode },
+        { "process_mode",             Lua_GameProcessMode },
+        { "run_one_frame",            Lua_GameRunOneFrame },
+        { "poll_inputs",              Lua_GamePollInputs },
+        { "hurt_player",              Lua_GameHurtPlayer },
+        { "kill_player",              Lua_GameKillPlayer },
+        { "check_player_sprite_collision", Lua_GameCheckPlayerSpriteCollision },
+        { "stomp_sprite",             Lua_GameStompSprite },
+        { "check_sprite_sprite_contact", Lua_GameCheckSpriteSpriteContact },
+        { "sprite_gravity",           Lua_GameSpriteGravity },
+        { "sprite_level_collision",   Lua_GameSpriteLevelCollision },
+        { "sprite_check_floor",       Lua_GameSpriteCheckFloor },
+        { "sprite_check_ceiling",     Lua_GameSpriteCheckCeiling },
+        { "sprite_update_x",          Lua_GameSpriteUpdateX },
+        { "sprite_update_y",          Lua_GameSpriteUpdateY },
+        { "sprite_change_direction",  Lua_GameSpriteChangeDirection },
+        { "sprite_flip_direction",    Lua_GameSpriteFlipDirection },
+        { "timer_star_power",         Lua_GameTimerStarPower },
+        { "set_timer_star_power",     Lua_GameSetTimerStarPower },
+        { "timer_player_hurt",        Lua_GameTimerPlayerHurt },
+        { "set_timer_player_hurt",    Lua_GameSetTimerPlayerHurt },
+        { "timer_end_level",          Lua_GameTimerEndLevel },
+        { "set_timer_end_level",      Lua_GameSetTimerEndLevel },
+        { "sprites_locked",           Lua_GameSpritesLocked },
+        { "set_sprites_locked",       Lua_GameSetSpritesLocked },
+        { "pause",                    Lua_GamePause },
+        { "set_pause",                Lua_GameSetPause },
+        { "consecutive_enemies_stomped", Lua_GameConsecutiveEnemiesStomped },
+        { "set_consecutive_enemies_stomped", Lua_GameSetConsecutiveEnemiesStomped },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kGameFuncs, 0);
+    lua_setfield(L_, -2, "game");
+
+    static const luaL_Reg kPrefabFuncs[] = {
+        { "define_vanilla", Lua_PrefabsDefineVanilla },
+        { "spawn_vanilla",  Lua_PrefabsSpawnVanilla },
+        { "list",           Lua_PrefabsList },
+        { "get",            Lua_PrefabsGet },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kPrefabFuncs, 0);
+    lua_setfield(L_, -2, "prefabs");
+
+    // smw.timers.* — acceso a temporizadores de SMW
+    static const luaL_Reg kTimersFuncs[] = {
+        { "get_all", Lua_TimersGetAll },
+        { "get",     Lua_TimerGet },
+        { "set",     Lua_TimerSet },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kTimersFuncs, 0);
+    lua_setfield(L_, -2, "timers");
+
+    // smw.misc.* — estado misceláneo de juego
+    static const luaL_Reg kMiscFuncs[] = {
+        { "get", Lua_MiscGet },
+        { "set", Lua_MiscSet },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kMiscFuncs, 0);
+    lua_setfield(L_, -2, "misc");
+
+    // smw.game_flags.* — banderas del juego
+    static const luaL_Reg kGameFlagsFuncs[] = {
+        { "get", Lua_GameFlagsGet },
+        { "set", Lua_GameFlagsSet },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kGameFlagsFuncs, 0);
+    lua_setfield(L_, -2, "game_flags");
+
+    // smw.mirror.* — espejos de registros PPU
+    static const luaL_Reg kMirrorFuncs[] = {
+        { "get", Lua_MirrorGet },
+        { "set", Lua_MirrorSet },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kMirrorFuncs, 0);
+    lua_setfield(L_, -2, "mirror");
+
+    // smw.events.* — emitir eventos
+    static const luaL_Reg kEventsFuncs[] = {
+        { "emit", Lua_EventsEmit },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kEventsFuncs, 0);
+    lua_setfield(L_, -2, "events");
 
     // Readable constant tables (avoid magic numbers like 0x05 in Lua scripts)
     lua_newtable(L_);
@@ -2542,11 +4021,31 @@ void LuaScriptEngine::RegisterApi() {
         { "is_player_on_yoshi",   Lua_PhysicsIsPlayerOnYoshi },
         { "player_hurt",          Lua_PhysicsPlayerHurt },
         { "player_stomp_bounce",  Lua_PhysicsPlayerStompBounce },
+        { "stun_sprite",          Lua_PhysicsStunSprite },
+        { "kick_sprite",          Lua_PhysicsKickSprite },
+        { "carry_sprite",         Lua_PhysicsCarrySprite },
+        { "give_player_star_power", Lua_PhysicsGivePlayerStarPower },
+        { "spawn_player_fireball", Lua_PhysicsSpawnPlayerFireball },
+        { "spawn_score_sprite_at_player_position", Lua_PhysicsSpawnScoreSpriteAtPlayerPosition },
+        { "spawn_sparkles",       Lua_PhysicsSpawnSparkles },
+        { "spawn_normal_sprite_turn_around_smoke", Lua_PhysicsSpawnNormalSpriteTurnAroundSmoke },
+        { "damage_sprite_by_shell",    Lua_PhysicsDamageSpriteByShell },
+        { "bounce_sprite_off",         Lua_PhysicsBounceSpriteOff },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
     luaL_setfuncs(L_, kPhysicsFuncs, 0);
     lua_setfield(L_, -2, "physics");
+
+    // smw.yoshi.* — estado de Yoshi (backup directo de g_ram).
+    static const luaL_Reg kYoshiFuncs[] = {
+        { "get_swallow_timer", Lua_YoshiGetSwallowTimer },
+        { "get_key_in_mouth",  Lua_YoshiGetKeyInMouth },
+        { nullptr, nullptr }
+    };
+    lua_newtable(L_);
+    luaL_setfuncs(L_, kYoshiFuncs, 0);
+    lua_setfield(L_, -2, "yoshi");
 
     lua_setglobal(L_, "smw");
 }
@@ -2682,6 +4181,19 @@ void LuaScriptEngine::EmitMouseDown(int x, int y, int button) {
     }
 }
 
+void LuaScriptEngine::SetKeyState(uint16 scancode, bool down) {
+    if (down) {
+        if (g_keys_down.insert(static_cast<uint16_t>(scancode)).second)
+            EmitLuaInt("key_down", static_cast<int>(scancode));
+    } else {
+        g_keys_down.erase(static_cast<uint16_t>(scancode));
+    }
+}
+
+bool LuaScriptEngine::IsKeyDown(uint16 scancode) {
+    return g_keys_down.count(static_cast<uint16_t>(scancode)) > 0;
+}
+
 void LuaScriptEngine::StartScene(const std::string& name) {
     scene_active_ = true;
     scene_name_ = name;
@@ -2727,9 +4239,6 @@ void LuaScriptEngine::RenderOverlay(uint8* dst_pixels, int dst_pitch,
                                     int dst_w, int dst_h, int render_scale) {
     if (!L_ || !dst_pixels)
         return;
-    auto it = event_refs_.find("overlay_render");
-    if (it == event_refs_.end() || it->second.empty())
-        return;
     scene_pixels_ = dst_pixels;
     scene_pitch_ = dst_pitch;
     scene_w_ = dst_w;
@@ -2738,7 +4247,13 @@ void LuaScriptEngine::RenderOverlay(uint8* dst_pixels, int dst_pitch,
 
     int logical_w = std::max(1, dst_w / scene_scale_);
     int logical_h = std::max(1, dst_h / scene_scale_);
-    EmitLuaTwoInts("overlay_render", logical_w, logical_h);
+
+    // Dibujar elementos de smw.ui.* encima del juego.
+    RenderUIElements();
+
+    auto it = event_refs_.find("overlay_render");
+    if (it != event_refs_.end() && !it->second.empty())
+        EmitLuaTwoInts("overlay_render", logical_w, logical_h);
 
     scene_pixels_ = nullptr;
     scene_pitch_ = 0;

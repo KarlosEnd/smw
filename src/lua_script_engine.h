@@ -63,6 +63,11 @@ public:
     int MouseY() const { return mouse_y_; }
     uint32 MouseButtons() const { return mouse_buttons_; }
 
+    // Teclado para el evento "key_down" (se emite al presionar) y
+    // smw.input.key_down(scancode) (estado actual).
+    void SetKeyState(uint16 scancode, bool down);
+    bool IsKeyDown(uint16 scancode);
+
     // Safe deferred mod reload (triggered by smw.mods.reload()).
     void RequestReload() { reload_pending_ = true; }
     void ProcessPendingReload();

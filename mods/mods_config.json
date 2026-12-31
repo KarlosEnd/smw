@@ -1,9 +1,13 @@
 {
   "enabled": [
     "mods_menu",
-    "vanilla_koopa_spawner",
-    "animation_demo",
-    "collision_demo",
-    "shell_demo"
+    "shell_demo",
+    "sprite_test",
+    "game_test",
+    "prefab_test",
+    "audio_test",
+    "ui_test",
+    "key_test",
+    "player_hud"
   ]
 }

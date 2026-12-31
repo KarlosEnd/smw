@@ -137,6 +137,19 @@ smw.component.register("shell", {
         return false
     end,
     on_entity_collide = function(id, ent, other_slot, other_sprite_id, other_is_dynamic)
+        -- Si está kicked y letal, dañar al enemigo (daño vanilla, no destruir directo).
+        if ent.is_kicked and not ent.is_stunned and not ent.is_carried then
+            local grace = smw.entities.get_field(id, "kick_grace") or 0
+            if grace <= 0 and math.abs(ent.vx) >= LETHAL_VX_THRESHOLD then
+                smw.physics.damage_sprite_by_shell(ent.slot, other_slot)
+            end
+        end
+
+        -- Si el caparazón está quieto, rebotar al enemigo que choca contra él.
+        if not ent.is_stunned and not ent.is_carried and not ent.is_kicked then
+            smw.physics.bounce_sprite_off(other_slot)
+        end
+
         if ent.is_stunned then
             local p = smw.player.get()
             launch_shell_horizontal(id, p)
@@ -300,6 +313,18 @@ smw.entities.register("custom_shell", {
     on_player_collide = function(id, ent)
         local p = smw.player.get()
         local grace = smw.entities.get_field(id, "kick_grace") or 0
+
+        -- Cuando está quieto (no stunned, no carried, no kicked), siempre se puede agarrar.
+        -- El kick_grace solo debe bloquear cuando está kicked y letal.
+        if not ent.is_stunned and not ent.is_carried and not ent.is_kicked then
+            if smw.physics.is_holding_run() and p.carrying == 0 then
+                grab_shell(id)
+            else
+                launch_shell_horizontal(id, p)
+            end
+            return
+        end
+
         if grace > 0 then
             return
         end

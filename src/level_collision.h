@@ -14,4 +14,8 @@ namespace LevelCollision {
 
     // Returns true if any horizontal sample along [x0, x1] at row y is solid.
     bool IsFloorSolid(int32 x0, int32 x1, int32 y);
+
+    // Writes a 16-bit Map16 tile ID at world pixel coordinates (world_x, world_y).
+    // Returns true if the address was valid and the write succeeded.
+    bool SetMap16At(int32 world_x, int32 world_y, uint16 tile_id);
 }

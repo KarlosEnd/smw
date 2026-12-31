@@ -1,0 +1,8 @@
+{
+  "id": "sprite_test",
+  "name": "Sprite API Test",
+  "version": "1.0.0",
+  "author": "SMW PC Port",
+  "script": "main.lua",
+  "priority": 50
+}
