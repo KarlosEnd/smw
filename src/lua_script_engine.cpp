@@ -973,12 +973,24 @@ namespace {
         const char* name = luaL_checkstring(L, 2);
         Sprite s(slot);
         lua_Integer v = 0;
+        // Tablas de propiedad (bitfields)
         if (std::strcmp(name, "bits1656") == 0) v = s.property_bits1656();
         else if (std::strcmp(name, "bits1662") == 0) v = s.property_bits1662();
         else if (std::strcmp(name, "bits166e") == 0) v = s.property_bits166e();
         else if (std::strcmp(name, "bits167a") == 0) v = s.property_bits167a();
         else if (std::strcmp(name, "bits1686") == 0) v = s.property_bits1686();
         else if (std::strcmp(name, "bits190f") == 0) v = s.property_bits190f();
+        // Temporizadores decrementables
+        else if (std::strcmp(name, "timer1540") == 0) v = s.decrementing_table1540();
+        else if (std::strcmp(name, "timer1558") == 0) v = s.decrementing_table1558();
+        else if (std::strcmp(name, "timer1564") == 0) v = s.decrementing_table1564();
+        else if (std::strcmp(name, "timer15ac") == 0) v = s.decrementing_table15ac();
+        // Tablas de estado
+        else if (std::strcmp(name, "table157c") == 0) v = s.table157c();      // dirección / flip
+        else if (std::strcmp(name, "table1588") == 0) v = s.table1588();      // colisión nivel (suelo/pared/techo)
+        else if (std::strcmp(name, "table15f6") == 0) v = s.table15f6();      // flip vertical / estado muerte
+        else if (std::strcmp(name, "table1602") == 0) v = s.table1602();      // estado aplastado/muerte
+        else if (std::strcmp(name, "table1632") == 0) v = s.table1632();      // prioridad capas BG
         else { lua_pushnil(L); return 1; }
         lua_pushinteger(L, v);
         return 1;
@@ -990,12 +1002,24 @@ namespace {
         lua_Integer v = luaL_checkinteger(L, 3);
         Sprite s(slot);
         bool ok = false;
+        // Tablas de propiedad (bitfields)
         if (std::strcmp(name, "bits1656") == 0) { s.property_bits1656() = static_cast<uint8>(v); ok = true; }
         else if (std::strcmp(name, "bits1662") == 0) { s.property_bits1662() = static_cast<uint8>(v); ok = true; }
         else if (std::strcmp(name, "bits166e") == 0) { s.property_bits166e() = static_cast<uint8>(v); ok = true; }
         else if (std::strcmp(name, "bits167a") == 0) { s.property_bits167a() = static_cast<uint8>(v); ok = true; }
         else if (std::strcmp(name, "bits1686") == 0) { s.property_bits1686() = static_cast<uint8>(v); ok = true; }
         else if (std::strcmp(name, "bits190f") == 0) { s.property_bits190f() = static_cast<uint8>(v); ok = true; }
+        // Temporizadores decrementables
+        else if (std::strcmp(name, "timer1540") == 0) { s.decrementing_table1540() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "timer1558") == 0) { s.decrementing_table1558() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "timer1564") == 0) { s.decrementing_table1564() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "timer15ac") == 0) { s.decrementing_table15ac() = static_cast<uint8>(v); ok = true; }
+        // Tablas de estado
+        else if (std::strcmp(name, "table157c") == 0) { s.table157c() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "table1588") == 0) { s.table1588() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "table15f6") == 0) { s.table15f6() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "table1602") == 0) { s.table1602() = static_cast<uint8>(v); ok = true; }
+        else if (std::strcmp(name, "table1632") == 0) { s.table1632() = static_cast<uint8>(v); ok = true; }
         lua_pushboolean(L, ok ? 1 : 0);
         return 1;
     }
