@@ -8,9 +8,11 @@ local KICK_GRACE_FRAMES = 18
 local REBOUND_GRACE_FRAMES = 32
 local STUN_TIMER_FRAMES = 60
 local LETHAL_VX_THRESHOLD = 1.5
+local DEATH_FRAMES = 30
 
 local stun_timers = {}
 local launched_up = {}
+local death_timers = {}
 
 local function is_holding_up()
     if smw.input and smw.input.is_down then
@@ -110,6 +112,31 @@ local function stop_shell_stunned(id)
     stun_timers[id] = STUN_TIMER_FRAMES
 end
 
+-- Muerte usando SprStatus02_Dead() original de SMW (sin duplicar fisica).
+-- PcSpriteRenderer descarta la salida OAM vanilla para slots custom, mientras
+-- Entity::SyncFromSlot() hereda posicion y flip_y desde Sprite(slot) para que
+-- Entity::Draw() dibuje el PNG volteado cayendo fuera de la pantalla.
+local function kill_shell(id, ent)
+    launched_up[id] = false
+    stun_timers[id] = nil
+    death_timers[id] = DEATH_FRAMES
+
+    smw.entities.set(id, "is_stunned", false)
+    smw.entities.set(id, "is_carried", false)
+    smw.entities.set(id, "is_kicked", false)
+    smw.entities.set(id, "use_physics", true)
+    smw.entities.set(id, "vy", -3.0)
+    smw.entities.set(id, "flip_y", true)
+    set_lethal_damage(id, false)
+    smw.physics.set_carry_flags(0, 0)
+
+    if ent.slot then
+        smw.sprite.set(ent.slot, "no_level_collision", 1)
+        smw.sprite.dead(ent.slot) -- status = 2 -> SprStatus02_Dead vanilla real
+        smw.animations.play(id, "shell_die")
+    end
+end
+
 smw.component.register("shell", {
     behaviors = {
         "gravity",
@@ -136,12 +163,44 @@ smw.component.register("shell", {
         end
         return false
     end,
+    -- Suprimir destrucción C++ inmediata; Lua gestiona la muerte con animación.
+    on_shell_hit = function(id, ent)
+        kill_shell(id, ent)
+        smw.audio.play_sfx("kick")
+        return true
+    end,
     on_entity_collide = function(id, ent, other_slot, other_sprite_id, other_is_dynamic)
-        -- Si está kicked y letal, dañar al enemigo (daño vanilla, no destruir directo).
+        -- Si ya está muerto, no hacer nada.
+        if ent.slot and smw.sprite.status(ent.slot) == 2 then
+            return
+        end
+
+        -- Si el otro es un shell lanzado (kicked o stunned moviéndose), matar al custom.
+        if not other_is_dynamic and other_slot >= 0 then
+            local other_status = smw.sprite.status(other_slot)
+            local other_vx = smw.sprite.xspeed(other_slot)
+            local is_thrown_shell = false
+            if other_status == 10 then
+                is_thrown_shell = true
+            elseif other_status == 9 and other_vx then
+                is_thrown_shell = math.abs(other_vx) > 0
+            end
+            if is_thrown_shell then
+                kill_shell(id, ent)
+                smw.audio.play_sfx("kick")
+                return
+            end
+        end
+
+        -- Si está kicked y letal, dañar al enemigo (solo al objetivo, no al custom).
+        -- No usar damage_sprite_by_shell porque mataría al custom también.
         if ent.is_kicked and not ent.is_stunned and not ent.is_carried then
             local grace = smw.entities.get_field(id, "kick_grace") or 0
             if grace <= 0 and math.abs(ent.vx) >= LETHAL_VX_THRESHOLD then
-                smw.physics.damage_sprite_by_shell(ent.slot, other_slot)
+                if not other_is_dynamic and other_slot >= 0 then
+                    smw.sprite.dead(other_slot) -- matar solo al enemigo
+                end
+                smw.audio.play_sfx("kick")
             end
         end
 
@@ -168,6 +227,12 @@ smw.animations.create_clip("shell_idle", {
     loop = true,
 })
 
+smw.animations.create_clip("shell_die", {
+    frames = {{ texture = tex_idle, duration = 0.0 }},
+    fps = 10,
+    loop = false,
+})
+
 smw.entities.register("custom_shell", {
     width = 16,
     height = 16,
@@ -187,6 +252,18 @@ smw.entities.register("custom_shell", {
 
     on_update = function(id, ent)
         smw.animations.set_speed(id, 1.0)
+
+        -- Si está en estado de muerte (animación vanilla), esperar a que termine.
+        if ent.slot and smw.sprite.status(ent.slot) == 2 then
+            local dt = death_timers[id] or 0
+            if dt > 0 then
+                death_timers[id] = dt - 1
+                return
+            else
+                smw.entities.destroy(id)
+                return
+            end
+        end
 
         local stunned = ent.is_stunned
         local carried = ent.is_carried
@@ -364,6 +441,7 @@ smw.entities.register("custom_shell", {
         smw.entities.set(id, "kick_grace", 0)
         stun_timers[id] = nil
         launched_up[id] = nil
+        death_timers[id] = nil
     end,
 })
 

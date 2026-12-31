@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <string>
+#include <unordered_set>
 #include <vector>
 #include "types.h"
 
@@ -32,6 +33,16 @@ public:
     // Runs custom entity Lua update + original SMW physics INSIDE the vanilla sprite loop
     // so global sprite scratch state is completely consistent with vanilla sprites.
     static void UpdateCustomSlot(int32 slot);
+
+    // Registro de slots ocupados por entidades custom dinámicas. Permite
+    // identificar slots custom incluso cuando active_entities[slot] ha sido
+    // sobrescrito por el legacy entity (SprStatus01_Init / AssignEntityForSlot).
+    static void MarkCustomSlot(int32 slot);
+    static void UnmarkCustomSlot(int32 slot);
+
+    // Devuelve true si el sprite slot k lo posee una entidad custom dinámica.
+    // Consulta el registro propio (no active_entities[slot]).
+    static bool IsCustomEntitySlot(int32 slot);
 
     // Update all dynamic entities: fallback physics (for slot < 0 only),
     // custom<->player / custom<->vanilla / custom<->custom collisions, Draw(),

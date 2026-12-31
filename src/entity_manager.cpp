@@ -38,6 +38,7 @@ std::unordered_map<int32, std::vector<std::string>> g_entity_components;
 int32 g_next_dynamic_id = 1000;
 bool g_hooks_installed = false;
 bool g_updating = false;
+std::unordered_set<int32> g_custom_entity_slots;
 } // namespace
 
 void EntityManager::EnsureSlotCapacity(size_t count) {
@@ -89,6 +90,7 @@ void AttachCustomEntitySlot(Entity *entity) {
   s.property_bits190f() = 0;
   entity->SyncToSlot();
   active_entities[k] = entity;
+  EntityManager::MarkCustomSlot(k);
 }
 
 void DetachCustomEntitySlot(Entity *entity) {
@@ -100,11 +102,13 @@ void DetachCustomEntitySlot(Entity *entity) {
     active_entities[k] = legacy_entities[k].get();
   }
   if (static_cast<size_t>(k) < SpritePool::Count() &&
-      g_sprite_slots[k].current_status == SpritePool::kStatusCustomEntity) {
+      (g_sprite_slots[k].current_status == SpritePool::kStatusCustomEntity ||
+       EntityManager::IsCustomEntitySlot(k))) {
     g_sprite_slots[k].current_status = 0;
     g_sprite_slots[k].spriteid = 0;
   }
   entity->slot = SpritePool::kNoSlot;
+  EntityManager::UnmarkCustomSlot(k);
 }
 } // namespace
 
@@ -242,6 +246,18 @@ void EntityManager::UpdateCustomSlot(int32 slot) {
   }
 }
 
+void EntityManager::MarkCustomSlot(int32 slot) {
+  g_custom_entity_slots.insert(slot);
+}
+
+void EntityManager::UnmarkCustomSlot(int32 slot) {
+  g_custom_entity_slots.erase(slot);
+}
+
+bool EntityManager::IsCustomEntitySlot(int32 slot) {
+  return g_custom_entity_slots.count(slot) > 0;
+}
+
 void EntityManager::UpdateDynamic() {
   if (g_dynamic_entities.empty())
     return;
@@ -276,12 +292,34 @@ void EntityManager::UpdateDynamic() {
 
     const bool has_unified_slot =
         (e->slot >= 0 && static_cast<size_t>(e->slot) < SpritePool::Count() &&
-         g_sprite_slots[e->slot].current_status ==
-             SpritePool::kStatusCustomEntity);
+         EntityManager::IsCustomEntitySlot(e->slot));
+    const uint8 slot_status =
+        has_unified_slot ? g_sprite_slots[e->slot].current_status : 0;
     const uint32 bh = GetEffectiveBehaviors(e);
 
-    // Unified entities (slot >= 0, status == 0x07) already ran Update() and
-    // original SMW physics INSIDE ProcessNormalSprites() -> UpdateCustomSlot().
+    // If a vanilla routine (e.g. SprStatus02_Dead -> SubOffscreen) cleared the
+    // custom entity's slot, destroy the dynamic entity cleanly.
+    if (has_unified_slot && slot_status == 0) {
+      e->Destroy();
+      continue;
+    }
+
+    // If the custom entity is in a vanilla lifecycle status (e.g. 2=dead,
+    // 3=smushed, 4=spin kill, 5=lava death, 9/10/11), sync position & flips
+    // straight from Sprite(slot) after ProcessNormalSprites() ran the original
+    // SMW routine — zero duplicated physics, zero double Update() calls.
+    if (has_unified_slot && slot_status != SpritePool::kStatusCustomEntity) {
+      e->SyncFromSlot();
+      if (slot_status >= 2 && slot_status <= 5) {
+        if (!e->pending_destroy) {
+          e->Draw();
+        }
+        continue;
+      }
+    }
+
+    // Unified entities (slot >= 0, IsCustomEntitySlot) already ran Update() and
+    // original SMW physics INSIDE ProcessNormalSprites().
     // Only run Update() + fallback physics here for entities without a slot.
     if (!has_unified_slot) {
       e->hit_wall = false;
@@ -442,7 +480,13 @@ void EntityManager::UpdateDynamic() {
         if (ehb.Intersects(shb)) {
           AudioManager::PlaySfx1(0x13);
           if (!e->OnShellHit()) {
-            e->Destroy();
+            bool is_custom_with_slot =
+                e->slot >= 0 &&
+                static_cast<size_t>(e->slot) < SpritePool::Count() &&
+                EntityManager::IsCustomEntitySlot(e->slot);
+            if (!is_custom_with_slot) {
+              e->Destroy();
+            }
           }
           break;
         }
@@ -458,7 +502,8 @@ void EntityManager::UpdateDynamic() {
     if (!e->pending_destroy) {
       for (size_t sk = 0; sk < SpritePool::Count(); ++sk) {
         uint8 st = g_sprite_slots[sk].current_status;
-        if (st == 0 || st == SpritePool::kStatusCustomEntity)
+        if (st == 0 || st == SpritePool::kStatusCustomEntity ||
+            EntityManager::IsCustomEntitySlot(static_cast<int32>(sk)))
           continue;
         if (e->slot >= 0 && e->slot == static_cast<int32>(sk))
           continue; // same slot, skip

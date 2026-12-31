@@ -697,6 +697,11 @@ static NOINLINE void PpuDrawWholeLine(Ppu *ppu, uint y) {
   uint32 cw_clip_math = ((cwin.bits & kCwBitsMod[PPU_clipMode(ppu)]) ^ kCwBitsMod[PPU_clipMode(ppu) + 4]) |
     ((cwin.bits & kCwBitsMod[PPU_preventMathMode(ppu)]) ^ kCwBitsMod[PPU_preventMathMode(ppu) + 4]) << 8;
 
+  // Record main-screen priority nibbles (0..15) for PNG sprite BG occlusion.
+  if (y >= 1 && y <= 224) {
+    PcSpriteRenderer::SetLinePriorities(y - 1, ppu->bgBuffers[0].data + kPpuExtraLeftRight);
+  }
+
   uint32 *dst = (uint32*)&ppu->renderBuffer[(y - 1) * ppu->renderPitch], *dst_org = dst;
 
   dst += (ppu->extraLeftRight - ppu->extraLeftCur);

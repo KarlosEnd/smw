@@ -91,7 +91,8 @@ public:
     // Draw a cached texture scaled/positioned into an ARGB8888 destination buffer.
     static void BlitTextureARGB(uint8* dst_pixels, int dst_pitch, int dst_w, int dst_h,
                                 const Texture& tex, int x, int y, int w, int h,
-                                bool flip_x = false, bool flip_y = false, uint8 opacity = 255);
+                                bool flip_x = false, bool flip_y = false, uint8 opacity = 255,
+                                int8 ppu_priority = -1, int render_scale = 1);
 
     // IRenderBackend overrides
     void UploadOAM(const uint8* oam_data, uint32 size) override;

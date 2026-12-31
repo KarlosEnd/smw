@@ -245,4 +245,10 @@ void Entity::SyncFromSlot() {
     y = static_cast<float>(static_cast<int16>(s.ypos())) + static_cast<float>(s.sub_ypos()) / 256.0f - foot_offset;
     vx = static_cast<float>(static_cast<int8>(s.xspeed())) / 16.0f;
     vy = static_cast<float>(static_cast<int8>(s.yspeed())) / 16.0f;
+    // Inherit vertical flip set by vanilla routines (e.g. SprStatus02_Dead sets table15f6 |= 0x80)
+    // without clobbering a flip_y explicitly requested by Lua when property_bits190f doesn't set it.
+    if ((s.current_status() == 2 || s.current_status() == 5) &&
+        (s.table15f6() & 0x80) != 0) {
+        flip_y = true;
+    }
 }

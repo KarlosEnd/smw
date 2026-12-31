@@ -1037,6 +1037,21 @@ namespace {
         lua_pushboolean(L, 1);
         return 1;
     }
+    static int Lua_SpriteDead(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
+        // current_status = 2 (muerto).
+        // Slots vanilla: SprStatus02_Dead ejecuta la animación de muerte original
+        // de SMW (GFX por OAM, sub_1A685 / SprStatus02_Dead).
+        // Slots custom (kStatusCustomEntity): ProcessNormalSprites despacha a
+        // EntityManager::UpdateCustomDeadSlot, que ejecuta el comportamiento de
+        // muerte original encapsulado (gravedad) sin dibujar GFX vanilla y deja
+        // el lifetime en manos de Lua (el on_update de la entidad cuenta su
+        // propio temporizador y llama a Destroy()).
+        Sprite(slot).current_status() = 2;
+        lua_pushboolean(L, 1);
+        return 1;
+    }
     static int Lua_SpriteIsActive(lua_State* L) {
         int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
         if (!SpriteSlotExists(L, slot)) { lua_pushboolean(L, 0); return 1; }
@@ -1340,10 +1355,12 @@ void ApplyAnimationFrame(Entity* e) {
                     active_entities[slot] == this) {
                     active_entities[slot] = legacy_entities[slot].get();
                 }
-                if (g_sprite_slots[slot].current_status == SpritePool::kStatusCustomEntity) {
+                if (g_sprite_slots[slot].current_status == SpritePool::kStatusCustomEntity ||
+                    EntityManager::IsCustomEntitySlot(slot)) {
                     g_sprite_slots[slot].current_status = 0;
                     g_sprite_slots[slot].spriteid = 0;
                 }
+                EntityManager::UnmarkCustomSlot(slot);
                 slot = SpritePool::kNoSlot;
             }
             g_entity_animators.erase(dynamic_id);
@@ -3703,6 +3720,7 @@ void LuaScriptEngine::RegisterApi() {
         { "spawn",        Lua_SpriteSpawn },
         { "kill",         Lua_SpriteKill },
         { "stun",         Lua_SpriteStun },
+        { "dead",         Lua_SpriteDead },
         { "is_active",    Lua_SpriteIsActive },
         { "list",         Lua_SpriteList },
         { nullptr, nullptr }

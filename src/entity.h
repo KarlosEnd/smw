@@ -131,6 +131,9 @@ public:
     cmd.flip_x = flip_x;
     cmd.flip_y = flip_y;
     cmd.opacity = opacity;
+    if (slot >= 0 && static_cast<size_t>(slot) < SpritePool::Count()) {
+      cmd.ppu_priority = (Sprite(slot).table1632() != 0) ? 1 : 2;
+    }
     RenderManager::SubmitSpriteOverlay(cmd);
   }
 

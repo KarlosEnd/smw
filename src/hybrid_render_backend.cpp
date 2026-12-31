@@ -590,7 +590,8 @@ const HybridRenderBackend::Texture* HybridRenderBackend::FindTexture(const std::
 
 void HybridRenderBackend::BlitTextureARGB(uint8* dst_pixels, int dst_pitch, int dst_w, int dst_h,
                                           const Texture& tex, int x, int y, int w, int h,
-                                          bool flip_x, bool flip_y, uint8 opacity) {
+                                          bool flip_x, bool flip_y, uint8 opacity,
+                                          int8 ppu_priority, int render_scale) {
     if (!dst_pixels || tex.width <= 0 || tex.height <= 0 || w <= 0 || h <= 0 || opacity == 0)
         return;
 
@@ -601,6 +602,12 @@ void HybridRenderBackend::BlitTextureARGB(uint8* dst_pixels, int dst_pitch, int 
     if (x0 >= x1 || y0 >= y1)
         return;
 
+    const int scale = render_scale > 0 ? render_scale : 1;
+    // Map SNES sprite priority tier (0..3) to PPU Mode 1 priority nibble (2, 6, 10, 14).
+    const int sprite_prio_nibble = (ppu_priority >= 0 && ppu_priority <= 3)
+                                       ? (ppu_priority * 4 + 2)
+                                       : -1;
+
     for (int dy = y0; dy < y1; ++dy) {
         int sy = ((dy - y) * tex.height) / h;
         if (flip_y) sy = tex.height - 1 - sy;
@@ -608,8 +615,14 @@ void HybridRenderBackend::BlitTextureARGB(uint8* dst_pixels, int dst_pitch, int 
 
         uint32* dst_row = reinterpret_cast<uint32*>(dst_pixels + dy * dst_pitch);
         const uint32* src_row = tex.argb.data() + static_cast<size_t>(sy) * tex.width;
+        const int log_y = dy / scale;
 
         for (int dx = x0; dx < x1; ++dx) {
+            if (sprite_prio_nibble >= 0) {
+                const uint8 bg_prio = PcSpriteRenderer::GetPixelPriority(dx / scale, log_y);
+                if (bg_prio > sprite_prio_nibble)
+                    continue;
+            }
             int sx = ((dx - x) * tex.width) / w;
             if (flip_x) sx = tex.width - 1 - sx;
             sx = std::clamp(sx, 0, tex.width - 1);
@@ -710,7 +723,8 @@ void HybridRenderBackend::FlushOverlays(uint8* dst_pixels, int dst_pitch,
                                 : static_cast<uint8>((static_cast<uint32>(cmd.opacity) * brightness_scale) / 255u);
         BlitTextureARGB(dst_pixels, dst_pitch, dst_w, dst_h,
                         *tex, cmd.x * scale, cmd.y * scale, w, h,
-                        cmd.flip_x, cmd.flip_y, eff_opacity);
+                        cmd.flip_x, cmd.flip_y, eff_opacity,
+                        cmd.ppu_priority, scale);
     }
     pending_overlays_.clear();
 }

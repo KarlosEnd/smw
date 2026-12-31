@@ -43,6 +43,12 @@ namespace PcSpriteRenderer {
     void BuildDrawList(const uint16* oam_words, const uint8* high_oam,
                        uint8 oamaddl, bool oam_priority_rotation);
 
+    // Record the main-screen PPU priority nibble (0..15) for each pixel of a
+    // scanline so PNG sprites can be occluded by BG layers (pipes, HUD, etc.)
+    // with exact SNES Mode 1 priority.
+    void SetLinePriorities(int line, const uint16* bg_buf);
+    uint8 GetPixelPriority(int x, int y);
+
     // Diagnostic counters (useful for modding/HUD/logging).
     size_t TotalTileCount();
     size_t ExtraTileCount();

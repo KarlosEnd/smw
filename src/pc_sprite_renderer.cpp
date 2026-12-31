@@ -1,4 +1,5 @@
 #include "pc_sprite_renderer.h"
+#include "entity_manager.h"
 #include "oam_buffer.h"
 #include "sprite_state.h"
 #include "snes/ppu.h"
@@ -16,6 +17,7 @@ namespace {
     std::vector<PcSpriteTile> g_captured_tiles;
     std::vector<PcSpriteTile> g_custom_tiles;
     std::vector<PcSpriteTile> g_frame_tiles;
+    uint8 g_bg_prio[224 * 256]{};
 
     // Temporary snapshot used to isolate slot >= 12 writes from oam_buf[0..127].
     bool g_in_capture = false;
@@ -77,33 +79,38 @@ void PcSpriteRenderer::BeginSlotCapture(int32 /*slot*/) {
     std::memset(sprites.oamtile_size_buffer(), kDefaultTileSize, sizeof(g_saved_sizes));
 }
 
-void PcSpriteRenderer::EndSlotCapture(int32 /*slot*/) {
+void PcSpriteRenderer::EndSlotCapture(int32 slot) {
     if (!g_in_capture)
         return;
     g_in_capture = false;
 
-    const OamEnt* buf = oam_state.buf();
-    const uint8* sizes = sprites.oamtile_size_buffer();
-    for (int i = 0; i < 128; ++i) {
-        const OamEnt& e = buf[i];
-        if (e.ypos == kSentinelY)
-            continue;
-        if (e.xpos == kSentinelX && e.ypos == kSentinelY &&
-            e.charnum == kSentinelTile && e.flags == kSentinelFlags)
-            continue;
+    // For custom Lua/Scripted entity slots, let vanilla routines execute their
+    // exact state/physics/flip logic, but discard the legacy OAM tile output so
+    // only the custom PNG/modern renderer draws the entity.
+    if (!EntityManager::IsCustomEntitySlot(slot)) {
+        const OamEnt* buf = oam_state.buf();
+        const uint8* sizes = sprites.oamtile_size_buffer();
+        for (int i = 0; i < 128; ++i) {
+            const OamEnt& e = buf[i];
+            if (e.ypos == kSentinelY)
+                continue;
+            if (e.xpos == kSentinelX && e.ypos == kSentinelY &&
+                e.charnum == kSentinelTile && e.flags == kSentinelFlags)
+                continue;
 
-        const uint8 sz = sizes[i];
-        int16 x = static_cast<int16>(e.xpos) | ((sz & 1) ? 0x100 : 0);
-        if (x > 255)
-            x -= 512;
+            const uint8 sz = sizes[i];
+            int16 x = static_cast<int16>(e.xpos) | ((sz & 1) ? 0x100 : 0);
+            if (x > 255)
+                x -= 512;
 
-        PcSpriteTile t;
-        t.x = x;
-        t.y = e.ypos;
-        t.tile = e.charnum;
-        t.flags = e.flags;
-        t.size_large = (sz & 2) != 0;
-        g_captured_tiles.push_back(t);
+            PcSpriteTile t;
+            t.x = x;
+            t.y = e.ypos;
+            t.tile = e.charnum;
+            t.flags = e.flags;
+            t.size_large = (sz & 2) != 0;
+            g_captured_tiles.push_back(t);
+        }
     }
 
     std::memcpy(g_ram + 0x200, g_saved_oam, sizeof(g_saved_oam));
@@ -165,6 +172,21 @@ void PcSpriteRenderer::BuildDrawList(const uint16* oam_words, const uint8* high_
 
 size_t PcSpriteRenderer::TotalTileCount() {
     return g_frame_tiles.size();
+}
+
+void PcSpriteRenderer::SetLinePriorities(int line, const uint16* bg_buf) {
+    if (!bg_buf || line < 0 || line >= 224)
+        return;
+    uint8* dst = g_bg_prio + line * 256;
+    for (int x = 0; x < 256; ++x) {
+        dst[x] = static_cast<uint8>(bg_buf[x] >> 12);
+    }
+}
+
+uint8 PcSpriteRenderer::GetPixelPriority(int x, int y) {
+    if (x < 0 || x >= 256 || y < 0 || y >= 224)
+        return 0;
+    return g_bg_prio[y * 256 + x];
 }
 
 size_t PcSpriteRenderer::ExtraTileCount() {

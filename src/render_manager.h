@@ -19,6 +19,9 @@ struct SpriteDrawCmd {
     bool flip_x = false;
     bool flip_y = false;
     uint8 opacity = 255;
+    // Optional SNES Mode 1 sprite priority tier (0..3) for BG-layer occlusion
+    // (e.g. pipes, foreground tiles, status bar). -1 = always on top (HUD/UI).
+    int8 ppu_priority = -1;
 };
 
 // Pluggable rendering backend interface.
