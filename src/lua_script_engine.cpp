@@ -1095,6 +1095,39 @@ namespace {
         return 1;
     }
 
+    static int Lua_SpriteAllocateSlot(lua_State* L) {
+        bool prefer_extended = lua_toboolean(L, 1) != 0;
+        int32 slot = SpritePool::AllocateSlot(prefer_extended);
+        if (slot < 0) {
+            lua_pushnil(L);
+        } else {
+            lua_pushinteger(L, static_cast<lua_Integer>(slot));
+        }
+        return 1;
+    }
+
+    static int Lua_SpriteIsSlotFree(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || static_cast<size_t>(slot) >= SpritePool::Count()) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        lua_pushboolean(L, g_sprite_slots[slot].current_status == 0 ? 1 : 0);
+        return 1;
+    }
+
+    static int Lua_SpriteFreeSlot(lua_State* L) {
+        int32 slot = static_cast<int32>(luaL_checkinteger(L, 1));
+        if (slot < 0 || static_cast<size_t>(slot) >= SpritePool::Count()) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        g_sprite_slots[slot].current_status = 0;
+        g_sprite_slots[slot].spriteid = 0;
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
     // -------------------------------------------------------------------------
     // smw.save.* & smw.entities.* bindings
     // -------------------------------------------------------------------------
@@ -3875,6 +3908,9 @@ void LuaScriptEngine::RegisterApi() {
         { "dead",         Lua_SpriteDead },
         { "is_active",    Lua_SpriteIsActive },
         { "list",         Lua_SpriteList },
+        { "allocate_slot", Lua_SpriteAllocateSlot },
+        { "is_slot_free",  Lua_SpriteIsSlotFree },
+        { "free_slot",     Lua_SpriteFreeSlot },
         { nullptr, nullptr }
     };
     lua_newtable(L_);
