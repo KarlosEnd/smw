@@ -238,6 +238,10 @@ public:
     // Retorna el índice del slot (0-19) o 0xFF si no hay slots libres.
     static uint8 SpawnClusterSprite(uint8 sprite_id, int16 x, int16 y, int8 xspeed, int8 yspeed);
 
+    // Spawnea un overworld sprite (slots 0-15) en un slot libre.
+    // Retorna el índice del slot (0-15) o 0xFF si no hay slots libres.
+    static uint8 SpawnOverworldSprite(uint8 sprite_id, int16 x, int16 y, int8 xspeed, int8 yspeed);
+
     // Daño vanilla de shell a sprite (usa sub_1A685 de SMW original).
     static void DamageSpriteByShell(int32 shell_slot, int32 target_slot);
 

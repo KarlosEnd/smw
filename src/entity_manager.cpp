@@ -1042,6 +1042,32 @@ uint8 EntityManager::SpawnClusterSprite(uint8 sprite_id, int16 x, int16 y, int8 
   return 0xFF; // No hay slots libres
 }
 
+uint8 EntityManager::SpawnOverworldSprite(uint8 sprite_id, int16 x, int16 y, int8 xspeed, int8 yspeed) {
+  // Busca un slot libre de overworld sprite (spriteid == 0)
+  for (uint8 k = 0; k < 16; ++k) {
+    OverworldSprite os(k);
+    if (os.spriteid() == 0) {
+      os.spriteid() = sprite_id;
+      os.set_xpos(static_cast<uint16>(x));
+      os.set_ypos(static_cast<uint16>(y));
+      os.zpos_lo() = 0;
+      os.zpos_hi() = 0;
+      os.xspeed() = static_cast<uint8>(xspeed);
+      os.yspeed() = static_cast<uint8>(yspeed);
+      os.zspeed() = 0;
+      os.sub_xpos() = 0;
+      os.sub_ypos() = 0;
+      os.sub_zpos() = 0;
+      os.table0df5() = 0;
+      os.table0e05() = 0;
+      os.table0e15() = 0;
+      os.table0e25() = 0;
+      return k;
+    }
+  }
+  return 0xFF; // No hay slots libres
+}
+
 void EntityManager::StunSprite(int32 slot) {
   SprStatus09_Stunned(slot);
 }
