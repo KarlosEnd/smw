@@ -537,6 +537,16 @@ void EntityManager::UpdateDynamic() {
     }
 
     if (!e->pending_destroy) {
+      // Sync position/flips from Sprite(slot) for custom entities in vanilla
+      // lifecycle states (8=normal, 9=stunned, 10=kicked, 11=carried, etc.)
+      // so Entity::Draw() renders the PNG custom at the correct position.
+      // States 2..5 already synced + drew above; state 0x07 synced in
+      // UpdateCustomSlot; state 0 destroyed above.
+      if (has_unified_slot &&
+          slot_status != SpritePool::kStatusCustomEntity &&
+          slot_status != 0) {
+        e->SyncFromSlot();
+      }
       e->Draw();
     }
   }
